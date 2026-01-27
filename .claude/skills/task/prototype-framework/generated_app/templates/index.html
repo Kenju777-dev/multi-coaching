@@ -1,0 +1,53 @@
+{%- extends "base.html" -%}
+
+{%- block title -%}ホーム - {{ project_name }}{%- endblock -%}
+
+{%- block content -%}
+<h1 class="mb-4">{{ project_name }}</h1>
+
+<div class="alert alert-info">
+    <i class="bi bi-info-circle me-2"></i>
+    このアプリケーションは要件定義から自動生成されたプロトタイプです。
+</div>
+
+<h2 class="mb-3">管理メニュー</h2>
+<div class="row">
+
+            <div class="col-md-4 mb-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title"><i class="bi bi-table me-2"></i>ユーザー</h5>
+                        <p class="card-text">ユーザーの管理画面</p>
+                        <a href="/users" class="btn btn-primary">一覧を見る</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title"><i class="bi bi-table me-2"></i>注文</h5>
+                        <p class="card-text">注文の管理画面</p>
+                        <a href="/orders" class="btn btn-primary">一覧を見る</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title"><i class="bi bi-table me-2"></i>注文明細</h5>
+                        <p class="card-text">注文明細の管理画面</p>
+                        <a href="/order_details" class="btn btn-primary">一覧を見る</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title"><i class="bi bi-table me-2"></i>商品</h5>
+                        <p class="card-text">商品の管理画面</p>
+                        <a href="/products" class="btn btn-primary">一覧を見る</a>
+                    </div>
+                </div>
+            </div>
+</div>
+{%- endblock -%}

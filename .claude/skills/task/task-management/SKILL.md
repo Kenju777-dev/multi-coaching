@@ -1,3 +1,8 @@
+---
+name: task-management
+description: WBSの作成・管理とタスク実行フローを定義する。
+---
+
 # タスク管理スキル
 
 WBSの作成・管理とタスク実行フローを定義する。

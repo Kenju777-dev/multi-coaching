@@ -1,5 +1,5 @@
 ---
-skill: phase1-conception-guide
+name: phase1-conception-guide
 description: 構想策定フェーズの進め方ガイド。プロジェクトの目的・KPI・スコープ・会議体・リスク・品質ゲートを合意する。
 ---
 

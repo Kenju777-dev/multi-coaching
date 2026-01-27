@@ -1,3 +1,8 @@
+---
+name: deliverable-storage
+description: 成果物のフォルダ構造と格納先を定義する。
+---
+
 # 成果物格納スキル
 
 成果物のフォルダ構造と格納先を定義する。

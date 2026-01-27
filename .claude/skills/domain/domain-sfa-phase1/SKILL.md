@@ -1,5 +1,5 @@
 ---
-skill: domain-sfa-phase1
+name: domain-sfa-phase1
 description: SFA導入プロジェクトの構想策定フェーズガイド。営業成果を上げるための業務・ルール・データ・運用の範囲を合意する。
 globs:
   - "**/SFA/**"

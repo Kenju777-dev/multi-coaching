@@ -1,3 +1,8 @@
+---
+name: qa-execution
+description: QAドキュメントの作成・管理とQAプロセスを定義する。
+---
+
 # QA実行スキル
 
 QAドキュメントの作成・管理とQAプロセスを定義する。

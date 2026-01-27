@@ -1,5 +1,5 @@
 ---
-skill: domain-sfa-phase2
+name: domain-sfa-phase2
 description: SFA導入プロジェクトの要件定義フェーズガイド。要求を設計・開発・テストに渡せる仕様に落とし込む。
 globs:
   - "**/SFA/**"

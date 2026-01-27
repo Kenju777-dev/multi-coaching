@@ -1,5 +1,5 @@
 ---
-skill: domain-sfa-phase4
+name: domain-sfa-phase4
 description: SFA導入プロジェクトの詳細設計フェーズガイド。モジュール構造・DB・ロジックを実装可能な粒度に具体化する。
 globs:
   - "**/SFA/**"

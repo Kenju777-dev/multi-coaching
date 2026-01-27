@@ -1,5 +1,5 @@
 ---
-skill: domain-sfa-phase3
+name: domain-sfa-phase3
 description: SFA導入プロジェクトの基本設計フェーズガイド。ユーザー視点のUI・帳票・業務フロー・外部IF仕様を定義する。
 globs:
   - "**/SFA/**"

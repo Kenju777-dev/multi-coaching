@@ -1,5 +1,5 @@
 ---
-skill: phase4-detailed-design-guide
+name: phase4-detailed-design-guide
 description: 詳細設計フェーズの進め方ガイド。基本設計の仕様を実装が迷わず進められる粒度に分解する。
 ---
 

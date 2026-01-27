@@ -1,0 +1,52 @@
+{%- extends "base.html" -%}
+
+{%- block title -%}注文一覧{%- endblock -%}
+
+{%- block content -%}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>注文一覧</h1>
+    <a href="{{ url_for('orders_new') }}" class="btn btn-primary">
+        <i class="bi bi-plus me-1"></i>新規登録
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <table class="table table-striped table-hover">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>注文ID</th>
+                    <th>注文番号</th>
+                    <th>ユーザーID</th>
+                    <th>注文日時</th>
+                    <th>ステータス</th>
+                    <th>合計金額</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>{{ item.id }}</td>
+                    <td>{{ item.order_id }}</td>
+                    <td>{{ item.order_number }}</td>
+                    <td>{{ item.user_id }}</td>
+                    <td>{{ item.ordered_at }}</td>
+                    <td>{{ item.status }}</td>
+                    <td>{{ item.total_amount }}</td>
+                    <td>
+                        <a href="{{ url_for('orders_detail', id=item.id) }}" class="btn btn-sm btn-outline-primary">詳細</a>
+                        <a href="{{ url_for('orders_edit', id=item.id) }}" class="btn btn-sm btn-outline-secondary">編集</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="10" class="text-center text-muted">データがありません</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{%- endblock -%}
