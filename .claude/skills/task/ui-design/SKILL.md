@@ -136,3 +136,79 @@ description: 業務システムのUIデザインスキル。要件に最適な�
 2. **コンポーネントHTML/CSS** - 主要UIコンポーネントのマークアップとスタイル
 3. **ページレイアウト** - 主要画面のレイアウト構造
 4. **スタイルガイド** - デザインルールのドキュメント（必要に応じて）
+
+---
+
+## モックアップ作成ルール
+
+### HTMLファイルでの作成
+
+**モックアップは必ずHTMLファイルで作成すること。**
+
+```
+プロジェクト成果物/
+├── phase2-要件定義/
+│   └── 成果物/
+│       └── UIデザイン/
+│           ├── mockup/
+│           │   ├── index.html           # 画面一覧・ナビゲーション
+│           │   ├── login.html           # ログイン画面
+│           │   ├── dashboard.html       # ダッシュボード
+│           │   ├── list.html            # 一覧画面
+│           │   ├── detail.html          # 詳細画面
+│           │   ├── form.html            # 入力フォーム
+│           │   └── assets/
+│           │       ├── css/
+│           │       │   └── style.css    # 共通スタイル
+│           │       └── js/
+│           │           └── common.js    # 共通スクリプト（必要に応じて）
+│           └── design-tokens.css        # デザイントークン定義
+```
+
+### モックアップ作成方針
+
+| 項目 | 方針 |
+|------|------|
+| ファイル形式 | HTML + CSS（JavaScriptは必要最小限） |
+| 単一ファイル | 各画面は単一HTMLファイルで完結させる（CDN利用可） |
+| 動作確認 | ブラウザで直接開いて確認可能な状態にする |
+| レスポンシブ | 対応が必要な場合はメディアクエリで実装 |
+| フレームワーク | 選択したデザインフレームワークのCDNを利用 |
+
+### CDN利用例
+
+```html
+<!-- Bootstrap -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<!-- Ant Design -->
+<link href="https://cdn.jsdelivr.net/npm/antd@5/dist/reset.css" rel="stylesheet">
+
+<!-- Material Design (MUI) -->
+<link href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700&display=swap" rel="stylesheet">
+```
+
+---
+
+## QAファイルの格納先
+
+UIデザインに関するQAは、該当フェーズの「ユーザ確認」フォルダに格納する。
+
+```
+プロジェクト成果物/
+└── phase2-要件定義/
+    └── ユーザ確認/
+        ├── YYYYMMDD_UIデザインQA/
+        │   ├── QA.md                    # QAドキュメント本体
+        │   └── 参考画像/                # 参考画像（必要に応じて）
+        └── YYYYMMDD_モックアップレビュー/
+            ├── レビュー依頼.md
+            └── 確認対象画面リスト.md
+```
+
+### QA実施タイミング
+
+| タイミング | QA内容 | 格納先 |
+|------------|--------|--------|
+| デザイン方針決定前 | フレームワーク選定、デザイン優先事項の確認 | `phase2-要件定義/ユーザ確認/YYYYMMDD_UIデザイン方針QA/` |
+| モックアップ作成後 | 画面レイアウト、操作性の確認 | `phase2-要件定義/ユーザ確認/YYYYMMDD_モックアップレビュー/` |
