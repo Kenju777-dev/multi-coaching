@@ -7,7 +7,9 @@
       "Bash(git add:*)",
       "Bash(git commit -m \"$\\(cat <<''EOF''\nInitial commit: システム開発テンプレートフレームワーク\n\n- フェーズ別進行ガイド（構想策定・要件定義・基本設計・詳細設計）\n- レビュールール・エージェント定義\n- 成果物テンプレート一式\n- プロジェクト管理ルール（変更管理・ユーザ確認・QA）\n- SFAドメイン知識スキル\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")",
       "Bash(gh repo create:*)",
-      "Bash(git commit -m \"$\\(cat <<''EOF''\nRefactor: スキル・エージェント・ルールの再構成\n\n- skills/task/ 配下にタスク系スキルを追加（SKILL.md形式）\n- エージェントを役割別に再構成\n- ルールファイルを統合・整理\n- 旧形式のファイルを削除\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")"
+      "Bash(git commit -m \"$\\(cat <<''EOF''\nRefactor: スキル・エージェント・ルールの再構成\n\n- skills/task/ 配下にタスク系スキルを追加（SKILL.md形式）\n- エージェントを役割別に再構成\n- ルールファイルを統合・整理\n- 旧形式のファイルを削除\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")",
+      "Bash(git push)",
+      "Bash(git commit:*)"
     ]
   }
 }
