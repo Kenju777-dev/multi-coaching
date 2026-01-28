@@ -87,6 +87,8 @@ AIがヒアリングシートを読み込み
 | Phase 3 | 未着手 | - |
 | Phase 4 | 未着手 | - |
 | Phase 5 | 未着手 | - |
+| Phase 6 | 未着手 | - |
+| Phase 7 | 未着手 | - |
 
 ## 意思決定記録
 | 日時 | 決定事項 | 根拠 |
@@ -237,12 +239,30 @@ Work in progress/ → 最終成果物/ にリネーム
 - **参照先**: phase3-基本設計/最終成果物/
 - **完了条件**: 仕様がクラス/メソッド/SQL/例外/ログまで分解、トランザクション境界具体
 
-### フェーズ5：システム開発
-- **目的**: 詳細設計に基づき、本番相当のシステムをTDDで開発
-- **成果物**: 本番相当システム一式、テスト結果サマリー、API仕様（実装ベース）
-- **格納先**: phase5-システム開発/Work in progress/
+### フェーズ5：開発・テスト
+- **目的**: 詳細設計に基づき、本番相当のシステムをTDDで開発し、結合テスト・システムテストを実施
+- **成果物**:
+  - システム一式、ユニットテスト結果
+  - 結合テスト計画書、結合テスト仕様書、結合テストデータ、結合テスト結果報告書
+  - システムテスト計画書、システムテスト仕様書、システムテストデータ、システムテスト結果報告書
+  - テスト結果サマリー
+- **格納先**: phase5-開発テスト/Work in progress/
 - **参照先**: phase4-詳細設計/最終成果物/
-- **完了条件**: 全テストPASS、コードレビューPASS、システム動作確認完了
+- **完了条件**: 全テストPASS、コードレビューPASS、結合テスト・システムテストPASS（Critical/Major欠陥0件）
+
+### フェーズ6：UAT
+- **目的**: ユーザー視点でシステムが業務要件を満たすことを検証
+- **成果物**: UAT計画書、UAT結果報告書、課題一覧、本番移行可否判定
+- **格納先**: phase6-UAT/Work in progress/
+- **参照先**: phase5-開発テスト/最終成果物/
+- **完了条件**: UAT完了、Critical課題0件、本番移行GO判定
+
+### フェーズ7：本番移行
+- **目的**: システムを本番環境に移行し、安定稼働を確認
+- **成果物**: 移行計画書、移行結果報告書、運用引継書
+- **格納先**: phase7-本番移行/Work in progress/
+- **参照先**: phase6-UAT/最終成果物/
+- **完了条件**: 本番移行完了、本番稼働開始、運用引継ぎ完了
 
 ## 品質ゲートの考え方
 
@@ -269,7 +289,9 @@ Work in progress/ → 最終成果物/ にリネーム
 | Phase2 | phase2-requirements-guide, task-management, review-execution |
 | Phase3 | phase3-basic-design-guide, task-management, review-execution |
 | Phase4 | phase4-detailed-design-guide, task-management, review-execution |
-| Phase5 | phase5-system-development-guide, task-management, system-development |
+| Phase5 | phase5-development-testing-guide, task-management, system-development |
+| Phase6 | phase6-uat-guide, task-management, review-execution |
+| Phase7 | phase7-production-migration-guide, task-management, review-execution |
 
 ## PROJECT_STATUS.md更新責任
 

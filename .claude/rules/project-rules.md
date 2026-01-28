@@ -7,7 +7,7 @@
 
 ## 1. フェーズ進行ルール
 
-> **参照Skill**: `project-progress`, `phase1〜5-xxx-guide`
+> **参照Skill**: `project-progress`, `phase1〜7-xxx-guide`
 
 ### フェーズ概要
 
@@ -17,12 +17,14 @@
 | 2 | 要件定義 | AS-IS/TO-BE、機能・画面・IF・非機能・データ要求、UIデザイン |
 | 3 | 基本設計 | 方式設計、画面設計、ER論理モデル、API契約、プロトタイプ |
 | 4 | 詳細設計 | クラス設計、SQL設計、ログ設計、UT仕様 |
-| 5 | システム開発 | 本番相当システム、テスト結果 |
+| 5 | 開発・テスト | システム一式、結合テスト結果、システムテスト結果 |
+| 6 | UAT | UAT計画書、UAT結果報告書、課題一覧 |
+| 7 | 本番移行 | 移行計画書、移行結果報告書、運用引継書 |
 
 ### 工程の流れ
 
 ```
-ヒアリングシート記入 → 構想策定 → 要件定義 → 基本設計 → 詳細設計 → システム開発
+ヒアリングシート記入 → 構想策定 → 要件定義 → 基本設計 → 詳細設計 → 開発・テスト → UAT → 本番移行
 ```
 
 ### 絶対ルール
@@ -202,15 +204,15 @@ WBSの各タスクに「使用スキル」を明記する：
 
 ### エージェント責任表
 
-| エージェント | 構想策定 | 要件定義 | 基本設計 | 詳細設計 | システム開発 |
-|------------|:------:|:------:|:------:|:------:|:------:|
-| business-analyst | **P** | **P** | S | - | - |
-| solution-architect | S | S | **P** | S | S |
-| facilitator | S | **P** | - | - | - |
-| ux-designer | **P** | **P** | S | - | - |
-| ui-designer | - | **P** | **P** | S | S |
-| reviewer | S | **P** | **P** | **P** | **P** |
-| inspector | - | S | S | **P** | **P** |
+| エージェント | 構想策定 | 要件定義 | 基本設計 | 詳細設計 | 開発・テスト | UAT | 本番移行 |
+|------------|:------:|:------:|:------:|:------:|:------:|:------:|:------:|
+| business-analyst | **P** | **P** | S | - | - | S | - |
+| solution-architect | S | S | **P** | S | S | S | **P** |
+| facilitator | S | **P** | - | - | - | **P** | - |
+| ux-designer | **P** | **P** | S | - | - | S | - |
+| ui-designer | - | **P** | **P** | S | S | S | - |
+| reviewer | S | **P** | **P** | **P** | **P** | **P** | **P** |
+| inspector | - | S | S | **P** | **P** | **P** | **P** |
 
 P=主担当、S=支援、-=関与なし
 
@@ -218,7 +220,7 @@ P=主担当、S=支援、-=関与なし
 
 | カテゴリ | スキル |
 |---------|--------|
-| 工程 | phase1〜5-xxx-guide |
+| 工程 | phase1〜7-xxx-guide |
 | ドメイン | DOMAIN_INDEX.md参照（SFA, CRM, TM, ATS, 会計, 経費精算, 販売管理, 在庫管理, 生産管理, EC, 予約管理, BI, コミュニティ） |
 | タスク | project-progress, task-management, review-execution, qa-execution, change-management, user-confirmation, deliverable-storage, ux-design, ui-design, prototype-framework, system-development |
 
