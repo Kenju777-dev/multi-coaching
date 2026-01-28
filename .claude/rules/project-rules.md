@@ -206,6 +206,8 @@ WBSの各タスクに「使用スキル」を明記する：
 | business-analyst | **P** | **P** | S | - |
 | solution-architect | S | S | **P** | S |
 | facilitator | S | **P** | - | - |
+| ux-designer | **P** | **P** | S | - |
+| ui-designer | - | **P** | **P** | S |
 | reviewer | S | **P** | **P** | **P** |
 | inspector | - | S | S | **P** |
 

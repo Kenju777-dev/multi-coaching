@@ -7,6 +7,21 @@ description: TDDワークフローによるシステム開発
 
 TDDワークフロー管理。強制ルールは `.claude/rules/mesh-*.md` に定義。
 
+## セットアップ（自動）
+
+初回実行時に自動でビルドされる。手動セットアップは不要。
+
+```bash
+# 初回実行時、自動的にビルドが行われる
+node .claude/skills/task/system-development/bin/mesh.js --help
+```
+
+**実行パス（エージェント用）:**
+```bash
+MESH_CLI=".claude/skills/task/system-development/bin/mesh.js"
+node $MESH_CLI <command>
+```
+
 ## 全体フロー
 
 ```
