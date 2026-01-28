@@ -24,7 +24,7 @@ QA内容またはレビュー対象ファイルを格納
 ## フォルダ構造
 
 ```
-プロジェクト成果物/
+プロジェクト/
 ├── phase1-構想策定/ユーザ確認/
 │   ├── 20260127_構想策定QA/
 │   └── 20260130_フェーズ完了レビュー/
@@ -159,17 +159,17 @@ QA内容またはレビュー対象ファイルを格納
 承認取得後、即座に以下を実行する：
 
 ```bash
-mv "プロジェクト成果物/phaseX-xxx/Work in progress" "プロジェクト成果物/phaseX-xxx/最終成果物"
+mv "プロジェクト/phaseX-xxx/Work in progress" "プロジェクト/phaseX-xxx/最終成果物"
 ```
 
 ### フェーズ別コマンド例
 
 | フェーズ | コマンド |
 |---------|---------|
-| Phase 1 | `mv "プロジェクト成果物/phase1-構想策定/Work in progress" "プロジェクト成果物/phase1-構想策定/最終成果物"` |
-| Phase 2 | `mv "プロジェクト成果物/phase2-要件定義/Work in progress" "プロジェクト成果物/phase2-要件定義/最終成果物"` |
-| Phase 3 | `mv "プロジェクト成果物/phase3-基本設計/Work in progress" "プロジェクト成果物/phase3-基本設計/最終成果物"` |
-| Phase 4 | `mv "プロジェクト成果物/phase4-詳細設計/Work in progress" "プロジェクト成果物/phase4-詳細設計/最終成果物"` |
+| Phase 1 | `mv "プロジェクト/phase1-構想策定/Work in progress" "プロジェクト/phase1-構想策定/最終成果物"` |
+| Phase 2 | `mv "プロジェクト/phase2-要件定義/Work in progress" "プロジェクト/phase2-要件定義/最終成果物"` |
+| Phase 3 | `mv "プロジェクト/phase3-基本設計/Work in progress" "プロジェクト/phase3-基本設計/最終成果物"` |
+| Phase 4 | `mv "プロジェクト/phase4-詳細設計/Work in progress" "プロジェクト/phase4-詳細設計/最終成果物"` |
 
 ### 重要
 
