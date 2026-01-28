@@ -181,7 +181,7 @@ AIが不明点を質問 → あなたが回答 → 全解消で作業開始
 | 種類 | スキル例 |
 |------|---------|
 | 工程 | phase1〜4-xxx-guide |
-| ドメイン | domain-sfa-phase1〜4 |
+| ドメイン | domain-sfa |
 | タスク | project-progress, task-management, review-execution, qa-execution, change-management, ui-design |
 
 ### フォルダ構造
