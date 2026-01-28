@@ -197,7 +197,7 @@ P=主担当、S=支援、-=関与なし
 |---------|--------|
 | 工程 | phase1〜4-xxx-guide |
 | ドメイン | DOMAIN_INDEX.md参照（SFA, CRM, TM, ATS, 会計, 経費精算, 販売管理, 在庫管理, 生産管理, EC, 予約管理, BI, コミュニティ） |
-| タスク | project-progress, task-management, review-execution, qa-execution, change-management, user-confirmation, deliverable-storage, ui-design, prototype-framework, system-development |
+| タスク | project-progress, task-management, review-execution, qa-execution, change-management, user-confirmation, deliverable-storage, ux-design, ui-design, prototype-framework, system-development |
 
 ### スキル再読み込みチェックポイント
 
