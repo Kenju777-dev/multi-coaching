@@ -19,7 +19,7 @@ description: 成果物のフォルダ構造と格納先
 │   ├── 03_リスク登録票.md
 │   ├── プロジェクト管理/    ← WBS, 変更管理, 意思決定記録
 │   ├── reference/           ← 参考資料
-│   └── ユーザ確認/          ← QA, レビュー依頼
+│   └── ユーザ確認/          ← QA, AIレビュー結果
 ├── phase2-要件定義/
 │   ├── 01_業務フロー.md
 │   ├── 02_機能要求一覧.md
@@ -48,7 +48,7 @@ description: 成果物のフォルダ構造と格納先
 | phaseX-xxx/ (直下) | 成果物本体 | 設計書、仕様書、要求一覧等 |
 | プロジェクト管理/ | 管理系文書 | WBS, 変更管理, 意思決定記録, 品質ゲート |
 | reference/ | 参考資料 | 外部資料、調査結果、メモ |
-| ユーザ確認/ | ユーザー確認用 | QA, レビュー依頼（YYYYMMDD_xxx形式） |
+| ユーザ確認/ | ユーザー確認用 | QA, AIレビュー結果（YYYYMMDD_xxx形式） |
 
 ## 共通管理文書（全フェーズ共通）
 
@@ -68,7 +68,7 @@ description: 成果物のフォルダ構造と格納先
 | 成果物 | フォルダ名形式 | 格納先 |
 |--------|---------------|--------|
 | QA | YYYYMMDD_phaseX_qa/ | phaseX-xxx/ユーザ確認/ |
-| レビュー依頼 | YYYYMMDD_phaseX_review/ | phaseX-xxx/ユーザ確認/ |
+| AIレビュー結果 | YYYYMMDD_phaseX_ai_review/ | phaseX-xxx/ユーザ確認/ |
 | 変更確認 | YYYYMMDD_chgXXX_confirm/ | phaseX-xxx/ユーザ確認/ |
 | 中間確認 | YYYYMMDD_xxx_confirm/ | phaseX-xxx/ユーザ確認/ |
 
