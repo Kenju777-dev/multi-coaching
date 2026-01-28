@@ -58,6 +58,22 @@ description: プロジェクト全体の進め方と各フェーズ詳細
 | Phase3 | phase3-basic-design-guide, task-management, review-execution |
 | Phase4 | phase4-detailed-design-guide, task-management, review-execution |
 
+## PROJECT_STATUS.md更新責任
+
+### 親Claude（オーケストレーター）
+- PROJECT_STATUS.mdの**唯一の更新責任者**
+- 子エージェント起動**前**に「現在のステップ」を更新
+- 子エージェント完了**後**に結果を反映
+- セッション終了前に必ず最新化
+
+### 子エージェント
+- PROJECT_STATUS.mdを**読む**ことは可
+- PROJECT_STATUS.mdを**更新してはならない**
+- 実行結果は返却メッセージに以下を含める:
+  - 完了したタスクID
+  - 結果（PASS/FAIL、成果物パス等）
+  - 次のアクション候補
+
 ## セッション初期化
 
 ### セッション開始時
@@ -70,8 +86,8 @@ description: プロジェクト全体の進め方と各フェーズ詳細
 
 ### セッション終了時
 
-1. PROJECT_STATUS.md更新（現在フェーズ/ステップ/次アクション/ブロッカー）
-2. WBS更新（完了タスクは「完了」に）
+1. **親Claudeが** PROJECT_STATUS.md更新（現在フェーズ/ステップ/次アクション/ブロッカー）
+2. **親Claudeが** WBS更新（完了タスクは「完了」に）
 
 ### 状態復元の原則
 
