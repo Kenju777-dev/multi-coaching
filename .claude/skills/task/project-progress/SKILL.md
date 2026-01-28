@@ -86,6 +86,7 @@ AIがヒアリングシートを読み込み
 | Phase 2 | 未着手 | - |
 | Phase 3 | 未着手 | - |
 | Phase 4 | 未着手 | - |
+| Phase 5 | 未着手 | - |
 
 ## 意思決定記録
 | 日時 | 決定事項 | 根拠 |
@@ -236,6 +237,13 @@ Work in progress/ → 最終成果物/ にリネーム
 - **参照先**: phase3-基本設計/最終成果物/
 - **完了条件**: 仕様がクラス/メソッド/SQL/例外/ログまで分解、トランザクション境界具体
 
+### フェーズ5：システム開発
+- **目的**: 詳細設計に基づき、本番相当のシステムをTDDで開発
+- **成果物**: 本番相当システム一式、テスト結果サマリー、API仕様（実装ベース）
+- **格納先**: phase5-システム開発/Work in progress/
+- **参照先**: phase4-詳細設計/最終成果物/
+- **完了条件**: 全テストPASS、コードレビューPASS、システム動作確認完了
+
 ## 品質ゲートの考え方
 
 - 客観的に合否判定可能な文言
@@ -261,6 +269,7 @@ Work in progress/ → 最終成果物/ にリネーム
 | Phase2 | phase2-requirements-guide, task-management, review-execution |
 | Phase3 | phase3-basic-design-guide, task-management, review-execution |
 | Phase4 | phase4-detailed-design-guide, task-management, review-execution |
+| Phase5 | phase5-system-development-guide, task-management, system-development |
 
 ## PROJECT_STATUS.md更新責任
 
