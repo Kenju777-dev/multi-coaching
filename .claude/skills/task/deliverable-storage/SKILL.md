@@ -106,7 +106,34 @@ description: 成果物のフォルダ構造と格納先
 | データ要求一覧 | 07_データ要求一覧.md | phase2-要件定義/ | - |
 | ユースケース記述 | 08_ユースケース記述.md | phase2-要件定義/ | 02_要件定義/ユースケース記述.md |
 | RTM（トレーサビリティ） | 09_RTM.md | phase2-要件定義/ | 02_要件定義/RTM（要件トレーサビリティ）.md |
-| UIデザイン | 10_UIデザイン.md | phase2-要件定義/ | - |
+| UIデザイン方針書 | 10_UIデザイン方針書.md | phase2-要件定義/ | - |
+| UIデザインモックアップ | UIデザイン/ | phase2-要件定義/成果物/ | - |
+
+**UIデザインフォルダ構造（複数パターン必須）**
+
+```
+phase2-要件定義/成果物/UIデザイン/
+├── design-direction.md          # デザイン方針書（10_UIデザイン方針書.mdと同内容）
+├── pattern-A/                   # パターンA
+│   ├── concept.md              # コンセプト説明
+│   ├── design-tokens.css       # デザイントークン
+│   └── mockup/
+│       ├── index.html          # 画面一覧
+│       ├── dashboard.html
+│       ├── list.html
+│       ├── detail.html
+│       └── login.html
+├── pattern-B/                   # パターンB
+│   ├── concept.md
+│   ├── design-tokens.css
+│   └── mockup/
+├── pattern-C/                   # パターンC（必要に応じて）
+│   └── ...
+└── selected/                    # ユーザー選択後の確定版
+    ├── concept.md
+    ├── design-tokens.css
+    └── mockup/
+```
 
 ※ プロジェクト管理/, ユーザ確認/ は「共通管理文書」参照
 
