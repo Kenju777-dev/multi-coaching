@@ -228,6 +228,7 @@ WBSの各タスクに「使用スキル」を明記する：
 | ui-designer | - | **P** | **P** | S | S | S | - |
 | **test-case-writer** | - | - | - | - | **P** | S | - |
 | **test-executor** | - | - | - | - | **P** | S | - |
+| **security-reviewer** | - | S | S | S | **P** | S | S |
 | reviewer | S | **P** | **P** | **P** | **P** | **P** | **P** |
 | inspector | - | S | S | **P** | **P** | **P** | **P** |
 
@@ -239,6 +240,7 @@ P=主担当、S=支援、-=関与なし
 |-------------|------|-----------|
 | test-case-writer | テスト計画書・仕様書・テストデータ作成 | - |
 | test-executor | テスト実行・結果記録 | **Playwright MCP**（画面テスト） |
+| security-reviewer | セキュリティレビュー・脆弱性検出 | npm audit, ESLint |
 
 ### スキル一覧
 
@@ -246,7 +248,7 @@ P=主担当、S=支援、-=関与なし
 |---------|--------|
 | 工程 | phase1〜7-xxx-guide |
 | ドメイン | DOMAIN_INDEX.md参照（SFA, CRM, TM, ATS, 会計, 経費精算, 販売管理, 在庫管理, 生産管理, EC, 予約管理, BI, コミュニティ） |
-| タスク | project-progress, task-management, review-execution, qa-execution, change-management, user-confirmation, deliverable-storage, ux-design, ui-design, prototype-framework, system-development |
+| タスク | project-progress, task-management, review-execution, qa-execution, change-management, user-confirmation, deliverable-storage, ux-design, ui-design, prototype-framework, system-development, **security-review** |
 
 ### スキル再読み込みチェックポイント
 
@@ -257,6 +259,7 @@ P=主担当、S=支援、-=関与なし
 | タスク開始時 | WBSの「使用スキル」に記載のスキル（ドメインはタスク単位で指定） |
 | 成果物作成時 | deliverable-storage |
 | レビュー開始時 | review-execution + reviewer.md |
+| **セキュリティ関連実装時** | **security-review + security-reviewer.md** |
 | 変更管理開始時 | change-management |
 | セッション再開時 | PROJECT_STATUS.mdに記載のスキル |
 

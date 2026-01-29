@@ -21,13 +21,16 @@
 
 ### 使用ツール
 
-| テスト種別 | ツール |
-|-----------|--------|
-| API/バックエンドテスト | Vitest, Jest, curl |
-| フロントエンド/画面テスト | **Playwright MCP** |
-| E2Eテスト | **Playwright MCP** |
-| 負荷テスト | k6, Artillery |
-| セキュリティテスト | OWASP ZAP |
+| テスト種別 | ツール | 備考 |
+|-----------|--------|------|
+| API/バックエンドテスト | Vitest, Jest, curl | |
+| フロントエンド/画面テスト | **Playwright MCP** | |
+| E2Eテスト | **Playwright MCP** | |
+| パフォーマンス測定 | Lighthouse, Web Vitals | マルチテナント環境対応 |
+| セキュリティテスト | ESLint, npm audit | 静的解析中心 |
+
+> **注意**: マルチテナント環境では負荷テスト（k6, Artillery）は原則実施しない。
+> 本番相当の負荷テストが必要な場合は、専用環境を用意すること。
 
 ### Playwright MCP 使用ガイド
 
@@ -176,6 +179,250 @@ Step 6: 回帰テスト（修正後）
 
 ---
 
+## パフォーマンステスト（マルチテナント環境対応）
+
+> **前提**: AI駆動開発＋マルチテナント環境では、共有インフラへの負荷テストは制限される。
+> 以下の**最小限かつ現実的なテスト**を実施する。
+
+### 実施可能なテスト
+
+| テスト種別 | 実施可否 | 方法 | 目的 |
+|-----------|:-------:|------|------|
+| シングルユーザーレスポンス測定 | ○ | curl, Playwright | 基本性能の確認 |
+| フロントエンドパフォーマンス | ○ | Lighthouse | Core Web Vitals測定 |
+| API応答時間測定 | ○ | curl + time | 個別API性能確認 |
+| 大量データ表示テスト | ○ | テストデータ | ページネーション動作 |
+| **負荷テスト（k6, Artillery）** | **✗** | - | マルチテナント環境では実施しない |
+
+### シングルユーザーレスポンス測定
+
+```bash
+# API応答時間測定（10回実行して平均を取得）
+for i in {1..10}; do
+  curl -o /dev/null -s -w "%{time_total}\n" \
+    -H "Authorization: Bearer $TOKEN" \
+    https://api.example.com/products
+done | awk '{sum+=$1} END {print "Average:", sum/NR, "seconds"}'
+```
+
+**判定基準**:
+| API種別 | 目標応答時間 | 許容最大 |
+|---------|-------------|---------|
+| 一覧取得（100件以下） | 500ms以下 | 2秒 |
+| 詳細取得 | 200ms以下 | 1秒 |
+| 登録・更新 | 1秒以下 | 3秒 |
+
+### Lighthouse パフォーマンス測定
+
+```bash
+# Lighthouse CLI実行
+npx lighthouse https://app.example.com/dashboard \
+  --output=html \
+  --output-path=./lighthouse-report.html \
+  --chrome-flags="--headless"
+```
+
+**判定基準（Core Web Vitals）**:
+| 指標 | 良好 | 要改善 | 不良 |
+|------|------|--------|------|
+| LCP (Largest Contentful Paint) | ≤2.5秒 | ≤4秒 | >4秒 |
+| FID (First Input Delay) | ≤100ms | ≤300ms | >300ms |
+| CLS (Cumulative Layout Shift) | ≤0.1 | ≤0.25 | >0.25 |
+| Performance Score | ≥90 | ≥50 | <50 |
+
+**最低基準**: Performance Score 70以上、LCP 4秒以内
+
+### 大量データ表示テスト
+
+| テスト項目 | データ量 | 確認内容 |
+|-----------|---------|---------|
+| 一覧表示 | 1000件 | ページネーションが機能するか |
+| 検索結果 | 500件 | 応答時間が許容範囲内か |
+| エクスポート | 10000件 | タイムアウトしないか |
+
+### パフォーマンステスト結果記録
+
+```markdown
+## パフォーマンステスト結果
+
+### 測定日時
+YYYY-MM-DD HH:MM
+
+### シングルユーザーレスポンス
+| API | 平均応答時間 | 最大応答時間 | 判定 |
+|-----|-------------|-------------|:----:|
+| GET /api/products | ms | ms | PASS/FAIL |
+| POST /api/orders | ms | ms | PASS/FAIL |
+
+### Lighthouse結果
+| 指標 | スコア/値 | 判定 |
+|------|----------|:----:|
+| Performance Score | /100 | PASS/FAIL |
+| LCP | 秒 | PASS/FAIL |
+| FID | ms | PASS/FAIL |
+| CLS | | PASS/FAIL |
+
+### エビデンス
+- Lighthouseレポート: `evidence/lighthouse-report.html`
+```
+
+---
+
+## セキュリティテスト（AI駆動開発対応）
+
+> **前提**: The Meshはセキュリティテスト機能を提供していない。
+> 以下の**静的解析中心のテスト**を実施し、動的テストは手動で補完する。
+>
+> **重要**: セキュリティテスト実行前に `security-reviewer` エージェントを起動し、
+> `security-review` スキルを読み込むこと。
+
+### テスト構成
+
+| テスト種別 | 実施方法 | 自動化 | 担当 |
+|-----------|---------|:------:|------|
+| 依存関係脆弱性チェック | npm audit | ○ | test-executor |
+| コード静的解析 | ESLint + セキュリティルール | ○ | test-executor |
+| OWASP Top 10チェック | チェックリスト | △ | **security-reviewer** |
+| 認証・認可テスト | Playwright MCP | △（手動設計） | test-executor |
+| 入力検証テスト | Vitest | ○ | test-executor |
+| 動的脆弱性診断（OWASP ZAP） | 手動 | ✗（必要時のみ） | security-reviewer |
+
+### 依存関係脆弱性チェック（npm audit）
+
+```bash
+# 脆弱性チェック実行
+npm audit
+
+# 修正可能な脆弱性を自動修正
+npm audit fix
+
+# 詳細レポート出力
+npm audit --json > audit-report.json
+```
+
+**判定基準**:
+| 脆弱性レベル | 許容 | 対応 |
+|-------------|:----:|------|
+| Critical | ✗ | 即時修正必須 |
+| High | ✗ | リリース前修正必須 |
+| Moderate | △ | 対応計画策定 |
+| Low | ○ | 記録のみ |
+
+### ESLint セキュリティルール
+
+```bash
+# eslint-plugin-security インストール
+npm install --save-dev eslint-plugin-security
+
+# ESLint実行
+npx eslint . --ext .ts,.tsx --format json > eslint-report.json
+```
+
+**.eslintrc.js 推奨設定**:
+```javascript
+module.exports = {
+  plugins: ['security'],
+  extends: ['plugin:security/recommended'],
+  rules: {
+    'security/detect-object-injection': 'warn',
+    'security/detect-non-literal-regexp': 'warn',
+    'security/detect-unsafe-regex': 'error',
+    'security/detect-buffer-noassert': 'error',
+    'security/detect-eval-with-expression': 'error',
+    'security/detect-no-csrf-before-method-override': 'error',
+    'security/detect-possible-timing-attacks': 'warn',
+  },
+};
+```
+
+### 認証・認可テスト（手動チェックリスト）
+
+| # | テスト項目 | 確認方法 | 期待結果 |
+|---|-----------|---------|---------|
+| 1 | 未認証アクセス | トークンなしでAPI呼び出し | 401 Unauthorized |
+| 2 | 無効トークン | 改ざんトークンでAPI呼び出し | 401 Unauthorized |
+| 3 | 期限切れトークン | 期限切れトークンでAPI呼び出し | 401 Unauthorized |
+| 4 | 権限外アクセス | 一般ユーザーで管理者APIを呼び出し | 403 Forbidden |
+| 5 | 他ユーザーデータアクセス | 他ユーザーのリソースIDでアクセス | 403 Forbidden |
+
+**Playwright MCPでのテスト例**:
+```
+# 未認証アクセステスト
+1. playwright_navigate: /api/protected（認証なし）
+2. 期待: 401エラーまたはログイン画面リダイレクト
+
+# 権限外アクセステスト
+1. 一般ユーザーでログイン
+2. playwright_navigate: /admin/users
+3. 期待: 403エラーまたはアクセス拒否画面
+```
+
+### 入力検証テスト（Vitest）
+
+```typescript
+// __tests__/security/input-validation.test.ts
+import { describe, it, expect } from 'vitest';
+import { validateInput } from '@/utils/validation';
+
+describe('入力検証セキュリティテスト', () => {
+  it('SQLインジェクション文字列を拒否する', () => {
+    const malicious = "'; DROP TABLE users; --";
+    expect(() => validateInput(malicious)).toThrow();
+  });
+
+  it('XSSスクリプトをエスケープする', () => {
+    const xss = '<script>alert("xss")</script>';
+    const result = sanitize(xss);
+    expect(result).not.toContain('<script>');
+  });
+
+  it('パストラバーサルを拒否する', () => {
+    const path = '../../../etc/passwd';
+    expect(() => validatePath(path)).toThrow();
+  });
+});
+```
+
+### セキュリティテスト結果記録
+
+```markdown
+## セキュリティテスト結果
+
+### 実施日時
+YYYY-MM-DD HH:MM
+
+### npm audit結果
+| レベル | 件数 | 対応状況 |
+|--------|------|---------|
+| Critical | 0件 | - |
+| High | 0件 | - |
+| Moderate | X件 | 対応計画: CHG-XXX |
+| Low | X件 | 記録のみ |
+
+### ESLint セキュリティルール結果
+| ルール | 違反件数 | 対応状況 |
+|--------|---------|---------|
+| detect-eval-with-expression | 0件 | - |
+| detect-unsafe-regex | 0件 | - |
+
+### 認証・認可テスト結果
+| # | テスト項目 | 結果 |
+|---|-----------|:----:|
+| 1 | 未認証アクセス | PASS/FAIL |
+| 2 | 無効トークン | PASS/FAIL |
+| 3 | 期限切れトークン | PASS/FAIL |
+| 4 | 権限外アクセス | PASS/FAIL |
+| 5 | 他ユーザーデータアクセス | PASS/FAIL |
+
+### 総合判定
+**PASS** / **FAIL**
+
+Critical/High脆弱性: 0件 → PASS
+認証・認可テスト: 全項目PASS → PASS
+```
+
+---
+
 ## 不具合管理
 
 ### トリアージュ基準
@@ -270,11 +517,15 @@ Critical / Major / Minor / Trivial
 - [ ] 全システムテストケース実行完了
 - [ ] 機能テストPASS率 100%
 - [ ] 非機能テスト基準達成
-  - [ ] レスポンス時間: 基準値以内
-  - [ ] スループット: 基準値以上
-  - [ ] セキュリティ: 重大脆弱性0件
+  - [ ] シングルユーザーレスポンス時間: 基準値以内
+  - [ ] Lighthouse Performance Score: 70以上
+  - [ ] npm audit: Critical/High = 0件
+  - [ ] ESLint セキュリティルール: Critical違反 = 0件
+  - [ ] 認証・認可テスト: 全項目PASS
+  - [ ] **OWASP Top 10チェック: Critical項目全て対応済み**
 - [ ] Critical不具合 = 0件
 - [ ] Major不具合 = 0件
+- [ ] **セキュリティレビュー報告書: 作成済み**
 
 #### 回帰テスト
 
