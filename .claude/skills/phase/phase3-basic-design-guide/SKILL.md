@@ -216,8 +216,8 @@ Phase 4終了後、約2週間
 
 AIレビューPASS後、ユーザーに確認依頼する**前**に以下を実施：
 ```bash
-mkdir -p "プロジェクト/phase3-基本設計/4_ユーザ確認/ユーザレビュー1回目"
-cp -r "プロジェクト/phase3-基本設計/3_Work in progress/"* "プロジェクト/phase3-基本設計/4_ユーザ確認/ユーザレビュー1回目/"
+mkdir -p "プロジェクト/phase3-基本設計/4_ユーザ確認/YYYYMMDD_NN_REV_Phase3成果物"
+cp -r "プロジェクト/phase3-基本設計/3_Work in progress/"* "プロジェクト/phase3-基本設計/4_ユーザ確認/YYYYMMDD_NN_REV_Phase3成果物/"
 ```
 
 > **重要**: 3_Work in progressを直接ユーザーに確認依頼してはならない。必ずコピーすること。
@@ -262,8 +262,8 @@ cp -r "プロジェクト/phase3-基本設計/3_Work in progress/"* "プロジ�
 5. **ユーザー確認**
    - プロトタイプを4_ユーザ確認フォルダにコピー（`user-confirmation`スキル参照）
      ```bash
-     mkdir -p "プロジェクト/phase3-基本設計/4_ユーザ確認/QA1回目_プロトタイプ"
-     cp -r "プロジェクト/プロトタイプ/"* "プロジェクト/phase3-基本設計/4_ユーザ確認/QA1回目_プロトタイプ/"
+     mkdir -p "プロジェクト/phase3-基本設計/4_ユーザ確認/YYYYMMDD_NN_QA_プロトタイプ"
+     cp -r "プロジェクト/プロトタイプ/"* "プロジェクト/phase3-基本設計/4_ユーザ確認/YYYYMMDD_NN_QA_プロトタイプ/"
      ```
    - デモを実施し、フィードバックを収集
 

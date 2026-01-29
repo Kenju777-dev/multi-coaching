@@ -256,8 +256,8 @@ mkdir -p "プロジェクト/phase1-構想策定/4_ユーザ確認"
 3. PASS後、意思決定記録作成
 4. **ユーザレビュー準備**（`user-confirmation`スキル参照）
    ```bash
-   mkdir -p "プロジェクト/phase1-構想策定/4_ユーザ確認/ユーザレビュー1回目"
-   cp -r "プロジェクト/phase1-構想策定/3_Work in progress/"* "プロジェクト/phase1-構想策定/4_ユーザ確認/ユーザレビュー1回目/"
+   mkdir -p "プロジェクト/phase1-構想策定/4_ユーザ確認/YYYYMMDD_NN_REV_Phase1成果物"
+   cp -r "プロジェクト/phase1-構想策定/3_Work in progress/"* "プロジェクト/phase1-構想策定/4_ユーザ確認/YYYYMMDD_NN_REV_Phase1成果物/"
    ```
 5. ユーザー承認取得（明示的承認必須）
 

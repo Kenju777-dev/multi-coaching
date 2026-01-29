@@ -253,10 +253,10 @@ AIレビューPASS後、ユーザーに確認依頼する**前**に以下を実�
 
 ```bash
 # 1. ユーザレビューフォルダ作成
-mkdir -p "プロジェクト/phase6-UAT/4_ユーザ確認/ユーザレビュー1回目"
+mkdir -p "プロジェクト/phase6-UAT/4_ユーザ確認/YYYYMMDD_NN_REV_Phase6成果物"
 
 # 2. 成果物をコピー（3_Work in progressから）
-cp -r "プロジェクト/phase6-UAT/3_Work in progress/"* "プロジェクト/phase6-UAT/4_ユーザ確認/ユーザレビュー1回目/"
+cp -r "プロジェクト/phase6-UAT/3_Work in progress/"* "プロジェクト/phase6-UAT/4_ユーザ確認/YYYYMMDD_NN_REV_Phase6成果物/"
 
 # 3. AIレビュー結果を追加
 ```

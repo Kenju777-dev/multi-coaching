@@ -258,7 +258,7 @@ mkdir -p "プロジェクト/phase2-要件定義/4_ユーザ確認"
 複数パターン作成（2〜3パターン）
 ※ hybridの場合はexternal/internal両方
     ↓
-4_ユーザ確認フォルダにコピー（QA1回目_UIデザイン選定/）
+4_ユーザ確認フォルダにコピー（YYYYMMDD_NN_UI_デザイン選定/）
     ↓
 ユーザーにパターン選択を依頼
     ↓
@@ -423,8 +423,8 @@ Phase 1で作成したタイムラインを、具体的な日付で更新：
 - AIレビュー（PASSまで繰り返し）
 - **ユーザレビュー準備**（`user-confirmation`スキル参照）
   ```bash
-  mkdir -p "プロジェクト/phase2-要件定義/4_ユーザ確認/ユーザレビュー1回目"
-  cp -r "プロジェクト/phase2-要件定義/3_Work in progress/"* "プロジェクト/phase2-要件定義/4_ユーザ確認/ユーザレビュー1回目/"
+  mkdir -p "プロジェクト/phase2-要件定義/4_ユーザ確認/YYYYMMDD_NN_REV_Phase2成果物"
+  cp -r "プロジェクト/phase2-要件定義/3_Work in progress/"* "プロジェクト/phase2-要件定義/4_ユーザ確認/YYYYMMDD_NN_REV_Phase2成果物/"
   ```
 - ユーザー確認依頼（3_Work in progressを直接確認依頼しないこと）
 - フィードバック反映（変更管理に起票）
