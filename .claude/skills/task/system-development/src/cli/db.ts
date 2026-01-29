@@ -27,6 +27,8 @@ import {
   runDrizzleMigrate,
   runDrizzlePush,
   runDrizzleStudio,
+  executeSqlFile,
+  executeSqlDirectory,
 } from '../core/azure/postgres.js';
 
 export function createDbCommand(): Command {
@@ -262,6 +264,92 @@ export function createDbCommand(): Command {
 
       console.log('Starting Drizzle Studio...\n');
       runDrizzleStudio(cwd);
+    });
+
+  // ============================================================
+  // db exec
+  // ============================================================
+  db.command('exec')
+    .description('Execute SQL file or directory')
+    .option('-f, --file <path>', 'SQL file to execute')
+    .option('-d, --dir <path>', 'Directory containing SQL files (executed in alphabetical order)')
+    .action(async (options: { file?: string; dir?: string }) => {
+      const cwd = process.cwd();
+      const path = await import('node:path');
+
+      if (!options.file && !options.dir) {
+        console.error('Error: Specify --file or --dir\n');
+        console.log('Usage:');
+        console.log('  mesh db exec --file <path>   Execute a single SQL file');
+        console.log('  mesh db exec --dir <path>    Execute all SQL files in directory\n');
+        process.exit(1);
+      }
+
+      // .env.local から DATABASE_URL を取得
+      const fs = await import('node:fs');
+      const envPath = path.join(cwd, '.env.local');
+
+      if (!fs.existsSync(envPath)) {
+        console.error('Error: .env.local not found. Run: mesh db setup\n');
+        process.exit(1);
+      }
+
+      const envContent = fs.readFileSync(envPath, 'utf-8');
+      const match = envContent.match(/^DATABASE_URL=(.+)$/m);
+
+      if (!match?.[1]) {
+        console.error('Error: DATABASE_URL not found in .env.local\n');
+        process.exit(1);
+      }
+
+      const databaseUrl = match[1];
+
+      if (options.file) {
+        // 単一ファイル実行
+        const filePath = path.isAbsolute(options.file)
+          ? options.file
+          : path.join(cwd, options.file);
+
+        console.log(`Executing SQL file: ${options.file}\n`);
+
+        const result = await executeSqlFile(databaseUrl, filePath);
+
+        if (result.success) {
+          console.log(`✅ ${result.message}\n`);
+        } else {
+          console.error(`❌ ${result.error}\n`);
+          process.exit(1);
+        }
+      }
+
+      if (options.dir) {
+        // ディレクトリ内のファイルを順次実行
+        const dirPath = path.isAbsolute(options.dir)
+          ? options.dir
+          : path.join(cwd, options.dir);
+
+        console.log(`Executing SQL files in: ${options.dir}\n`);
+
+        const result = await executeSqlDirectory(databaseUrl, dirPath);
+
+        console.log(`
+───────────────────────────────────────────────────────────
+  Execution Summary
+───────────────────────────────────────────────────────────
+  Total files:  ${result.total}
+  Successful:   ${result.success}
+  Failed:       ${result.failed.length}
+`);
+
+        if (result.failed.length > 0) {
+          console.log('  Failed files:');
+          for (const f of result.failed) {
+            console.log(`    - ${f}`);
+          }
+          console.log('');
+          process.exit(1);
+        }
+      }
     });
 
   return db;

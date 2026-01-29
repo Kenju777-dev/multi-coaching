@@ -308,3 +308,179 @@ export function runDrizzleStudio(cwd: string): void {
     stdio: 'inherit',
   });
 }
+
+// ============================================================
+// SQL File Execution
+// ============================================================
+
+export interface SqlExecResult {
+  success: boolean;
+  rowCount: number;
+  message: string;
+  error?: string;
+}
+
+/**
+ * SQLファイルを実行
+ */
+export async function executeSqlFile(
+  databaseUrl: string,
+  filePath: string,
+): Promise<SqlExecResult> {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+
+  // ファイル存在確認
+  if (!fs.existsSync(filePath)) {
+    return {
+      success: false,
+      rowCount: 0,
+      message: 'File not found',
+      error: `SQL file not found: ${filePath}`,
+    };
+  }
+
+  // SQLファイル読み込み
+  const sql = fs.readFileSync(filePath, 'utf-8');
+
+  if (!sql.trim()) {
+    return {
+      success: false,
+      rowCount: 0,
+      message: 'Empty file',
+      error: 'SQL file is empty',
+    };
+  }
+
+  const client = new Client({ connectionString: databaseUrl });
+
+  try {
+    await client.connect();
+
+    // トランザクションで実行
+    await client.query('BEGIN');
+
+    try {
+      const result = await client.query(sql);
+      await client.query('COMMIT');
+
+      const rowCount = Array.isArray(result)
+        ? result.reduce((sum, r) => sum + (r.rowCount ?? 0), 0)
+        : result.rowCount ?? 0;
+
+      return {
+        success: true,
+        rowCount,
+        message: `Executed successfully. Rows affected: ${rowCount}`,
+      };
+    } catch (queryErr) {
+      await client.query('ROLLBACK');
+      throw queryErr;
+    }
+  } catch (err) {
+    const error = err instanceof Error ? err.message : String(err);
+    return {
+      success: false,
+      rowCount: 0,
+      message: 'Execution failed',
+      error,
+    };
+  } finally {
+    await client.end().catch(() => {});
+  }
+}
+
+/**
+ * SQL文字列を直接実行
+ */
+export async function executeSql(
+  databaseUrl: string,
+  sql: string,
+): Promise<SqlExecResult> {
+  if (!sql.trim()) {
+    return {
+      success: false,
+      rowCount: 0,
+      message: 'Empty SQL',
+      error: 'SQL string is empty',
+    };
+  }
+
+  const client = new Client({ connectionString: databaseUrl });
+
+  try {
+    await client.connect();
+    await client.query('BEGIN');
+
+    try {
+      const result = await client.query(sql);
+      await client.query('COMMIT');
+
+      const rowCount = Array.isArray(result)
+        ? result.reduce((sum, r) => sum + (r.rowCount ?? 0), 0)
+        : result.rowCount ?? 0;
+
+      return {
+        success: true,
+        rowCount,
+        message: `Executed successfully. Rows affected: ${rowCount}`,
+      };
+    } catch (queryErr) {
+      await client.query('ROLLBACK');
+      throw queryErr;
+    }
+  } catch (err) {
+    const error = err instanceof Error ? err.message : String(err);
+    return {
+      success: false,
+      rowCount: 0,
+      message: 'Execution failed',
+      error,
+    };
+  } finally {
+    await client.end().catch(() => {});
+  }
+}
+
+/**
+ * ディレクトリ内のSQLファイルを順次実行
+ */
+export async function executeSqlDirectory(
+  databaseUrl: string,
+  dirPath: string,
+): Promise<{ total: number; success: number; failed: string[] }> {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+
+  if (!fs.existsSync(dirPath)) {
+    return { total: 0, success: 0, failed: [`Directory not found: ${dirPath}`] };
+  }
+
+  const files = fs.readdirSync(dirPath)
+    .filter((f: string) => f.endsWith('.sql'))
+    .sort(); // ファイル名順に実行
+
+  const failed: string[] = [];
+  let successCount = 0;
+
+  for (const file of files) {
+    const filePath = path.join(dirPath, file);
+    console.log(`  Executing: ${file}...`);
+
+    const result = await executeSqlFile(databaseUrl, filePath);
+
+    if (result.success) {
+      console.log(`    ✅ ${result.message}`);
+      successCount++;
+    } else {
+      console.log(`    ❌ ${result.error}`);
+      failed.push(`${file}: ${result.error}`);
+    }
+  }
+
+  return {
+    total: files.length,
+    success: successCount,
+    failed,
+  };
+}
