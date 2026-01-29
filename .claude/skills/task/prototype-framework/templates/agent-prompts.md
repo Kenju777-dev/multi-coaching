@@ -19,8 +19,8 @@
 
 ## インプット
 以下のファイルをReadツールで読み込んでください:
-- `プロジェクト/phase2-要件定義/Work in progress/07_画面要求一覧.md`
-- `プロジェクト/phase3-基本設計/Work in progress/画面設計書.md`
+- `プロジェクト/phase2-要件定義/3_Work in progress/07_画面要求一覧.md`
+- `プロジェクト/phase3-基本設計/3_Work in progress/画面設計書.md`
 
 ## タスク
 1. 全画面を洗い出し、画面一覧を作成する
@@ -95,8 +95,8 @@ graph TD
 
 ## インプット
 以下のファイルをReadツールで読み込んでください:
-- `プロジェクト/phase2-要件定義/Work in progress/06_機能要求一覧.md`
-- `プロジェクト/phase3-基本設計/Work in progress/画面設計書.md`
+- `プロジェクト/phase2-要件定義/3_Work in progress/06_機能要求一覧.md`
+- `プロジェクト/phase3-基本設計/3_Work in progress/画面設計書.md`
 
 ## タスク
 1. 各画面の入力/表示項目を洗い出す
@@ -172,8 +172,8 @@ graph TD
 
 ## インプット
 以下のファイルをReadツールで読み込んでください:
-- `プロジェクト/phase3-基本設計/Work in progress/画面設計書.md`
-- `プロジェクト/phase3-基本設計/Work in progress/方式設計書.md`
+- `プロジェクト/phase3-基本設計/3_Work in progress/画面設計書.md`
+- `プロジェクト/phase3-基本設計/3_Work in progress/方式設計書.md`
 
 ## タスク
 1. 入力エラーパターンを洗い出す
@@ -276,7 +276,7 @@ graph TD
 
 ## インプット
 以下のファイルをReadツールで読み込んでください:
-- `プロジェクト/phase2-要件定義/Work in progress/13_UIデザイン.md`
+- `プロジェクト/phase2-要件定義/3_Work in progress/13_UIデザイン.md`
 - `プロジェクト/プロトタイプ/仕様抽出結果/画面一覧.json`
 
 ## タスク

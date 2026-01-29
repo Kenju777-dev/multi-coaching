@@ -423,7 +423,7 @@
 ### スタブフォルダ構成
 
 ```
-phase5-開発テスト/Work in progress/スタブ/
+phase5-開発テスト/3_Work in progress/スタブ/
 ├── README.md                    # スタブ一覧、起動方法
 ├── stub-payment-api/
 │   ├── README.md               # 個別スタブの説明

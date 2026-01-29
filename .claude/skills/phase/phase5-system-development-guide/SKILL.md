@@ -76,8 +76,8 @@ Phase 5再開
 > **重要**: Phase 5 開始時、フォルダが存在しない場合は作成すること
 
 ```bash
-mkdir -p "プロジェクト/phase5-開発テスト/Work in progress"
-mkdir -p "プロジェクト/phase5-開発テスト/ユーザ確認"
+mkdir -p "プロジェクト/phase5-開発テスト/3_Work in progress"
+mkdir -p "プロジェクト/phase5-開発テスト/4_ユーザ確認"
 ```
 
 ### 2. 前提条件の確認
@@ -85,10 +85,10 @@ mkdir -p "プロジェクト/phase5-開発テスト/ユーザ確認"
 | 確認項目 | 確認方法 |
 |----------|----------|
 | Phase 4 完了済み | PROJECT_STATUS.md確認 |
-| 詳細設計成果物が揃っている | phase4-詳細設計/最終成果物/ 確認 |
+| 詳細設計成果物が揃っている | phase4-詳細設計/3_承認済み成果物/ 確認 |
 | 技術スタックが決定している | 方式設計書確認 |
-| UT仕様が確定している | phase4-詳細設計/最終成果物/16_UT仕様.md 確認 |
-| **データ移行設計が完了している**（移行ありの場合） | phase4-詳細設計/最終成果物/17_データマッピング表.md 確認 |
+| UT仕様が確定している | phase4-詳細設計/3_承認済み成果物/16_UT仕様.md 確認 |
+| **データ移行設計が完了している**（移行ありの場合） | phase4-詳細設計/3_承認済み成果物/17_データマッピング表.md 確認 |
 
 ### 3. 本番相当データの取得（データ移行ありの場合）
 
@@ -109,7 +109,7 @@ mkdir -p "プロジェクト/phase5-開発テスト/ユーザ確認"
 #### 3-2. 格納先
 
 ```
-phase5-開発テスト/Work in progress/本番相当データ/
+phase5-開発テスト/3_Work in progress/本番相当データ/
 ├── README.md                    # データ説明、取得日、マスキング状況
 ├── source/                      # 元データ（マスキング済み）
 │   ├── tables/                  # テーブルダンプ
@@ -248,7 +248,7 @@ mesh phase --done
 
 #### 5-1. Phase 4設計書の確認と移行パターンの特定
 
-`phase4-詳細設計/最終成果物/` から以下を確認：
+`phase4-詳細設計/3_承認済み成果物/` から以下を確認：
 - 17_移行対象データ一覧.md（必須）
 - 21_データ移行手順書.md（必須）
 
@@ -770,7 +770,7 @@ node .claude/skills/task/system-development/bin/mesh.js deploy --target all
 **移行データフォルダ構成:**
 
 ```
-phase5-開発テスト/Work in progress/移行データ/
+phase5-開発テスト/3_Work in progress/移行データ/
 ├── README.md                    # データ説明・投入手順
 ├── master/                      # マスターデータ
 │   ├── 01_users.sql            # ユーザーマスタ
@@ -809,12 +809,12 @@ node .claude/skills/task/system-development/bin/mesh.js db studio
 
 **デプロイ・データ移行完了後、即座に以下を実行:**
 
-1. `Work in progress/` → `最終成果物/` にリネーム
+1. `3_Work in progress/` → `3_承認済み成果物/` にリネーム
 2. 意思決定記録に「品質ゲート通過・デプロイ完了によるPhase 5完了」を記録
 3. PROJECT_STATUS.mdを更新
 
 ```bash
-mv "プロジェクト/phase5-開発テスト/Work in progress" "プロジェクト/phase5-開発テスト/最終成果物"
+mv "プロジェクト/phase5-開発テスト/3_Work in progress" "プロジェクト/phase5-開発テスト/3_承認済み成果物"
 ```
 
 - **出力**: フェーズ5完了（デプロイ済み、データ投入済み）

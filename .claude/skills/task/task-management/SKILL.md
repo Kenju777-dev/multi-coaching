@@ -25,18 +25,18 @@ description: WBSの作成・管理とタスク実行フロー
 
 1. **フェーズフォルダの作成**（最初に実施）
    ```bash
-   mkdir -p "プロジェクト/phaseX-xxx/Work in progress"
+   mkdir -p "プロジェクト/phaseX-xxx/3_Work in progress"
    mkdir -p "プロジェクト/phaseX-xxx/ユーザ確認"
    ```
    | フェーズ | 作成するフォルダ |
    |---------|-----------------|
-   | Phase 1 | `プロジェクト/phase1-構想策定/Work in progress/`, `ユーザ確認/` |
-   | Phase 2 | `プロジェクト/phase2-要件定義/Work in progress/`, `ユーザ確認/` |
-   | Phase 3 | `プロジェクト/phase3-基本設計/Work in progress/`, `ユーザ確認/` |
-   | Phase 4 | `プロジェクト/phase4-詳細設計/Work in progress/`, `ユーザ確認/` |
-   | Phase 5 | `プロジェクト/phase5-開発テスト/Work in progress/`, `ユーザ確認/` |
-   | Phase 6 | `プロジェクト/phase6-UAT/Work in progress/`, `ユーザ確認/` |
-   | Phase 7 | `プロジェクト/phase7-本番移行/Work in progress/`, `ユーザ確認/` |
+   | Phase 1 | `プロジェクト/phase1-構想策定/3_Work in progress/`, `ユーザ確認/` |
+   | Phase 2 | `プロジェクト/phase2-要件定義/3_Work in progress/`, `ユーザ確認/` |
+   | Phase 3 | `プロジェクト/phase3-基本設計/3_Work in progress/`, `ユーザ確認/` |
+   | Phase 4 | `プロジェクト/phase4-詳細設計/3_Work in progress/`, `ユーザ確認/` |
+   | Phase 5 | `プロジェクト/phase5-開発テスト/3_Work in progress/`, `ユーザ確認/` |
+   | Phase 6 | `プロジェクト/phase6-UAT/3_Work in progress/`, `ユーザ確認/` |
+   | Phase 7 | `プロジェクト/phase7-本番移行/3_Work in progress/`, `ユーザ確認/` |
 
 2. **スキル読み込み**（WBS作成前に必須）
    - 工程スキル: `.claude/skills/phase/phaseX-xxx-guide/SKILL.md`
@@ -48,9 +48,9 @@ description: WBSの作成・管理とタスク実行フロー
 
 4. 工程スキル＋ドメインスキルを参照しながら**タスク洗い出し**
 
-5. **プロジェクト管理フォルダの作成とWBS作成**
+5. **プロジェクト管理フォルダ（1_プロジェクト管理/）の作成とWBS作成**
    ```bash
-   mkdir -p "プロジェクト/phaseX-xxx/プロジェクト管理"
+   mkdir -p "プロジェクト/phaseX-xxx/1_プロジェクト管理"
    ```
    WBS作成（親タスク定義）
 
@@ -133,7 +133,7 @@ Step 6: サブエージェントに実行を依頼
 - または本番相当Excel
 - データ件数情報
 
-**格納先:** `phase5-開発テスト/Work in progress/本番相当データ/`
+**格納先:** `phase5-開発テスト/3_Work in progress/本番相当データ/`
 
 #### 3. データ移行開発タスク（Step 5）
 
@@ -548,11 +548,11 @@ prompt: |
 
 ```
 プロジェクト/
-├── phase1-構想策定/プロジェクト管理/wbs.md
-├── phase2-要件定義/プロジェクト管理/wbs.md
-├── phase3-基本設計/プロジェクト管理/wbs.md
-├── phase4-詳細設計/プロジェクト管理/wbs.md
-├── phase5-開発テスト/プロジェクト管理/wbs.md
-├── phase6-UAT/プロジェクト管理/wbs.md
-└── phase7-本番移行/プロジェクト管理/wbs.md
+├── phase1-構想策定/1_プロジェクト管理/wbs.md
+├── phase2-要件定義/1_プロジェクト管理/wbs.md
+├── phase3-基本設計/1_プロジェクト管理/wbs.md
+├── phase4-詳細設計/1_プロジェクト管理/wbs.md
+├── phase5-開発テスト/1_プロジェクト管理/wbs.md
+├── phase6-UAT/1_プロジェクト管理/wbs.md
+└── phase7-本番移行/1_プロジェクト管理/wbs.md
 ```
