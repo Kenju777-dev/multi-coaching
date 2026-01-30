@@ -1,0 +1,28 @@
+{
+  "version": "1.0.0",
+  "description": "開発引継ぎマニフェスト生成時の除外パターン",
+
+  "excludePatterns": [
+    "WBS*.md",
+    "wbs*.md",
+    "レビュー結果*.md",
+    "QA*.md",
+    "議事録*.md",
+    "意思決定記録*.md",
+    "変更管理*.md",
+    "*.json",
+    "*.log",
+    "*.tmp"
+  ],
+
+  "excludeFolders": [
+    "レビュー",
+    "QA",
+    "議事録"
+  ],
+
+  "notes": {
+    "excludePatterns": "ファイル名パターン（グロブ形式）",
+    "excludeFolders": "フォルダ名（完全一致）"
+  }
+}

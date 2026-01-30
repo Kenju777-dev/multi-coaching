@@ -1356,8 +1356,8 @@ Phase 4（動作確認）:
 
 ```bash
 # プロトタイプディレクトリ作成
-mkdir -p プロジェクト/プロトタイプ/{仕様抽出結果,設計成果物,テスト結果}
-mkdir -p プロジェクト/プロトタイプ/設計成果物/デザインパターン/{pattern-A,pattern-B,selected}
+mkdir -p プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/{仕様抽出結果,設計成果物,テスト結果}
+mkdir -p プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/設計成果物/デザインパターン/{pattern-A,pattern-B,selected}
 ```
 
 ### 10.2 親AIの実行フロー
@@ -1392,7 +1392,7 @@ mkdir -p プロジェクト/プロトタイプ/設計成果物/デザインパ�
 ### 10.3 プロトタイプ起動方法
 
 ```bash
-cd プロジェクト/プロトタイプ
+cd プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ
 npm install
 npm run dev
 

@@ -23,36 +23,89 @@ description: WBSの作成・管理とタスク実行フロー
 
 ## フェーズ開始時
 
-1. **フェーズフォルダの作成**（最初に実施）
-   ```bash
-   mkdir -p "プロジェクト/phaseX-xxx/3_Work in progress"
-   mkdir -p "プロジェクト/phaseX-xxx/ユーザ確認"
-   ```
-   | フェーズ | 作成するフォルダ |
-   |---------|-----------------|
-   | Phase 1 | `プロジェクト/phase1-構想策定/3_Work in progress/`, `ユーザ確認/` |
-   | Phase 2 | `プロジェクト/phase2-要件定義/3_Work in progress/`, `ユーザ確認/` |
-   | Phase 3 | `プロジェクト/phase3-基本設計/3_Work in progress/`, `ユーザ確認/` |
-   | Phase 4 | `プロジェクト/phase4-詳細設計/3_Work in progress/`, `ユーザ確認/` |
-   | Phase 5 | `プロジェクト/phase5-開発テスト/3_Work in progress/`, `ユーザ確認/` |
-   | Phase 6 | `プロジェクト/phase6-UAT/3_Work in progress/`, `ユーザ確認/` |
-   | Phase 7 | `プロジェクト/phase7-本番移行/3_Work in progress/`, `ユーザ確認/` |
+> **重要**: 以下のチェックリストを**すべて完了するまでタスク実行を開始してはならない**
 
-2. **スキル読み込み**（WBS作成前に必須）
-   - 工程スキル: `.claude/skills/phase/phaseX-xxx-guide/SKILL.md`
-   - ドメインスキル: PROJECT_STATUS.mdの「適用ドメイン」を確認し、該当スキルを読み込み
+### フェーズ開始チェックリスト（強制）
 
-3. **参考資料の振り分け**
-   - `プロジェクト/phase0-初期インプット/参考ドキュメント/` を確認
-   - 該当フェーズで参照すべき資料があれば `参考ドキュメント/` フォルダを作成してコピー
+```
+□ Step 1: フェーズフォルダの作成
+□ Step 2: 工程スキルの読み込み（.claude/skills/phase/phaseX-xxx-guide/SKILL.md）
+□ Step 3: ドメインスキルの読み込み（PROJECT_STATUS.mdの「適用ドメイン」から取得）
+□ Step 4: 参考資料の振り分け（該当あれば）
+□ Step 5: WBS作成（使用スキル欄を全タスクに記載）
+□ Step 6: WBSセルフチェック実行（下記参照）
+```
 
-4. 工程スキル＋ドメインスキルを参照しながら**タスク洗い出し**
+**Phase 5のみ追加:**
+```
+□ Step 7: system-developmentスキル読み込み
+□ Step 8: The Mesh CLIの動作確認
+```
 
-5. **プロジェクト管理フォルダ（1_プロジェクト管理/）の作成とWBS作成**
-   ```bash
-   mkdir -p "プロジェクト/phaseX-xxx/1_プロジェクト管理"
-   ```
-   WBS作成（親タスク定義）
+### Step 1: フェーズフォルダの作成
+
+```bash
+mkdir -p "プロジェクト/phaseX-xxx/3_Work in progress"
+mkdir -p "プロジェクト/phaseX-xxx/ユーザ確認"
+```
+
+| フェーズ | 作成するフォルダ |
+|---------|-----------------|
+| Phase 1 | `プロジェクト/phase1-構想策定/3_Work in progress/`, `ユーザ確認/` |
+| Phase 2 | `プロジェクト/phase2-要件定義/3_Work in progress/`, `ユーザ確認/` |
+| Phase 3 | `プロジェクト/phase3-基本設計/3_Work in progress/`, `ユーザ確認/` |
+| Phase 4 | `プロジェクト/phase4-詳細設計/3_Work in progress/`, `ユーザ確認/` |
+| Phase 5 | `プロジェクト/phase5-開発テスト/3_Work in progress/`, `ユーザ確認/` |
+| Phase 6 | `プロジェクト/phase6-UAT/3_Work in progress/`, `ユーザ確認/` |
+| Phase 7 | `プロジェクト/phase7-本番移行/3_Work in progress/`, `ユーザ確認/` |
+
+### Step 2-3: スキル読み込み（WBS作成前に必須）
+
+- 工程スキル: `.claude/skills/phase/phaseX-xxx-guide/SKILL.md`
+- ドメインスキル: PROJECT_STATUS.mdの「適用ドメイン」を確認し、該当スキルを読み込み
+
+### Step 4: 参考資料の振り分け
+
+- `プロジェクト/phase0-初期インプット/参考ドキュメント/` を確認
+- 該当フェーズで参照すべき資料があれば `参考ドキュメント/` フォルダを作成してコピー
+
+### Step 5: WBS作成
+
+```bash
+mkdir -p "プロジェクト/phaseX-xxx/1_プロジェクト管理"
+```
+
+工程スキル＋ドメインスキルを参照しながら**タスク洗い出し**、WBS作成（親タスク定義）
+
+### Step 6: WBSセルフチェック（必須）
+
+WBS作成後、**タスク実行を開始する前に**以下を確認：
+
+| チェック項目 | 確認方法 | 不合格時の対応 |
+|-------------|---------|---------------|
+| 全タスクに「使用スキル」欄がある | WBSを目視確認 | 欄を追加 |
+| 使用スキル > 工程 が記載されている | 空欄がないか確認 | 工程スキル名を記載 |
+| 使用スキル > ドメイン が記載されている | 空欄がないか確認（該当なしは「-」） | ドメイン名または「-」を記載 |
+| 使用スキル > タスク が記載されている | 空欄がないか確認 | タスクスキル名を記載 |
+| 全タスクにレビューコンテキストがある | WBSを目視確認 | レビューコンテキストを追加 |
+
+> **禁止**: WBSセルフチェックを省略してタスク実行を開始してはならない
+
+### Step 7-8: Phase 5固有チェック
+
+Phase 5開始時は、Step 1-6に加えて以下を実行：
+
+**Step 7: system-developmentスキル読み込み**
+```bash
+Read .claude/skills/task/system-development/SKILL.md
+```
+
+**Step 8: The Mesh CLIの動作確認**
+```bash
+node .claude/skills/task/system-development/bin/mesh.js --help
+```
+
+> **禁止**: Phase 5でThe Meshを使わずにコードを書いてはならない
 
 ---
 

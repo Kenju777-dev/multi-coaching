@@ -4,10 +4,10 @@
 
 ```bash
 # プロトタイプディレクトリ作成
-mkdir -p プロジェクト/プロトタイプ/{仕様抽出結果,設計成果物,テスト結果}
+mkdir -p プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/{仕様抽出結果,設計成果物,テスト結果}
 
 # Next.js プロジェクト初期化
-cd プロジェクト/プロトタイプ
+cd プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ
 npx create-next-app@latest . --typescript --tailwind --app --src-dir --import-alias "@/*" --yes
 ```
 

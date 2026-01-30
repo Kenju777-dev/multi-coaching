@@ -163,17 +163,54 @@ node .claude/skills/task/system-development/bin/mesh.js init
 
 ### Step 2｜仕様書登録と計画作成
 
-#### 2-1. 仕様書の登録
+#### 2-0. 開発引継ぎマニフェストの確認
 
-詳細設計成果物を仕様書として登録:
+**重要**: Phase 3/4 の承認済み成果物をそのまま登録する。独自に統合仕様書を作成してはならない。
 
 ```bash
-mesh spec register docs/spec.md
-mesh spec refine docs/spec.md
-mesh spec review docs/spec.md
+# マニフェストの確認
+cat "プロジェクト/phase3-基本設計/3_承認済み成果物/development-handoff.json"
+cat "プロジェクト/phase4-詳細設計/3_承認済み成果物/development-handoff.json"
 ```
 
-#### 2-2. 開発計画の作成
+マニフェストに記載された全ファイルを The Mesh に登録する。
+
+#### 2-1. 仕様書の登録
+
+**マニフェストの成果物を個別に登録**:
+
+```bash
+# Phase 3 成果物を登録
+mesh spec register "プロジェクト/phase3-基本設計/3_承認済み成果物/方式設計書.md"
+mesh spec register "プロジェクト/phase3-基本設計/3_承認済み成果物/画面設計書.md"
+# ... マニフェストの全ファイル
+
+# Phase 4 成果物を登録
+mesh spec register "プロジェクト/phase4-詳細設計/3_承認済み成果物/クラス設計.md"
+mesh spec register "プロジェクト/phase4-詳細設計/3_承認済み成果物/API内部仕様.md"
+# ... マニフェストの全ファイル
+
+# 登録状況を確認
+mesh spec list
+```
+
+#### 2-2. Gate 2.5: 仕様書登録ゲート
+
+**開発開始前に必ず実行**:
+
+```bash
+node .claude/scripts/gate2-5-spec-registration.js
+```
+
+| チェック | 内容 |
+|---------|------|
+| マニフェスト存在・承認済み | Phase 3/4 の development-handoff.json |
+| 全ファイル登録済み | マニフェストの files と .mesh/specs/ を照合 |
+| 独自作成ファイルなし | マニフェスト外のファイルがないか確認 |
+
+> **Gate 2.5 PASSED** でなければ開発を開始してはならない
+
+#### 2-3. 開発計画の作成
 
 ```bash
 mesh plan create

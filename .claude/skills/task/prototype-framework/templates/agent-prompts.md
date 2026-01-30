@@ -64,8 +64,8 @@ graph TD
 ```
 
 ## 成果物格納先
-- `プロジェクト/プロトタイプ/仕様抽出結果/画面一覧.json`
-- `プロジェクト/プロトタイプ/仕様抽出結果/画面遷移図.md`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/仕様抽出結果/画面一覧.json`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/仕様抽出結果/画面遷移図.md`
 
 ## 完了条件
 - [ ] 画面一覧.json が存在する
@@ -143,7 +143,7 @@ graph TD
 ```
 
 ## 成果物格納先
-- `プロジェクト/プロトタイプ/仕様抽出結果/画面項目定義.json`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/仕様抽出結果/画面項目定義.json`
 
 ## 完了条件
 - [ ] 画面項目定義.json が存在する
@@ -244,7 +244,7 @@ graph TD
 ```
 
 ## 成果物格納先
-- `プロジェクト/プロトタイプ/仕様抽出結果/エラー定義.json`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/仕様抽出結果/エラー定義.json`
 
 ## 完了条件
 - [ ] エラー定義.json が存在する
@@ -277,7 +277,7 @@ graph TD
 ## インプット
 以下のファイルをReadツールで読み込んでください:
 - `プロジェクト/phase2-要件定義/3_Work in progress/13_UIデザイン.md`
-- `プロジェクト/プロトタイプ/仕様抽出結果/画面一覧.json`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/仕様抽出結果/画面一覧.json`
 
 ## タスク
 1. カラーパレットを定義する（Primary/Secondary/Neutral/Semantic）
@@ -399,7 +399,7 @@ graph TD
 ```
 
 ## 成果物格納先
-- `プロジェクト/プロトタイプ/設計成果物/デザイントークン.css`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/設計成果物/デザイントークン.css`
 
 ## 完了条件
 - [ ] デザイントークン.css が存在する
@@ -431,8 +431,8 @@ graph TD
 
 ## インプット
 以下のファイルをReadツールで読み込んでください:
-- `プロジェクト/プロトタイプ/仕様抽出結果/画面項目定義.json`
-- `プロジェクト/プロトタイプ/設計成果物/デザイントークン.css`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/仕様抽出結果/画面項目定義.json`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/設計成果物/デザイントークン.css`
 
 ## タスク
 1. 共通コンポーネント一覧を作成する
@@ -612,7 +612,7 @@ interface ToastProps {
 ```
 
 ## 成果物格納先
-- `プロジェクト/プロトタイプ/設計成果物/コンポーネント設計.md`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/設計成果物/コンポーネント設計.md`
 
 ## 完了条件
 - [ ] コンポーネント設計.md が存在する
@@ -645,8 +645,8 @@ interface ToastProps {
 
 ## インプット
 以下のファイルをReadツールで読み込んでください:
-- `プロジェクト/プロトタイプ/仕様抽出結果/状態遷移図.md`
-- `プロジェクト/プロトタイプ/仕様抽出結果/画面遷移図.md`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/仕様抽出結果/状態遷移図.md`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/仕様抽出結果/画面遷移図.md`
 
 ## タスク
 1. 主要タスク（3〜5個）のハッピーパスを定義する
@@ -736,7 +736,7 @@ interface ToastProps {
 ```
 
 ## 成果物格納先
-- `プロジェクト/プロトタイプ/設計成果物/ユーザーフロー詳細.md`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/設計成果物/ユーザーフロー詳細.md`
 
 ## 完了条件
 - [ ] ユーザーフロー詳細.md が存在する
@@ -767,8 +767,8 @@ interface ToastProps {
 
 ## インプット
 以下のファイルをReadツールで読み込んでください:
-- `プロジェクト/プロトタイプ/設計成果物/コンポーネント設計.md`
-- `プロジェクト/プロトタイプ/設計成果物/デザイントークン.css`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/設計成果物/コンポーネント設計.md`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/設計成果物/デザイントークン.css`
 
 ## タスク
 コンポーネント設計.md に基づき、以下のコンポーネントを実装する:
@@ -789,14 +789,14 @@ interface ToastProps {
 
 ## アウトプット
 以下のファイルを作成:
-- `プロジェクト/プロトタイプ/src/components/ui/button.tsx`
-- `プロジェクト/プロトタイプ/src/components/ui/input.tsx`
-- `プロジェクト/プロトタイプ/src/components/ui/select.tsx`
-- `プロジェクト/プロトタイプ/src/components/ui/card.tsx`
-- `プロジェクト/プロトタイプ/src/components/ui/table.tsx`
-- `プロジェクト/プロトタイプ/src/components/ui/modal.tsx`
-- `プロジェクト/プロトタイプ/src/components/ui/toast.tsx`
-- `プロジェクト/プロトタイプ/src/components/ui/index.ts`（エクスポート）
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/src/components/ui/button.tsx`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/src/components/ui/input.tsx`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/src/components/ui/select.tsx`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/src/components/ui/card.tsx`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/src/components/ui/table.tsx`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/src/components/ui/modal.tsx`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/src/components/ui/toast.tsx`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/src/components/ui/index.ts`（エクスポート）
 
 ## 完了条件
 - [ ] 全コンポーネントが実装されている
@@ -823,11 +823,11 @@ interface ToastProps {
 
 ## インプット
 以下のファイルをReadツールで読み込んでください:
-- `プロジェクト/プロトタイプ/仕様抽出結果/画面遷移図.md`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/仕様抽出結果/画面遷移図.md`
 
 プロトタイプを起動:
 \`\`\`bash
-cd プロジェクト/プロトタイプ
+cd プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ
 npm run dev
 \`\`\`
 
@@ -885,7 +885,7 @@ YYYY-MM-DD
 ```
 
 ## 成果物格納先
-- `プロジェクト/プロトタイプ/テスト結果/画面遷移テスト.md`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/テスト結果/画面遷移テスト.md`
 
 ## 完了条件
 - [ ] 画面遷移テスト.md が存在する
