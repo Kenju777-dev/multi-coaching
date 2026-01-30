@@ -122,12 +122,42 @@ node .claude/scripts/gate4-review.js <review-file-path>
 node .claude/scripts/gate5-quality.js <project-path>
 ```
 
+Gate 5は**Gate 5-A（基本品質）**と**Gate 5-B（ブラウザテスト）**の2つのサブゲートで構成される。
+
+#### Gate 5-A: 基本品質チェック
+
 | チェック | 検証方法 |
 |---------|---------|
 | ソースコード存在 | src/配下ファイル確認 |
 | .mesh/フォルダ存在 | フォルダ確認（The Mesh使用証跡） |
 | ビルド成功 | `npm run build` 実行 |
 | テスト成功 | `npm test` 実行 |
+
+#### Gate 5-B: ブラウザテスト検証
+
+> **目的**: サブエージェントがcurl等でショートカットせず、Playwrightで画面テストを実行したことを機械的に検証
+
+```bash
+node .claude/scripts/gate5-browser-test.js <project-path>
+```
+
+| チェック | 検証方法 |
+|---------|---------|
+| mandatory-screenshots/フォルダ存在 | フォルダ確認 |
+| ルート画面スクリーンショット | root.pngまたは*root*パターン |
+| ログイン画面スクリーンショット | login*.pngパターン |
+| ログイン後画面スクリーンショット | dashboard*.pngまたはafter-login*.pngパターン |
+| スクリーンショット数 | 最低3ファイル |
+
+**必須スクリーンショット保存先**:
+```
+テスト結果/システムテスト/evidence/mandatory-screenshots/
+├── root.png
+├── login-page.png
+└── after-login.png
+```
+
+> **注意**: Gate 5-Bがmandatory-screenshots/フォルダを検出した場合、上記チェックがFAILするとGate 5全体がFAILとなる
 
 ---
 
@@ -196,7 +226,8 @@ Gate 1 → スキル読込（system-development必須） → WBS作成 → Gate 
 | Gate 2.5 | マニフェストの全ファイルをThe Meshに登録する |
 | Gate 3 | The Meshを使用する（`mesh init`） |
 | Gate 4 | レビューを実施する |
-| Gate 5 | ビルド/テストを通す |
+| Gate 5-A | ビルド/テストを通す |
+| Gate 5-B | Playwrightで画面テストを実行し、mandatory-screenshotsにスクリーンショットを保存する |
 | Gate 6 | 未完了タスクを完了させる |
 
 ---
