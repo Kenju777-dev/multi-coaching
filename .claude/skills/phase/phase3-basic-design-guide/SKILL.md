@@ -255,9 +255,12 @@ Phase 4終了後、約2週間
    - デモを実施し、フィードバックを収集
 
 #### 成果物
-- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/仕様抽出結果/` 一式
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/design/` ← デザイントークン（Phase 5連携対象）
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/specs/` ← 仕様抽出結果（Phase 5連携対象）
 - `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/設計成果物/` 一式
-- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/src/` 一式
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/src/templates/` ← UIテンプレート（Phase 5連携対象）
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/src/components/` ← 共通UI（Phase 5連携対象）
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/src/` 一式（pages/, hooks/, stores/, mocks/は連携対象外）
 - `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/テスト結果/` 一式
 
 #### 品質ゲート（プロトタイプ）

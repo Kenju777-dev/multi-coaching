@@ -122,39 +122,62 @@ description: Claude Codeを活用した高速・高品質プロトタイプ開�
 [入力]                           [処理]                         [出力]
 ──────────────────────────────────────────────────────────────────────
 
+phase1-構想策定/3_承認済み成果物/
+├─ 05_ペルソナシート.md     ─┐
+                             │
 phase2-要件定義/3_承認済み成果物/
-├─ 03_機能要求一覧.md      ─┐
-├─ 04_画面要求一覧.md       │    仕様読解                   仕様抽出結果/
-├─ 07_データ要求一覧.md     ├──► エージェント ─────────────► ├─ 画面一覧.json
-├─ 11_UIデザイン方針書.md   │                                ├─ 画面遷移図.md
-├─ UIデザイン/selected/    ─┘                               ├─ 画面項目定義.json
-                                                            ├─ 動的処理一覧.json ★
-phase3-基本設計/3_承認済み成果物/                           ├─ 状態遷移図.md
-├─ 01_方式設計書.md        ─┐                               └─ トレーサビリティ.md ★
-├─ 03_画面設計書.md         │
-├─ 05_API基本仕様書.md      │    UI/UXデザイン              設計成果物/
-└─ 07_ER論理モデル.md      ─┼──► エージェント ─────────────► ├─ デザインパターン/ ★
-                            │   （複数パターン作成）         │   ├─ pattern-A/
-                            │                                │   ├─ pattern-B/
-                                                            │   └─ selected/
+├─ 03_機能要求一覧.md       │    仕様読解                   specs/（仕様抽出結果）
+├─ 04_画面要求一覧.md       ├──► エージェント ─────────────► ├─ 画面一覧.json
+├─ 07_データ要求一覧.md     │                                ├─ 画面遷移図.md
+├─ 11_UIデザイン方針書.md   │                                ├─ 画面項目定義.json
+├─ 13_ユーザーフロー図.md   │                                ├─ 動的処理一覧.json
+├─ UIデザイン/selected/    ─┘                               ├─ 状態遷移図.md
+                                                            └─ トレーサビリティ.md
+phase3-基本設計/3_承認済み成果物/
+├─ 01_方式設計書.md        ─┐                               設計成果物/
+├─ 03_画面設計書.md         │    UI/UXデザイン              ├─ デザインパターン/
+├─ 04_画面遷移図.md         ├──► エージェント ─────────────► │   ├─ pattern-A/
+├─ 05_API基本仕様書.md      │   （複数パターン作成）         │   ├─ pattern-B/
+└─ 07_ER論理モデル.md      ─┘                               │   └─ selected/
                                                             ├─ コンポーネント設計.md
                                                             └─ インタラクション定義.md
 
                                                             プロトタイプ/
-設計成果物/                      フロントエンド              ├─ src/
-├─ 画面一覧.json            ──► 実装エージェント ─────────► │  ├─ components/
-├─ 動的処理一覧.json ★      （動的処理を完全再現）          │  ├─ pages/
-├─ コンポーネント設計.md                                    │  ├─ mocks/ ★
-└─ 状態遷移図.md                                            │  └─ stores/ ★
+設計成果物/                      フロントエンド              ├─ design/         ← 【連携対象】
+├─ 画面一覧.json            ──► 実装エージェント ─────────► ├─ specs/          ← 【連携対象】
+├─ 動的処理一覧.json        （Template/Page分離で実装）      ├─ src/
+├─ コンポーネント設計.md                                    │  ├─ templates/   ← 【連携対象】
+└─ 状態遷移図.md                                            │  ├─ components/  ← 【連携対象】
+                                                            │  ├─ app/         ← 連携しない
+                                                            │  ├─ hooks/       ← 連携しない
+                                                            │  ├─ stores/      ← 連携しない
+                                                            │  ├─ mocks/       ← 連携しない
+                                                            │  ├─ lib/         ← 連携しない
+                                                            │  └─ types/       ← 連携しない
                                                             └─ package.json
 
                                  動作確認                   テスト結果/
-プロトタイプ/               ──► テストエージェント ───────► ├─ トレース検証結果.md ★
-仕様抽出結果/               （トレーサビリティ検証）        ├─ 動的処理テスト.md ★
+プロトタイプ/               ──► テストエージェント ───────► ├─ トレース検証結果.md
+specs/                      （トレーサビリティ検証）        ├─ 動的処理テスト.md
                                                             └─ 最終レポート.md
 ```
 
-★ = 今回強化した成果物
+### 1.3 入力ファイル一覧
+
+| 優先度 | Phase | ファイル | 用途 |
+|:-----:|:-----:|---------|------|
+| 必須 | 1 | 05_ペルソナシート.md | ターゲットユーザー理解 |
+| 必須 | 2 | 03_機能要求一覧.md | 実装対象機能 |
+| 必須 | 2 | 04_画面要求一覧.md | 画面ごとの要求 |
+| 必須 | 2 | 11_UIデザイン方針書.md | デザイントーン |
+| 必須 | 2 | 13_ユーザーフロー図.md | 操作シナリオ |
+| 必須 | 2 | UIデザイン/selected/ | 確定デザイン |
+| 必須 | 3 | 03_画面設計書.md | 画面構成要素 |
+| 必須 | 3 | 04_画面遷移図.md | 画面間導線 |
+| 高 | 2 | 07_データ要求一覧.md | モックデータ設計 |
+| 高 | 3 | 01_方式設計書.md | 技術スタック |
+| 中 | 3 | 05_API基本仕様書.md | モックAPIエンドポイント |
+| 中 | 3 | 07_ER論理モデル.md | データ構造参考 |
 
 ---
 
@@ -173,7 +196,7 @@ phase3-基本設計/3_承認済み成果物/                           ├─ �
 
 ### 2.2 トレーサビリティマトリクス（成果物）
 
-Phase 1完了時に `プロトタイプ/仕様抽出結果/トレーサビリティ.md` を作成：
+Phase 1完了時に `プロトタイプ/specs/トレーサビリティ.md` を作成：
 
 ```markdown
 # 仕様トレーサビリティマトリクス
@@ -524,8 +547,8 @@ Step 6: 確定パターンで全画面展開
   - `phase3-基本設計/3_承認済み成果物/03_画面設計書.md`
 - **成果物テンプレート**: -
 - **成果物**:
-  - `プロトタイプ/仕様抽出結果/画面一覧.json`
-  - `プロトタイプ/仕様抽出結果/画面遷移図.md`
+  - `プロトタイプ/specs/画面一覧.json`
+  - `プロトタイプ/specs/画面遷移図.md`
 - **完了条件**:
   - [ ] `画面一覧.json`が指定パスに存在する
   - [ ] 仕様書の全画面がSCR-XXXX形式のIDで一覧化されている
@@ -554,7 +577,7 @@ Step 6: 確定パターンで全画面展開
   - `phase2-要件定義/3_承認済み成果物/03_機能要求一覧.md`
   - `phase3-基本設計/3_承認済み成果物/03_画面設計書.md`
 - **成果物テンプレート**: -
-- **成果物**: `プロトタイプ/仕様抽出結果/画面項目定義.json`
+- **成果物**: `プロトタイプ/specs/画面項目定義.json`
 - **完了条件**:
   - [ ] `画面項目定義.json`が指定パスに存在する
   - [ ] 全画面の入力/表示項目が網羅されている
@@ -585,7 +608,7 @@ Step 6: 確定パターンで全画面展開
   - `phase3-基本設計/3_承認済み成果物/01_方式設計書.md`
   - `phase3-基本設計/3_承認済み成果物/03_画面設計書.md`
 - **成果物テンプレート**: -
-- **成果物**: `プロトタイプ/仕様抽出結果/動的処理一覧.json`
+- **成果物**: `プロトタイプ/specs/動的処理一覧.json`
 - **完了条件**:
   - [ ] `動的処理一覧.json`が指定パスに存在する
   - [ ] フォーム送信処理が全て抽出されている
@@ -616,7 +639,7 @@ Step 6: 確定パターンで全画面展開
   - `phase2-要件定義/3_承認済み成果物/03_機能要求一覧.md`
   - `phase3-基本設計/3_承認済み成果物/01_方式設計書.md`
 - **成果物テンプレート**: -
-- **成果物**: `プロトタイプ/仕様抽出結果/状態遷移図.md`
+- **成果物**: `プロトタイプ/specs/状態遷移図.md`
 - **完了条件**:
   - [ ] `状態遷移図.md`が指定パスに存在する
   - [ ] 主要機能の状態（初期/入力中/送信中/完了/エラー等）がMermaid形式で図示されている
@@ -644,7 +667,7 @@ Step 6: 確定パターンで全画面展開
   - `phase3-基本設計/3_承認済み成果物/03_画面設計書.md`
   - `phase3-基本設計/3_承認済み成果物/01_方式設計書.md`
 - **成果物テンプレート**: -
-- **成果物**: `プロトタイプ/仕様抽出結果/エラー定義.json`
+- **成果物**: `プロトタイプ/specs/エラー定義.json`
 - **完了条件**:
   - [ ] `エラー定義.json`が指定パスに存在する
   - [ ] 入力バリデーションエラー（必須、形式、範囲）が網羅されている
@@ -676,8 +699,8 @@ Step 6: 確定パターンで全画面展開
   - `phase3-基本設計/3_承認済み成果物/05_API基本仕様書.md`
 - **成果物テンプレート**: -
 - **成果物**:
-  - `プロトタイプ/仕様抽出結果/データモデル.json`
-  - `プロトタイプ/仕様抽出結果/API定義.json`
+  - `プロトタイプ/specs/データモデル.json`
+  - `プロトタイプ/specs/API定義.json`
 - **完了条件**:
   - [ ] `データモデル.json`が指定パスに存在する
   - [ ] 全エンティティと属性が定義されている
@@ -703,11 +726,11 @@ Step 6: 確定パターンで全画面展開
 - **担当エージェント**: spec-reader
 - **依存タスク**: Task-PT-001〜006完了後
 - **インプット**:
-  - `プロトタイプ/仕様抽出結果/`一式
+  - `プロトタイプ/specs/`一式
   - `phase2-要件定義/`一式
   - `phase3-基本設計/`一式
 - **成果物テンプレート**: -
-- **成果物**: `プロトタイプ/仕様抽出結果/トレーサビリティ.md`
+- **成果物**: `プロトタイプ/specs/トレーサビリティ.md`
 - **完了条件**:
   - [ ] `トレーサビリティ.md`が指定パスに存在する
   - [ ] 仕様書の全画面IDが登録されている
@@ -746,8 +769,8 @@ Step 6: 確定パターンで全画面展開
 - **担当エージェント**: ui-designer（UIデザインエージェント）
 - **依存タスク**: Task-PT-001完了後
 - **インプット**:
-  - `phase2-要件定義/13_UIデザイン.md`
-  - `プロトタイプ/仕様抽出結果/画面一覧.json`
+  - `phase2-要件定義/3_承認済み成果物/11_UIデザイン方針書.md`
+  - `プロトタイプ/specs/画面一覧.json`
 - **成果物テンプレート**: -
 - **成果物**:
   - `プロトタイプ/設計成果物/デザイン方針.md`
@@ -808,7 +831,7 @@ Step 6: 確定パターンで全画面展開
 - **担当エージェント**: ui-designer
 - **依存タスク**: Task-PT-009完了後
 - **インプット**:
-  - `プロトタイプ/仕様抽出結果/画面項目定義.json`
+  - `プロトタイプ/specs/画面項目定義.json`
   - `プロトタイプ/設計成果物/デザインパターン/selected/design-tokens.css`
 - **成果物テンプレート**: -
 - **成果物**: `プロトタイプ/設計成果物/コンポーネント設計.md`
@@ -826,7 +849,7 @@ Step 6: 確定パターンで全画面展開
 - **レビュー観点**: コンポーネントの網羅性、ui-design品質基準準拠
 - **レビューコンテキスト**:
   - **本来の目的**: 再利用可能なUIパーツの設計を標準化する
-  - **上流成果物**: `プロトタイプ/仕様抽出結果/画面項目定義.json`
+  - **上流成果物**: `プロトタイプ/specs/画面項目定義.json`
   - **想定利用者**: フロントエンド実装エージェント
   - **注意点**: タッチターゲット44px以上、コントラスト比4.5:1以上を確保
 
@@ -838,9 +861,9 @@ Step 6: 確定パターンで全画面展開
 - **担当エージェント**: ux-designer（UX設計エージェント）
 - **依存タスク**: Task-PT-003, Task-PT-004完了後
 - **インプット**:
-  - `プロトタイプ/仕様抽出結果/動的処理一覧.json`
-  - `プロトタイプ/仕様抽出結果/状態遷移図.md`
-  - `プロトタイプ/仕様抽出結果/画面遷移図.md`
+  - `プロトタイプ/specs/動的処理一覧.json`
+  - `プロトタイプ/specs/状態遷移図.md`
+  - `プロトタイプ/specs/画面遷移図.md`
 - **成果物テンプレート**: -
 - **成果物**: `プロトタイプ/設計成果物/ユーザーフロー詳細.md`
 - **完了条件**:
@@ -856,7 +879,7 @@ Step 6: 確定パターンで全画面展開
 - **レビュー観点**: ニールセンの10原則準拠、例外パスの網羅性
 - **レビューコンテキスト**:
   - **本来の目的**: ユーザーの目標達成までの最適な経路を設計する
-  - **上流成果物**: `プロトタイプ/仕様抽出結果/動的処理一覧.json`
+  - **上流成果物**: `プロトタイプ/specs/動的処理一覧.json`
   - **想定利用者**: フロントエンド実装エージェント、テストエージェント
   - **注意点**: 動的処理一覧の全項目をカバーすること
 
@@ -870,7 +893,7 @@ Step 6: 確定パターンで全画面展開
 - **インプット**:
   - `プロトタイプ/設計成果物/コンポーネント設計.md`
   - `プロトタイプ/設計成果物/ユーザーフロー詳細.md`
-  - `プロトタイプ/仕様抽出結果/エラー定義.json`
+  - `プロトタイプ/specs/エラー定義.json`
 - **成果物テンプレート**: -
 - **成果物**: `プロトタイプ/設計成果物/インタラクション定義.md`
 - **完了条件**:
@@ -904,6 +927,7 @@ Step 6: 確定パターンで全画面展開
 - **インプット**: `プロトタイプ/設計成果物/`一式
 - **成果物テンプレート**: -
 - **成果物**:
+  - `プロトタイプ/design/` ← デザイントークン配置（Phase 5連携対象）
   - `プロトタイプ/src/` ディレクトリ構造
   - `プロトタイプ/package.json`
   - `プロトタイプ/tsconfig.json`
@@ -913,6 +937,7 @@ Step 6: 確定パターンで全画面展開
   - [ ] TypeScriptが有効化されている
   - [ ] Tailwind CSSが設定されている
   - [ ] 必要な依存関係（zustand, react-hook-form, zod, @tanstack/react-query）がインストールされている
+  - [ ] `プロトタイプ/design/`フォルダにデザイントークンがコピーされている
   - [ ] 選択されたデザイントークンが`globals.css`に適用されている
   - [ ] `npm run dev`で起動でき、http://localhost:3000にアクセスできる
 - **使用スキル**:
@@ -962,7 +987,7 @@ Step 6: 確定パターンで全画面展開
 - **担当エージェント**: frontend-dev
 - **依存タスク**: Task-PT-014完了後
 - **インプット**:
-  - `プロトタイプ/仕様抽出結果/画面遷移図.md`
+  - `プロトタイプ/specs/画面遷移図.md`
   - `プロトタイプ/設計成果物/コンポーネント設計.md`
 - **成果物テンプレート**: -
 - **成果物**:
@@ -982,25 +1007,29 @@ Step 6: 確定パターンで全画面展開
 - **レビュー観点**: 画面遷移図との整合性、レスポンシブ対応
 - **レビューコンテキスト**:
   - **本来の目的**: アプリケーション全体の骨格を構築する
-  - **上流成果物**: `プロトタイプ/仕様抽出結果/画面遷移図.md`
+  - **上流成果物**: `プロトタイプ/specs/画面遷移図.md`
   - **想定利用者**: 各画面実装タスク
   - **注意点**: ナビゲーションはユーザーの現在地を明示すること
 
 ---
 
-### Task-PT-016: 各画面実装
+### Task-PT-016: 各画面実装（Template/Page分離）
 
 - **ステータス**: 未着手
 - **担当エージェント**: frontend-dev
 - **依存タスク**: Task-PT-015完了後
 - **インプット**:
-  - `プロトタイプ/仕様抽出結果/画面一覧.json`
-  - `プロトタイプ/仕様抽出結果/画面項目定義.json`
+  - `プロトタイプ/specs/画面一覧.json`
+  - `プロトタイプ/specs/画面項目定義.json`
   - `プロトタイプ/設計成果物/`
 - **成果物テンプレート**: -
-- **成果物**: `プロトタイプ/src/app/[各画面]/page.tsx`
+- **成果物**:
+  - `プロトタイプ/src/templates/[画面名]Template.tsx`（UIテンプレート層 ← Phase 5連携対象）
+  - `プロトタイプ/src/app/[各画面]/page.tsx`（ロジック層）
 - **完了条件**:
-  - [ ] 画面一覧.jsonの全画面が実装されている
+  - [ ] 画面一覧.jsonの全画面に対応するTemplateファイルが`src/templates/`に存在する
+  - [ ] 各Templateはpropsでデータを受け取り、UIのみを担当している（useState/useEffect禁止）
+  - [ ] 各page.tsxは対応するTemplateをインポートして使用している
   - [ ] 画面項目定義.jsonどおりに入力/表示項目が配置されている
   - [ ] バリデーションがZodスキーマで実装されている
   - [ ] リアルタイムバリデーション（onBlur）が実装されている
@@ -1010,12 +1039,12 @@ Step 6: 確定パターンで全画面展開
   - 工程: -
   - ドメイン: -
   - タスク: `prototype-generator`
-- **レビュー観点**: 仕様との整合性、トレーサビリティ
+- **レビュー観点**: 仕様との整合性、Template/Page分離、トレーサビリティ
 - **レビューコンテキスト**:
-  - **本来の目的**: 全画面のUIを仕様どおりに実装する
-  - **上流成果物**: `プロトタイプ/仕様抽出結果/画面項目定義.json`
-  - **想定利用者**: テストエージェント
-  - **注意点**: 画面数が多い場合はサブタスクに分割（5画面単位）
+  - **本来の目的**: 全画面のUIを仕様どおりに実装し、Phase 5連携可能な形式にする
+  - **上流成果物**: `プロトタイプ/specs/画面項目定義.json`
+  - **想定利用者**: テストエージェント、Phase 5開発チーム
+  - **注意点**: 画面数が多い場合はサブタスクに分割（5画面単位）。Template層にロジックを書かないこと
 
 ---
 
@@ -1025,9 +1054,9 @@ Step 6: 確定パターンで全画面展開
 - **担当エージェント**: frontend-dev
 - **依存タスク**: Task-PT-016と並列可
 - **インプット**:
-  - `プロトタイプ/仕様抽出結果/動的処理一覧.json`
-  - `プロトタイプ/仕様抽出結果/API定義.json`
-  - `プロトタイプ/仕様抽出結果/データモデル.json`
+  - `プロトタイプ/specs/動的処理一覧.json`
+  - `プロトタイプ/specs/API定義.json`
+  - `プロトタイプ/specs/データモデル.json`
 - **成果物テンプレート**: -
 - **成果物**:
   - `プロトタイプ/src/mocks/`（モックAPI、初期データ）
@@ -1049,7 +1078,7 @@ Step 6: 確定パターンで全画面展開
 - **レビュー観点**: 動的処理の網羅性、仕様との整合性
 - **レビューコンテキスト**:
   - **本来の目的**: バックエンドなしで仕様どおりの動的処理を再現する
-  - **上流成果物**: `プロトタイプ/仕様抽出結果/動的処理一覧.json`
+  - **上流成果物**: `プロトタイプ/specs/動的処理一覧.json`
   - **想定利用者**: 画面実装タスク、テストエージェント
   - **注意点**: 全動的処理がトレーサビリティでカバーされていること
 
@@ -1095,7 +1124,7 @@ Step 6: 確定パターンで全画面展開
 - **担当エージェント**: tester（動作確認エージェント）
 - **依存タスク**: Phase 3完了後
 - **インプット**:
-  - `プロトタイプ/仕様抽出結果/トレーサビリティ.md`
+  - `プロトタイプ/specs/トレーサビリティ.md`
   - `phase2-要件定義/`一式
   - `phase3-基本設計/`一式
   - 完成したプロトタイプ
@@ -1114,7 +1143,7 @@ Step 6: 確定パターンで全画面展開
 - **レビュー観点**: トレーサビリティの完全性
 - **レビューコンテキスト**:
   - **本来の目的**: 仕様の実装漏れがないことを検証する
-  - **上流成果物**: `プロトタイプ/仕様抽出結果/トレーサビリティ.md`
+  - **上流成果物**: `プロトタイプ/specs/トレーサビリティ.md`
   - **想定利用者**: 改善タスク
   - **注意点**: 仕様書との最終突合を実施すること
 
@@ -1126,7 +1155,7 @@ Step 6: 確定パターンで全画面展開
 - **担当エージェント**: tester
 - **依存タスク**: Task-PT-019完了後
 - **インプット**:
-  - `プロトタイプ/仕様抽出結果/動的処理一覧.json`
+  - `プロトタイプ/specs/動的処理一覧.json`
   - `プロトタイプ/設計成果物/ユーザーフロー詳細.md`
   - 完成したプロトタイプ
 - **成果物テンプレート**: -
@@ -1146,7 +1175,7 @@ Step 6: 確定パターンで全画面展開
 - **レビュー観点**: 動的処理の正確性、仕様との整合性
 - **レビューコンテキスト**:
   - **本来の目的**: 動的処理が仕様どおりに動作することを検証する
-  - **上流成果物**: `プロトタイプ/仕様抽出結果/動的処理一覧.json`
+  - **上流成果物**: `プロトタイプ/specs/動的処理一覧.json`
   - **想定利用者**: 改善タスク
   - **注意点**: エッジケース（空データ、最大データ等）も検証すること
 
@@ -1258,24 +1287,33 @@ Phase 4（動作確認）:
 | フォーム | React Hook Form + Zod | バリデーション統合、型安全 |
 | UIコンポーネント | shadcn/ui | カスタマイズ性、アクセシビリティ |
 
-### 7.2 ディレクトリ構成
+### 7.2 ディレクトリ構成（Presentational/Container パターン）
+
+> **重要**: プロトタイプは **Template層（UI）** と **Page層（ロジック）** を分離して実装する。
+> Phase 5 連携時は Template層のみ引き継ぎ、ロジック層は本番で再実装する。
 
 ```
 プロトタイプ/
-├── 仕様抽出結果/              # Phase 1 成果物
+│
+├── design/                    ← 【連携対象】デザイントークン
+│   ├── design-tokens.css      # CSS変数定義
+│   ├── tailwind.config.js     # Tailwind設定
+│   └── components.css         # コンポーネント共通スタイル
+│
+├── specs/                     ← 【連携対象】仕様抽出結果
 │   ├── 画面一覧.json
 │   ├── 画面遷移図.md
 │   ├── 画面項目定義.json
-│   ├── 動的処理一覧.json      ★
+│   ├── 動的処理一覧.json
 │   ├── 状態遷移図.md
 │   ├── エラー定義.json
 │   ├── データモデル.json
 │   ├── API定義.json
-│   └── トレーサビリティ.md    ★
+│   └── トレーサビリティ.md
 │
 ├── 設計成果物/                # Phase 2 成果物
-│   ├── デザイン方針.md        ★
-│   ├── デザインパターン/      ★
+│   ├── デザイン方針.md
+│   ├── デザインパターン/
 │   │   ├── pattern-A/
 │   │   ├── pattern-B/
 │   │   └── selected/
@@ -1283,30 +1321,187 @@ Phase 4（動作確認）:
 │   ├── ユーザーフロー詳細.md
 │   └── インタラクション定義.md
 │
-├── src/                       # Phase 3 成果物
-│   ├── app/
-│   ├── components/
-│   │   ├── ui/
-│   │   ├── layout/
-│   │   └── features/
-│   ├── hooks/
-│   ├── stores/
-│   ├── mocks/
-│   ├── lib/
+├── src/
+│   ├── templates/             ← 【連携対象】★全画面のUIテンプレート
+│   │   ├── LoginPageTemplate.tsx
+│   │   ├── DashboardTemplate.tsx
+│   │   ├── UserListTemplate.tsx
+│   │   └── ...（全画面分）
+│   │
+│   ├── components/            ← 【連携対象】共通UIコンポーネント
+│   │   ├── ui/                # Button, Card, Input等
+│   │   ├── layout/            # Header, Sidebar, Footer
+│   │   └── features/          # 機能別コンポーネント
+│   │
+│   ├── app/                   ← 【連携しない】Next.js App Router（ロジック層）
+│   │   ├── layout.tsx         # ルートレイアウト
+│   │   ├── login/page.tsx     # LoginPageTemplateを呼び出し
+│   │   ├── dashboard/page.tsx # DashboardTemplateを呼び出し
+│   │   └── ...
+│   │
+│   ├── hooks/                 ← 【連携しない】カスタムフック
+│   ├── stores/                ← 【連携しない】状態管理
+│   ├── mocks/                 ← 【連携しない】モックAPI
+│   ├── lib/                   ← 【連携しない】ユーティリティ
 │   │   ├── utils.ts
 │   │   └── validators.ts
-│   └── types/
+│   └── types/                 ← 【連携しない】型定義
 │
 ├── テスト結果/                # Phase 4 成果物
-│   ├── トレース検証結果.md    ★
-│   ├── 動的処理テスト.md      ★
-│   ├── UI-UX品質レビュー.md   ★
+│   ├── トレース検証結果.md
+│   ├── 動的処理テスト.md
+│   ├── UI-UX品質レビュー.md
 │   └── 最終レポート.md
 │
+├── WBS.md
 └── package.json
 ```
 
-★ = 今回強化した成果物
+### 7.3 Phase 5 連携時のレイヤー分離
+
+| レイヤー | 内容 | 連携 | 本番での使い方 |
+|---------|------|:---:|--------------|
+| `design/` | CSS変数、Tailwind設定 | ✓ | デザイントークンをそのまま使用 |
+| `specs/` | 仕様抽出結果 | ✓ | 実装設計の入力として使用 |
+| `src/templates/` | 全画面のUI構造（propsでデータ受け取り） | ✓ | **レイアウト・見た目を完全に引き継ぐ** |
+| `src/components/` | 共通UIコンポーネント | ✓ | Button, Card等の再利用パーツ |
+| `src/app/` | App Routerページ（ロジック層） | ✗ | 本番で実APIを使って再実装 |
+| `src/hooks/` | カスタムフック | ✗ | 本番で再実装 |
+| `src/stores/` | 状態管理 | ✗ | 本番で再設計 |
+| `src/mocks/` | モックAPI | ✗ | 本番では実API使用 |
+| `src/lib/` | ユーティリティ関数 | ✗ | 本番で再実装 |
+| `src/types/` | 型定義 | ✗ | 本番で再定義 |
+
+### 7.4 Presentational/Container パターンの実装例
+
+**Template層（連携対象）- UIのみ:**
+
+```tsx
+// src/templates/LoginPageTemplate.tsx
+export interface LoginPageTemplateProps {
+  email: string;
+  setEmail: (value: string) => void;
+  password: string;
+  setPassword: (value: string) => void;
+  error: string | null;
+  isLoading: boolean;
+  onSubmit: (e: React.FormEvent) => void;
+}
+
+export function LoginPageTemplate({
+  onSubmit,
+  email,
+  setEmail,
+  password,
+  setPassword,
+  error,
+  isLoading
+}: LoginPageTemplateProps) {
+  return (
+    <div className="flex min-h-screen items-center justify-center">
+      <Card className="w-96 p-6">
+        <h1 className="text-2xl font-bold">ログイン</h1>
+        <form onSubmit={onSubmit}>
+          <Input value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          {error && <p className="text-red-500">{error}</p>}
+          <Button type="submit" disabled={isLoading}>ログイン</Button>
+        </form>
+      </Card>
+    </div>
+  );
+}
+```
+
+**Page層（連携しない）- プロトタイプ版:**
+
+```tsx
+// src/app/login/page.tsx （Next.js 14 App Router）
+'use client';
+import { useState } from 'react';
+import { LoginPageTemplate } from '@/templates/LoginPageTemplate';
+import { useMockAuth } from '@/hooks/use-mock-auth'; // モックAPI
+
+export default function LoginPage() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const { login, isLoading, error } = useMockAuth();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await login(email, password);
+  };
+
+  return (
+    <LoginPageTemplate
+      email={email}
+      setEmail={setEmail}
+      password={password}
+      setPassword={setPassword}
+      error={error}
+      isLoading={isLoading}
+      onSubmit={handleSubmit}
+    />
+  );
+}
+```
+
+**本番での使い方（Phase 5）:**
+
+```tsx
+// src/app/login/page.tsx - 本番版（Next.js 14 App Router）
+'use client';
+import { useState } from 'react';
+import { LoginPageTemplate } from '@/templates/LoginPageTemplate'; // 同じTemplate！
+import { useAuth } from '@/hooks/use-auth'; // 実API
+
+export default function LoginPage() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const { login, isLoading, error } = useAuth(); // 実API呼び出し
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await login(email, password);
+  };
+
+  return (
+    <LoginPageTemplate
+      email={email}
+      setEmail={setEmail}
+      password={password}
+      setPassword={setPassword}
+      error={error}
+      isLoading={isLoading}
+      onSubmit={handleSubmit}
+    />
+  );
+}
+```
+
+### 7.5 Template実装の必須ルール
+
+#### 必須ルール
+
+1. **全画面はTemplate/Page分離で実装すること**
+   - TemplateファイルはUI構造のみ（propsでデータ受け取り）
+   - Pageファイルはデータ取得・状態管理を担当
+
+2. **Templateファイルの命名規則**
+   - `src/templates/{画面名}Template.tsx`
+   - 例: `LoginPageTemplate.tsx`, `DashboardTemplate.tsx`
+
+3. **Templateファイルの実装規則**
+   - 状態（useState）を持たない
+   - API呼び出しをしない
+   - 全データはpropsで受け取る
+   - イベントハンドラはpropsで受け取る（onClick, onSubmit等）
+
+#### 禁止事項
+
+- × Templateファイル内でuseState, useEffectを使用する
+- × Templateファイル内でfetch, axios等でAPI呼び出しする
+- × Templateファイル内でモックデータをハードコードする
 
 ---
 
@@ -1356,8 +1551,9 @@ Phase 4（動作確認）:
 
 ```bash
 # プロトタイプディレクトリ作成
-mkdir -p プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/{仕様抽出結果,設計成果物,テスト結果}
+mkdir -p プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/{design,specs,設計成果物,テスト結果}
 mkdir -p プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/設計成果物/デザインパターン/{pattern-A,pattern-B,selected}
+mkdir -p プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/src/{templates,components,pages,hooks,stores,mocks}
 ```
 
 ### 10.2 親AIの実行フロー

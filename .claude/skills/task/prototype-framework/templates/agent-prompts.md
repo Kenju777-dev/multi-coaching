@@ -64,8 +64,8 @@ graph TD
 ```
 
 ## 成果物格納先
-- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/仕様抽出結果/画面一覧.json`
-- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/仕様抽出結果/画面遷移図.md`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/specs/画面一覧.json`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/specs/画面遷移図.md`
 
 ## 完了条件
 - [ ] 画面一覧.json が存在する
@@ -143,7 +143,7 @@ graph TD
 ```
 
 ## 成果物格納先
-- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/仕様抽出結果/画面項目定義.json`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/specs/画面項目定義.json`
 
 ## 完了条件
 - [ ] 画面項目定義.json が存在する
@@ -244,7 +244,7 @@ graph TD
 ```
 
 ## 成果物格納先
-- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/仕様抽出結果/エラー定義.json`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/specs/エラー定義.json`
 
 ## 完了条件
 - [ ] エラー定義.json が存在する
@@ -277,7 +277,7 @@ graph TD
 ## インプット
 以下のファイルをReadツールで読み込んでください:
 - `プロジェクト/phase2-要件定義/3_Work in progress/13_UIデザイン.md`
-- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/仕様抽出結果/画面一覧.json`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/specs/画面一覧.json`
 
 ## タスク
 1. カラーパレットを定義する（Primary/Secondary/Neutral/Semantic）
@@ -431,7 +431,7 @@ graph TD
 
 ## インプット
 以下のファイルをReadツールで読み込んでください:
-- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/仕様抽出結果/画面項目定義.json`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/specs/画面項目定義.json`
 - `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/設計成果物/デザイントークン.css`
 
 ## タスク
@@ -645,8 +645,8 @@ interface ToastProps {
 
 ## インプット
 以下のファイルをReadツールで読み込んでください:
-- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/仕様抽出結果/状態遷移図.md`
-- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/仕様抽出結果/画面遷移図.md`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/specs/状態遷移図.md`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/specs/画面遷移図.md`
 
 ## タスク
 1. 主要タスク（3〜5個）のハッピーパスを定義する
@@ -823,7 +823,7 @@ interface ToastProps {
 
 ## インプット
 以下のファイルをReadツールで読み込んでください:
-- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/仕様抽出結果/画面遷移図.md`
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/specs/画面遷移図.md`
 
 プロトタイプを起動:
 \`\`\`bash

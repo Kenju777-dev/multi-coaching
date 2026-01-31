@@ -368,18 +368,76 @@ phase2-要件定義/3_Work in progress/UIデザイン/
 | UX評価結果 | 13_UX評価結果.md | phase3-基本設計/3_Work in progress/ | 03_基本設計/UX評価結果.md |
 | **プロトタイプ** | **プロトタイプ/** | phase3-基本設計/3_Work in progress/ | - |
 
-**プロトタイプフォルダ構成:**
+**プロトタイプフォルダ構成（Presentational/Container パターン）:**
+
+> **重要**: プロトタイプは **Template層（UI）** と **Page層（ロジック）** を分離して実装する。
+> Phase 5 連携時は Template層のみ引き継ぎ、ロジック層は本番で再実装する。
 
 ```
 phase3-基本設計/3_Work in progress/プロトタイプ/
-├── WBS.md                    # プロトタイプ作成WBS
-├── 仕様抽出結果/             # Phase 1-3成果物からの仕様抽出
-├── 設計成果物/               # 生成された設計ドキュメント
-├── src/                      # プロトタイプソースコード
-└── テスト結果/               # 動作確認結果
+│
+├── design/                    ← 【連携対象】デザイントークン
+│   ├── design-tokens.css
+│   ├── tailwind.config.js
+│   └── components.css
+│
+├── specs/                     ← 【連携対象】仕様抽出結果
+│   ├── 画面一覧.json
+│   ├── 画面遷移図.md
+│   ├── 画面項目定義.json
+│   ├── 動的処理一覧.json
+│   └── トレーサビリティ.md
+│
+├── 設計成果物/                # デザイン設計ドキュメント
+│   ├── デザインパターン/
+│   │   ├── pattern-A/
+│   │   ├── pattern-B/
+│   │   └── selected/
+│   └── コンポーネント設計.md
+│
+├── src/
+│   ├── templates/             ← 【連携対象】★全画面のUIテンプレート
+│   │   ├── LoginPageTemplate.tsx
+│   │   ├── DashboardTemplate.tsx
+│   │   └── ...（全画面分）
+│   │
+│   ├── components/            ← 【連携対象】共通UIコンポーネント
+│   │   ├── ui/
+│   │   ├── layout/
+│   │   └── features/
+│   │
+│   ├── app/                   ← 【連携しない】Next.js App Router（ロジック層）
+│   │   ├── layout.tsx
+│   │   ├── login/page.tsx
+│   │   └── ...
+│   │
+│   ├── hooks/                 ← 【連携しない】カスタムフック
+│   ├── stores/                ← 【連携しない】状態管理
+│   ├── mocks/                 ← 【連携しない】モックAPI
+│   ├── lib/                   ← 【連携しない】ユーティリティ
+│   └── types/                 ← 【連携しない】型定義
+│
+├── テスト結果/                # 動作確認結果
+├── WBS.md                     # プロトタイプ作成WBS
+└── package.json
 ```
 
-> **重要**: プロトタイプは Phase 5 の開発引継ぎマニフェストに含まれ、The Mesh に連携される。
+**Phase 5 連携時のレイヤー分離:**
+
+| パス | 連携 | 本番での使い方 |
+|------|:---:|--------------|
+| `design/` | ✓ | CSS変数・Tailwind設定をそのまま使用 |
+| `specs/` | ✓ | 実装設計の入力として使用 |
+| `src/templates/` | ✓ | **全画面のUI構造をそのまま使用** |
+| `src/components/` | ✓ | 共通UIコンポーネントをそのまま使用 |
+| `src/app/` | ✗ | 本番で実API統合して再実装（App Routerページ） |
+| `src/hooks/` | ✗ | 本番で再実装 |
+| `src/stores/` | ✗ | 本番で再設計 |
+| `src/mocks/` | ✗ | 本番では不使用 |
+| `src/lib/` | ✗ | 本番で再実装 |
+| `src/types/` | ✗ | 本番で再定義 |
+
+> **参照**: `prototype-framework` スキルの「7.3 Phase 5 連携時のレイヤー分離」
 
 ※ 1_プロジェクト管理/, 4_ユーザ確認/ は「共通管理文書」参照
 

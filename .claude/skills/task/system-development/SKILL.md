@@ -122,3 +122,58 @@ my-project/
 ├── packages/db/, packages/spec/
 └── tests/api/, tests/web/
 ```
+
+## プロトタイプからの連携（Phase 5開始時）
+
+Phase 3で作成されたプロトタイプから、本番開発に必要な成果物を連携する。
+
+### 連携対象
+
+| パス | 内容 | 本番での使い方 |
+|------|------|--------------|
+| `プロトタイプ/design/` | デザイントークン | CSS変数・Tailwind設定をそのまま使用 |
+| `プロトタイプ/specs/` | 仕様抽出結果 | `mesh spec register`で登録 |
+| `プロトタイプ/src/templates/` | 全画面UIテンプレート | **レイアウト・見た目を完全に引き継ぐ** |
+| `プロトタイプ/src/components/` | 共通UIコンポーネント | Button, Card等をそのまま使用 |
+
+### 連携しない（本番で再実装）
+
+| パス | 理由 |
+|------|------|
+| `プロトタイプ/src/app/` | 本番で実APIと統合して再実装（App Routerページ） |
+| `プロトタイプ/src/hooks/` | 本番で再実装 |
+| `プロトタイプ/src/stores/` | 本番で再設計 |
+| `プロトタイプ/src/mocks/` | 本番では実API使用 |
+
+### 連携手順
+
+```bash
+# 1. プロトタイプの連携対象をコピー
+cp -r phase3-基本設計/3_承認済み成果物/プロトタイプ/design/ apps/web/design/
+cp -r phase3-基本設計/3_承認済み成果物/プロトタイプ/src/templates/ apps/web/src/templates/
+cp -r phase3-基本設計/3_承認済み成果物/プロトタイプ/src/components/ apps/web/src/components/
+
+# 2. specs/を仕様書として登録
+mesh spec register phase3-基本設計/3_承認済み成果物/プロトタイプ/specs/画面一覧.json
+mesh spec register phase3-基本設計/3_承認済み成果物/プロトタイプ/specs/動的処理一覧.json
+# ... 他のspecsファイルも登録
+```
+
+### Presentational/Container パターン
+
+プロトタイプは Template層（UI）と Page層（ロジック）を分離して実装されている。
+
+```tsx
+// Template層（連携対象）- apps/web/src/templates/LoginPageTemplate.tsx
+export function LoginPageTemplate({ email, setEmail, onSubmit, ... }: Props) {
+  return ( /* UIのみ、ロジックなし */ );
+}
+
+// Page層（本番で再実装）- apps/web/src/app/login/page.tsx
+export default function LoginPage() {
+  const { login } = useAuth(); // 実API呼び出し
+  return <LoginPageTemplate ... />;
+}
+```
+
+> **参照**: `prototype-framework` スキルの「7.4 Presentational/Container パターンの実装例」

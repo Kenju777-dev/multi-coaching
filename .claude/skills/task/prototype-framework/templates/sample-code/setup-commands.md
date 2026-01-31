@@ -4,7 +4,7 @@
 
 ```bash
 # プロトタイプディレクトリ作成
-mkdir -p プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/{仕様抽出結果,設計成果物,テスト結果}
+mkdir -p プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/{specs,設計成果物,テスト結果}
 
 # Next.js プロジェクト初期化
 cd プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ
@@ -44,9 +44,9 @@ import type { Config } from 'tailwindcss';
 
 const config: Config = {
   content: [
-    './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
-    './src/components/**/*.{js,ts,jsx,tsx,mdx}',
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/templates/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/components/**/*.{js,ts,jsx,tsx,mdx}',
   ],
   theme: {
     extend: {
