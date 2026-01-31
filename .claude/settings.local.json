@@ -13,7 +13,17 @@
       "Bash(find:*)",
       "Bash(head:*)",
       "Bash(git push:*)",
-      "Bash(dir:*)"
+      "Bash(dir:*)",
+      "Bash(git -C \"C:\\\\Users\\\\吉沢耕太\\\\Desktop\\\\claude\\\\NickQ-system\" status)",
+      "Bash(git -C \"C:\\\\Users\\\\吉沢耕太\\\\Desktop\\\\claude\\\\NickQ-system\" diff --stat)",
+      "Bash(git -C \"C:\\\\Users\\\\吉沢耕太\\\\Desktop\\\\claude\\\\NickQ-system\" log -3 --oneline)",
+      "Bash(git -C \"C:\\\\Users\\\\吉沢耕太\\\\Desktop\\\\claude\\\\NickQ-system\" add \".claude/rules/project-rules.md\" \".claude/skills/phase/phase1-conception-guide/SKILL.md\" \".claude/skills/phase/phase2-requirements-guide/SKILL.md\" \".claude/skills/phase/phase3-basic-design-guide/SKILL.md\" \".claude/skills/phase/phase4-detailed-design-guide/SKILL.md\" \".claude/skills/phase/phase5-system-development-guide/SKILL.md\" \".claude/skills/phase/phase6-uat-guide/SKILL.md\" \".claude/skills/phase/phase7-production-migration-guide/SKILL.md\" \".claude/skills/task/deliverable-storage/SKILL.md\" \".claude/skills/task/qa-execution/SKILL.md\" \".claude/skills/task/task-management/SKILL.md\" \".claude/skills/task/system-development/src/cli/db.ts\" \".claude/skills/task/system-development/src/core/azure/postgres.ts\")",
+      "Bash(git -C \"C:\\\\Users\\\\吉沢耕太\\\\Desktop\\\\claude\\\\NickQ-system\" commit -m \"$\\(cat <<''EOF''\nUpdate: データ移行フロー改善（全フェーズ横断）\n\n- Phase 1: デモ/本番環境データ方針の早期説明、担当者必須化\n- Phase 3: データ移行準備状況確認ステップ追加\n- Phase 4: 取り込み/移行プログラムの冪等性設計追加\n- Phase 5: 移行データをシステムテストで使用、Mesh db exec追加\n- Phase 6: データ移行検証チェックリスト追加\n- Phase 7: 初期データ移行スコープの全量要件明確化\n- パターンA（データ変換）/B（直接入力）の両方をサポート\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")",
+      "Bash(git -C \"C:\\\\Users\\\\吉沢耕太\\\\Desktop\\\\claude\\\\NickQ-system\" push)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(ls -la \"C:\\\\Users\\\\吉沢耕太\\\\Desktop\\\\claude\\\\NickQ-system\\\\.claude\\\\templates\"\" 2>/dev/null || echo \"No templates directory \")",
+      "Bash(node:*)"
     ]
   }
 }
