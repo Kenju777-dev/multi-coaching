@@ -1,0 +1,119 @@
+{
+  "version": "2.0.0",
+  "description": "NickQ-system 外部フレームワーク連携設定",
+
+  "taskTypeSettings": {
+    "prototype": {
+      "useExternalFramework": true,
+      "framework": "NickQ-prototype",
+      "fallbackSkill": "prototype-framework"
+    },
+    "development": {
+      "useExternalFramework": true,
+      "framework": "NickQ-dev",
+      "fallbackSkill": "system-development"
+    }
+  },
+
+  "repositoryPolicy": {
+    "policy": "auto",
+    "description": "auto: ローカルあれば使用、なければClone / always: 毎回Pull / never: ローカル必須"
+  },
+
+  "frameworks": {
+    "NickQ-prototype": {
+      "enabled": true,
+      "description": "Phase 3 プロトタイプ作成用フレームワーク",
+      "taskType": "prototype",
+      "source": {
+        "type": "local",
+        "localPath": "C:\\Users\\吉沢耕太\\Desktop\\claude\\NickQ-prototype",
+        "githubUrl": "https://github.com/Cizimy/NickQ-prototype",
+        "branch": "main"
+      },
+      "timeout": 600000,
+      "inputFiles": {
+        "phase1": [
+          "01_プロジェクト憲章.md",
+          "02_ペルソナシート.md"
+        ],
+        "phase2": [
+          "03_ユーザージャーニーマップ.md",
+          "04_ユーザーフロー図.md",
+          "06_機能要求一覧.md",
+          "07_画面要求一覧.md",
+          "08_UIデザイン方針.md",
+          "11_データ要求一覧.md"
+        ],
+        "phase3": [
+          "03_画面遷移図.md",
+          "04_権限マトリクス.md",
+          "05_画面仕様書.md",
+          "07_API基本仕様書.md"
+        ]
+      },
+      "outputDir": "プロトタイプ",
+      "requiredFiles": [
+        ".claude/rules/task-receiver.md",
+        ".claude/scripts/output-result.js"
+      ]
+    },
+    "NickQ-dev": {
+      "enabled": true,
+      "description": "Phase 5 システム開発・修正用フレームワーク",
+      "taskType": "development",
+      "source": {
+        "type": "local",
+        "localPath": "C:\\Users\\吉沢耕太\\Desktop\\claude\\NickQ-dev",
+        "githubUrl": "https://github.com/Cizimy/NickQ-dev",
+        "branch": "main"
+      },
+      "timeout": 900000,
+      "setupScript": "scripts/setup-mesh.sh",
+      "inputFiles": {
+        "specs": [
+          "詳細設計書",
+          "API仕様",
+          "The Mesh仕様書"
+        ]
+      },
+      "requiredFiles": [
+        ".claude/rules/task-receiver.md",
+        ".claude/scripts/output-result.js"
+      ]
+    },
+    "NickQ-dev-fix": {
+      "enabled": false,
+      "description": "開発以降のシステム修正用",
+      "taskType": "modification",
+      "source": {
+        "type": "local",
+        "localPath": "C:\\Users\\吉沢耕太\\Desktop\\claude\\NickQ-dev",
+        "githubUrl": "",
+        "branch": "main"
+      },
+      "timeout": 600000,
+      "inputFiles": {
+        "changeManagement": [
+          "変更管理ファイル",
+          "既存コード",
+          "修正仕様"
+        ]
+      },
+      "requiredFiles": [
+        ".claude/rules/task-receiver.md",
+        ".claude/scripts/output-result.js"
+      ]
+    }
+  },
+  "directories": {
+    "taskHandoff": ".task-handoff",
+    "taskResults": ".task-results"
+  },
+  "fallback": {
+    "enabled": true,
+    "onTimeout": true,
+    "onError": true,
+    "onConfigMissing": true
+  }
+}

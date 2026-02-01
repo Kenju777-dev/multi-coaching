@@ -1,0 +1,705 @@
+#!/usr/bin/env node
+
+/**
+ * invoke-external-framework.js
+ *
+ * NickQ-system から外部 Claude Code フレームワークにタスクを委譲するスクリプト
+ *
+ * 使用例:
+ *   node invoke-external-framework.js --framework NickQ-prototype --task .task-handoff/Task-EXT-001.md
+ *   node invoke-external-framework.js --framework NickQ-dev --task .task-handoff/Task-EXT-002.md
+ *   node invoke-external-framework.js --help
+ */
+
+const fs = require('fs');
+const path = require('path');
+const { execSync, spawn, exec } = require('child_process');
+
+// =============================================================================
+// 定数
+// =============================================================================
+
+const CONFIG_PATH = path.join(__dirname, '..', 'config', 'external-frameworks.json');
+const DEFAULT_TIMEOUT = 600000; // 10分
+
+// プロジェクト名を取得（カレントディレクトリ名、ファイル名として安全な形式に変換）
+function getProjectName() {
+  const dirName = path.basename(process.cwd());
+  // ファイル名に使えない文字を置換
+  return dirName.replace(/[<>:"/\\|?*\s]/g, '-').replace(/-+/g, '-');
+}
+
+// =============================================================================
+// ヘルパー関数
+// =============================================================================
+
+function log(level, message) {
+  const timestamp = new Date().toISOString();
+  const prefix = {
+    'INFO': '\x1b[36m[INFO]\x1b[0m',
+    'WARN': '\x1b[33m[WARN]\x1b[0m',
+    'ERROR': '\x1b[31m[ERROR]\x1b[0m',
+    'SUCCESS': '\x1b[32m[SUCCESS]\x1b[0m'
+  };
+  console.log(`${timestamp} ${prefix[level] || '[LOG]'} ${message}`);
+}
+
+function loadConfig() {
+  if (!fs.existsSync(CONFIG_PATH)) {
+    throw new Error(`設定ファイルが見つかりません: ${CONFIG_PATH}`);
+  }
+  return JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf-8'));
+}
+
+function validateFramework(config, frameworkName) {
+  const framework = config.frameworks[frameworkName];
+  if (!framework) {
+    throw new Error(`フレームワーク "${frameworkName}" が設定に存在しません`);
+  }
+  if (!framework.enabled) {
+    throw new Error(`フレームワーク "${frameworkName}" は無効化されています`);
+  }
+  return framework;
+}
+
+function resolveFrameworkPath(framework, config) {
+  const source = framework.source;
+  const policy = config.repositoryPolicy?.policy || 'auto';
+
+  log('INFO', `リポジトリポリシー: ${policy}`);
+
+  // ローカルパスを確認
+  const localExists = source.localPath && fs.existsSync(source.localPath);
+
+  if (policy === 'never') {
+    // never: ローカル必須
+    if (!localExists) {
+      throw new Error(`ローカルパスが存在しません: ${source.localPath}\nポリシーが 'never' のため、Clone は実行しません。`);
+    }
+    log('INFO', `ローカルリポジトリを使用: ${source.localPath}`);
+    return source.localPath;
+  }
+
+  if (policy === 'auto') {
+    // auto: ローカルあれば使用、なければ Clone
+    if (localExists) {
+      log('INFO', `ローカルリポジトリを使用: ${source.localPath}`);
+      return source.localPath;
+    }
+
+    // ローカルがない場合、GitHub から Clone
+    if (!source.githubUrl) {
+      throw new Error(`ローカルパスが存在せず、githubUrl も設定されていません: ${source.localPath}`);
+    }
+
+    log('INFO', `ローカルリポジトリが見つかりません: ${source.localPath}`);
+    log('INFO', `GitHub から Clone します: ${source.githubUrl}`);
+
+    // localPath にクローン
+    const cloneDir = source.localPath;
+    fs.mkdirSync(path.dirname(cloneDir), { recursive: true });
+    execSync(`git clone --branch ${source.branch || 'main'} "${source.githubUrl}" "${cloneDir}"`, {
+      stdio: 'inherit'
+    });
+    log('SUCCESS', `Clone 完了: ${cloneDir}`);
+    return cloneDir;
+  }
+
+  if (policy === 'always') {
+    // always: 毎回 Pull（最新取得）
+    if (localExists) {
+      log('INFO', `既存リポジトリを更新中: ${source.localPath}`);
+      try {
+        execSync(`git -C "${source.localPath}" pull origin ${source.branch || 'main'}`, {
+          stdio: 'inherit'
+        });
+        log('SUCCESS', `Pull 完了: ${source.localPath}`);
+      } catch (e) {
+        log('WARN', `Pull に失敗しました（ローカル変更がある可能性）: ${e.message}`);
+        log('INFO', `既存のローカルリポジトリをそのまま使用します`);
+      }
+      return source.localPath;
+    }
+
+    // ローカルがない場合、Clone
+    if (!source.githubUrl) {
+      throw new Error(`ローカルパスが存在せず、githubUrl も設定されていません: ${source.localPath}`);
+    }
+
+    log('INFO', `GitHub から Clone します: ${source.githubUrl}`);
+    const cloneDir = source.localPath;
+    fs.mkdirSync(path.dirname(cloneDir), { recursive: true });
+    execSync(`git clone --branch ${source.branch || 'main'} "${source.githubUrl}" "${cloneDir}"`, {
+      stdio: 'inherit'
+    });
+    log('SUCCESS', `Clone 完了: ${cloneDir}`);
+    return cloneDir;
+  }
+
+  throw new Error(`不明なリポジトリポリシー: ${policy}`);
+}
+
+function checkRequiredFiles(frameworkPath, requiredFiles) {
+  const missing = [];
+  for (const file of requiredFiles) {
+    const filePath = path.join(frameworkPath, file);
+    if (!fs.existsSync(filePath)) {
+      missing.push(file);
+    }
+  }
+  return missing;
+}
+
+function readTaskFile(taskPath) {
+  if (!fs.existsSync(taskPath)) {
+    throw new Error(`タスク指示書が見つかりません: ${taskPath}`);
+  }
+  return fs.readFileSync(taskPath, 'utf-8');
+}
+
+function extractTaskId(taskContent) {
+  const match = taskContent.match(/タスクID:\s*(Task-[A-Z0-9-]+)/);
+  return match ? match[1] : `Task-EXT-${Date.now()}`;
+}
+
+function buildPrompt(taskContent, frameworkPath, taskId) {
+  return `
+あなたはタスク受信モードで動作しています。
+
+以下のタスク指示書に従って作業を実行してください。
+
+---
+${taskContent}
+---
+
+////////////////////////////////////////////////////////////////////////////////
+//                                                                            //
+//  【CRITICAL - 必読】タスク完了時の必須アクション                            //
+//                                                                            //
+////////////////////////////////////////////////////////////////////////////////
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                                                                              ┃
+┃  以下のコマンドを実行しないと、タスクは【未完了】扱いになります              ┃
+┃                                                                              ┃
+┃  node .claude/scripts/complete-task.js --task-id ${taskId}
+┃                                                                              ┃
+┃  このコマンドを実行せずにタスクを終了することは禁止されています             ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+## このコマンドが行うこと
+
+1. ゲート3検証（画面数=Template数 + npm run test）
+2. 画面ID対応検証（各画面にTemplateが存在するか）
+3. 成果物の自動収集
+4. 結果JSONの出力（.task-results/${taskId}.json）
+
+## 実行結果
+
+- 検証PASSED → status=completed で結果出力
+- 検証FAILED → status=failed で結果出力（自動判定、変更不可）
+
+## 検証失敗時
+
+1. エラーメッセージを確認
+2. 不足しているTemplateを作成、またはテストを修正
+3. 再度実行: node .claude/scripts/complete-task.js --task-id ${taskId}
+
+////////////////////////////////////////////////////////////////////////////////
+//                                                                            //
+//  【警告】結果ファイルが存在しない場合、タスクは失敗として扱われます         //
+//  確認: .task-results/${taskId}.json が生成されていること
+//                                                                            //
+////////////////////////////////////////////////////////////////////////////////
+================================================================================
+
+`.trim();
+}
+
+function invokeClaudeCli(frameworkPath, prompt, timeout, options = {}) {
+  const { newWindow = false, waitForWindow = false, taskId = 'unknown' } = options;
+  const projectName = getProjectName();
+
+  return new Promise((resolve, reject) => {
+    log('INFO', `Claude CLI 呼び出し開始: ${frameworkPath}`);
+    log('INFO', `タイムアウト: ${timeout}ms`);
+    if (newWindow) {
+      log('INFO', `モード: 別ウィンドウで実行${waitForWindow ? '（完了待ち）' : '（バックグラウンド）'}`);
+    }
+
+    const startTime = Date.now();
+
+    // プロンプトをファイルに保存（コマンドラインが長すぎる問題を回避）
+    // ファイル名にプロジェクト名、フレームワーク名、タスクIDを含めて同時呼び出しの競合を防止
+    const fwName = options.frameworkName || 'unknown';
+    const promptFile = path.join(frameworkPath, `.task-prompt-${projectName}-${fwName}-${taskId}.txt`);
+    fs.writeFileSync(promptFile, prompt, 'utf-8');
+
+    if (newWindow) {
+      // 別ウィンドウで実行 - PowerShell スクリプトを作成して実行
+      // ファイル名にプロジェクト名、フレームワーク名、タスクIDを含めて同時呼び出しの競合を防止
+      const scriptFile = path.join(frameworkPath, `.run-claude-task-${projectName}-${fwName}-${taskId}.ps1`);
+      const promptFileName = `.task-prompt-${projectName}-${fwName}-${taskId}.txt`;
+      // パスはそのまま使用（エスケープしない）
+      const scriptContent = `
+Set-Location "${frameworkPath}"
+Write-Host "========================================"
+Write-Host "  NickQ External Framework"
+Write-Host "  Project: ${projectName}"
+Write-Host "  Task: ${options.taskPath || 'unknown'}"
+Write-Host "========================================"
+Write-Host ""
+Write-Host "Starting Claude CLI..."
+Get-Content -Path "${promptFileName}" -Raw -Encoding UTF8 | claude -p --dangerously-skip-permissions
+Write-Host ""
+Write-Host "========================================"
+Write-Host "  Task completed. Press Enter to close."
+Write-Host "========================================"
+Read-Host
+`;
+      // UTF-8 BOM 付きで保存（Windows PowerShell の文字化け対策）
+      const BOM = '\uFEFF';
+      fs.writeFileSync(scriptFile, BOM + scriptContent, 'utf-8');
+
+      const isWindowsTerminal = process.env.WT_SESSION;
+      let command;
+
+      if (isWindowsTerminal) {
+        // Windows Terminal を使用
+        command = `wt -w 0 new-tab -d "${frameworkPath}" --title "NickQ External Framework" powershell -ExecutionPolicy Bypass -File "${scriptFile}"`;
+      } else {
+        // 通常のコマンドプロンプト - cmd.exe を明示的に使用
+        const waitFlag = waitForWindow ? '/wait' : '';
+        command = `cmd.exe /c start "NickQ External Framework" ${waitFlag} powershell -ExecutionPolicy Bypass -File "${scriptFile}"`;
+      }
+
+      log('INFO', `実行コマンド: ${command}`);
+
+      // execSync を使用して別ウィンドウを開く（start コマンドはすぐ戻る）
+      try {
+        execSync(command, {
+          cwd: frameworkPath,
+          windowsHide: false,
+          stdio: 'inherit'
+        });
+      } catch (error) {
+        log('WARN', `ウィンドウ起動エラー: ${error.message}`);
+      }
+
+      if (waitForWindow) {
+        // 完了を待つ
+        child.on('close', (code) => {
+          const duration = Date.now() - startTime;
+          log('INFO', `Claude CLI 終了: code=${code}, duration=${duration}ms`);
+          // 一時ファイル削除
+          try { fs.unlinkSync(promptFile); } catch (e) {}
+          try { fs.unlinkSync(scriptFile); } catch (e) {}
+          resolve({ stdout: '', stderr: '', code, duration });
+        });
+
+        child.on('error', (err) => {
+          try { fs.unlinkSync(promptFile); } catch (e) {}
+          try { fs.unlinkSync(scriptFile); } catch (e) {}
+          reject(new Error(`Claude CLI 実行エラー: ${err.message}`));
+        });
+      } else {
+        // バックグラウンド実行（待たない）
+        log('INFO', '別ウィンドウでClaude CLIを起動しました');
+        log('INFO', '処理完了後、以下のコマンドで結果を確認してください:');
+        log('INFO', `  node .claude/scripts/invoke-external-framework.js --check-result --task ${options.taskPath || '[タスクパス]'}`);
+
+        // すぐに戻る
+        resolve({ stdout: '', stderr: '', code: 0, duration: 0, background: true });
+      }
+    } else {
+      // 同一ウィンドウで実行（従来の動作）
+      const claude = spawn('claude', [
+        '--cwd', frameworkPath,
+        '-p', prompt
+      ], {
+        shell: true,
+        stdio: ['pipe', 'pipe', 'pipe'],
+        timeout: timeout
+      });
+
+      let stdout = '';
+      let stderr = '';
+
+      claude.stdout.on('data', (data) => {
+        stdout += data.toString();
+        process.stdout.write(data);
+      });
+
+      claude.stderr.on('data', (data) => {
+        stderr += data.toString();
+        process.stderr.write(data);
+      });
+
+      claude.on('close', (code) => {
+        const duration = Date.now() - startTime;
+        log('INFO', `Claude CLI 終了: code=${code}, duration=${duration}ms`);
+        // プロンプトファイル削除
+        try { fs.unlinkSync(promptFile); } catch (e) {}
+
+        if (code === 0) {
+          resolve({ stdout, stderr, code, duration });
+        } else {
+          reject(new Error(`Claude CLI がエラーコード ${code} で終了しました`));
+        }
+      });
+
+      claude.on('error', (err) => {
+        try { fs.unlinkSync(promptFile); } catch (e) {}
+        reject(new Error(`Claude CLI 実行エラー: ${err.message}`));
+      });
+
+      // タイムアウト処理
+      setTimeout(() => {
+        claude.kill('SIGTERM');
+        try { fs.unlinkSync(promptFile); } catch (e) {}
+        reject(new Error(`タイムアウト: ${timeout}ms を超過しました`));
+      }, timeout);
+    }
+  });
+}
+
+function collectResults(frameworkPath, taskId, config) {
+  const resultsDir = path.join(frameworkPath, config.directories.taskResults);
+  const resultFile = path.join(resultsDir, `${taskId}.json`);
+
+  if (fs.existsSync(resultFile)) {
+    const result = JSON.parse(fs.readFileSync(resultFile, 'utf-8'));
+    log('SUCCESS', `結果ファイル取得: ${resultFile}`);
+    return result;
+  }
+
+  // 結果ファイルがない場合はデフォルト結果を返す
+  log('WARN', `結果ファイルが見つかりません: ${resultFile}`);
+  return {
+    taskId: taskId,
+    status: 'unknown',
+    artifacts: [],
+    summary: '結果ファイルが生成されませんでした',
+    errors: ['結果ファイルが見つかりません'],
+    warnings: []
+  };
+}
+
+function copyResultToLocal(result, taskId, config) {
+  const localResultsDir = path.join(process.cwd(), config.directories.taskResults);
+  if (!fs.existsSync(localResultsDir)) {
+    fs.mkdirSync(localResultsDir, { recursive: true });
+  }
+
+  const localResultFile = path.join(localResultsDir, `${taskId}.json`);
+  fs.writeFileSync(localResultFile, JSON.stringify(result, null, 2), 'utf-8');
+  log('INFO', `結果をローカルにコピー: ${localResultFile}`);
+  return localResultFile;
+}
+
+// =============================================================================
+// メイン処理
+// =============================================================================
+
+async function main() {
+  const args = process.argv.slice(2);
+
+  // ヘルプ表示
+  if (args.includes('--help') || args.includes('-h')) {
+    console.log(`
+外部フレームワーク呼び出しスクリプト
+
+使用方法:
+  node invoke-external-framework.js --framework <name> --task <path>
+
+オプション:
+  --framework, -f   呼び出すフレームワーク名（必須）
+                    例: NickQ-prototype, NickQ-dev
+  --task, -t        タスク指示書のパス（必須）
+                    例: .task-handoff/Task-EXT-001.md
+  --timeout         タイムアウト（ミリ秒、デフォルト: 設定ファイルの値）
+  --new-window      別ウィンドウで実行（バックグラウンド）
+  --wait            別ウィンドウで実行し、完了を待つ（--new-window と併用）
+  --check-result    結果ファイルの確認のみ（実行はしない）
+  --dry-run         実際には実行せず、設定を確認のみ
+  --help, -h        このヘルプを表示
+
+設定ファイル:
+  ${CONFIG_PATH}
+
+例:
+  # 同一画面で実行（出力が流れる）
+  node invoke-external-framework.js -f NickQ-prototype -t .task-handoff/Task-EXT-001.md
+
+  # 別ウィンドウで実行（バックグラウンド）
+  node invoke-external-framework.js -f NickQ-prototype -t .task-handoff/Task-EXT-001.md --new-window
+
+  # 別ウィンドウで実行し、完了を待つ
+  node invoke-external-framework.js -f NickQ-prototype -t .task-handoff/Task-EXT-001.md --new-window --wait
+
+  # 結果確認のみ
+  node invoke-external-framework.js -f NickQ-prototype -t .task-handoff/Task-EXT-001.md --check-result
+    `.trim());
+    process.exit(0);
+  }
+
+  // 引数パース
+  const getArg = (names) => {
+    for (const name of names) {
+      const idx = args.indexOf(name);
+      if (idx !== -1 && args[idx + 1]) {
+        return args[idx + 1];
+      }
+    }
+    return null;
+  };
+
+  const frameworkName = getArg(['--framework', '-f']);
+  const taskPath = getArg(['--task', '-t']);
+  const timeoutArg = getArg(['--timeout']);
+  const dryRun = args.includes('--dry-run');
+  const newWindow = args.includes('--new-window');
+  const waitForWindow = args.includes('--wait');
+  const checkResultOnly = args.includes('--check-result');
+
+  if (!frameworkName) {
+    log('ERROR', '--framework オプションは必須です');
+    process.exit(1);
+  }
+
+  if (!taskPath) {
+    log('ERROR', '--task オプションは必須です');
+    process.exit(1);
+  }
+
+  try {
+    // 1. 設定読み込み
+    log('INFO', '設定ファイル読み込み中...');
+    const config = loadConfig();
+
+    // 2. フレームワーク検証
+    log('INFO', `フレームワーク検証中: ${frameworkName}`);
+    const framework = validateFramework(config, frameworkName);
+
+    // 3. フレームワークパス解決
+    const frameworkPath = resolveFrameworkPath(framework, config);
+    log('INFO', `フレームワークパス: ${frameworkPath}`);
+
+    // 4. 必須ファイル確認
+    const missingFiles = checkRequiredFiles(frameworkPath, framework.requiredFiles || []);
+    if (missingFiles.length > 0) {
+      log('WARN', `以下のファイルが外部フレームワークに不足しています:`);
+      missingFiles.forEach(f => log('WARN', `  - ${f}`));
+      log('WARN', 'タスク受信機構が正しく動作しない可能性があります');
+    }
+
+    // 5. タスク指示書読み込み
+    log('INFO', `タスク指示書読み込み中: ${taskPath}`);
+    const taskContent = readTaskFile(taskPath);
+    const taskId = extractTaskId(taskContent);
+    log('INFO', `タスクID: ${taskId}`);
+
+    // 6. プロンプト生成
+    const prompt = buildPrompt(taskContent, frameworkPath, taskId);
+
+    if (dryRun) {
+      log('INFO', '=== ドライラン モード ===');
+      log('INFO', `フレームワーク: ${frameworkName}`);
+      log('INFO', `パス: ${frameworkPath}`);
+      log('INFO', `タスクID: ${taskId}`);
+      log('INFO', `タイムアウト: ${timeoutArg || framework.timeout || DEFAULT_TIMEOUT}ms`);
+      log('INFO', `別ウィンドウ: ${newWindow ? 'Yes' : 'No'}`);
+      log('INFO', '=== プロンプト ===');
+      console.log(prompt);
+      process.exit(0);
+    }
+
+    // 7. 結果確認のみモード
+    if (checkResultOnly) {
+      log('INFO', '=== 結果確認モード ===');
+      const result = collectResults(frameworkPath, taskId, config);
+
+      if (result.status === 'unknown') {
+        log('WARN', 'まだ結果ファイルが生成されていません');
+        log('INFO', '処理が完了するまでお待ちください');
+        process.exit(1);
+      }
+
+      // 追加検証: テスト実行情報の確認
+      if (result.testExecution) {
+        if (!result.testExecution.executed) {
+          log('WARN', '========================================');
+          log('WARN', '  【警告】テストが実行されていません');
+          log('WARN', '========================================');
+          log('WARN', '--skip-tests オプションが使用された可能性があります。');
+
+          if (result.status === 'completed') {
+            log('WARN', 'status を "completed" から "partial" に降格します');
+            result.status = 'partial';
+            result.warnings = result.warnings || [];
+            result.warnings.push('テストが実行されていないため、partial に降格されました');
+          }
+        }
+      }
+
+      // 追加検証: 欠損成果物の確認
+      if (result.missingArtifacts && result.missingArtifacts.length > 0) {
+        log('WARN', `欠損成果物: ${result.missingArtifacts.length}件`);
+        result.missingArtifacts.forEach(f => log('WARN', `  - ${f}`));
+      }
+
+      const localResultPath = copyResultToLocal(result, taskId, config);
+
+      if (result.status === 'completed') {
+        log('SUCCESS', '=== 結果取得完了 ===');
+      } else if (result.status === 'partial') {
+        log('WARN', '=== 結果取得完了（部分完了） ===');
+      } else {
+        log('ERROR', '=== 結果取得完了（失敗） ===');
+      }
+      log('INFO', `ステータス: ${result.status}`);
+      log('INFO', `サマリー: ${result.summary}`);
+      log('INFO', `成果物: ${result.artifacts.length}件`);
+      if (result.testExecution) {
+        log('INFO', `テスト実行: ${result.testExecution.executed ? 'YES' : 'NO'}`);
+      }
+      log('INFO', `結果ファイル: ${localResultPath}`);
+      console.log(JSON.stringify(result, null, 2));
+      process.exit(result.status === 'completed' ? 0 : 1);
+    }
+
+    // 8. Claude CLI 呼び出し
+    const timeout = parseInt(timeoutArg) || framework.timeout || DEFAULT_TIMEOUT;
+    const cliResult = await invokeClaudeCli(frameworkPath, prompt, timeout, {
+      newWindow,
+      waitForWindow,
+      taskPath,
+      taskId,
+      frameworkName
+    });
+
+    // バックグラウンド実行の場合は結果収集をスキップ
+    if (cliResult.background) {
+      log('INFO', '');
+      log('INFO', '=== 別ウィンドウで実行中 ===');
+      log('INFO', `外部フレームワーク: ${frameworkName}`);
+      log('INFO', `タスクID: ${taskId}`);
+      log('INFO', '');
+      log('INFO', '処理完了後、以下のコマンドで結果を確認:');
+      log('INFO', `  node .claude/scripts/invoke-external-framework.js -f ${frameworkName} -t ${taskPath} --check-result`);
+      process.exit(0);
+    }
+
+    // 9. 結果収集
+    log('INFO', '結果収集中...');
+    const result = collectResults(frameworkPath, taskId, config);
+
+    // 9.1 status=unknown のチェック（output-result.js が実行されなかった場合）
+    if (result.status === 'unknown') {
+      log('ERROR', '========================================');
+      log('ERROR', '  タスク失敗: 結果ファイルが生成されませんでした');
+      log('ERROR', '========================================');
+      log('ERROR', 'output-result.js が実行されなかった可能性があります。');
+      log('ERROR', '以下を確認してください:');
+      log('ERROR', '  1. タスク実行中にエラーが発生しなかったか');
+      log('ERROR', '  2. output-result.js が正しく呼び出されたか');
+      log('ERROR', '  3. タスク指示書の完了条件を満たしたか');
+
+      // status を error に変更
+      result.status = 'error';
+      result.errors.push('output-result.js が実行されませんでした。タスクは未完了です。');
+    }
+
+    // 9.2 追加検証: テスト実行情報の確認
+    if (result.testExecution) {
+      if (!result.testExecution.executed) {
+        log('WARN', '========================================');
+        log('WARN', '  【警告】テストが実行されていません');
+        log('WARN', '========================================');
+        log('WARN', '--skip-tests オプションが使用された可能性があります。');
+        log('WARN', '完全な検証にはテストを実行してください。');
+
+        // completed でもテスト未実行なら partial 扱いに降格
+        if (result.status === 'completed') {
+          log('WARN', 'status を "completed" から "partial" に降格します');
+          result.status = 'partial';
+          result.warnings = result.warnings || [];
+          result.warnings.push('テストが実行されていないため、partial に降格されました');
+        }
+      }
+    }
+
+    // 9.3 追加検証: 欠損成果物の確認
+    if (result.missingArtifacts && result.missingArtifacts.length > 0) {
+      log('WARN', '========================================');
+      log('WARN', `  【警告】欠損成果物: ${result.missingArtifacts.length}件`);
+      log('WARN', '========================================');
+      result.missingArtifacts.forEach(f => log('WARN', `  - ${f}`));
+    }
+
+    // 9.4 追加検証: partial は成功としない
+    if (result.status === 'partial') {
+      log('WARN', '========================================');
+      log('WARN', '  【警告】タスクは部分的にしか完了していません');
+      log('WARN', '========================================');
+      log('WARN', '完全な completed を得るには、問題を修正して再実行してください。');
+    }
+
+    // 10. 結果をローカルにコピー
+    const localResultPath = copyResultToLocal(result, taskId, config);
+
+    // 11. 結果出力
+    if (result.status === 'completed') {
+      log('SUCCESS', '=== タスク完了 ===');
+    } else if (result.status === 'partial') {
+      log('WARN', '=== タスク部分完了 ===');
+    } else {
+      log('ERROR', '=== タスク失敗 ===');
+    }
+    log('INFO', `ステータス: ${result.status}`);
+    log('INFO', `サマリー: ${result.summary}`);
+    log('INFO', `成果物: ${result.artifacts.length}件`);
+    if (result.testExecution) {
+      log('INFO', `テスト実行: ${result.testExecution.executed ? 'YES' : 'NO'}`);
+    }
+    log('INFO', `結果ファイル: ${localResultPath}`);
+
+    if (result.errors && result.errors.length > 0) {
+      log('ERROR', `エラー: ${result.errors.length}件`);
+      result.errors.forEach(e => log('ERROR', `  - ${e}`));
+    }
+
+    if (result.warnings && result.warnings.length > 0) {
+      log('WARN', `警告: ${result.warnings.length}件`);
+      result.warnings.forEach(w => log('WARN', `  - ${w}`));
+    }
+
+    // 結果を標準出力にも出力（パイプ連携用）
+    console.log(JSON.stringify(result, null, 2));
+
+    process.exit(result.status === 'completed' ? 0 : 1);
+
+  } catch (error) {
+    log('ERROR', error.message);
+
+    // エラー結果を出力
+    const errorResult = {
+      taskId: 'unknown',
+      status: 'error',
+      artifacts: [],
+      summary: error.message,
+      errors: [error.message],
+      warnings: []
+    };
+
+    console.log(JSON.stringify(errorResult, null, 2));
+    process.exit(1);
+  }
+}
+
+// 実行
+main().catch(err => {
+  log('ERROR', `予期せぬエラー: ${err.message}`);
+  process.exit(1);
+});

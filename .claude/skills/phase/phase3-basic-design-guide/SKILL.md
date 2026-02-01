@@ -217,42 +217,149 @@ Phase 4終了後、約2週間
 
 ### Step 17｜プロトタイプ作成（必須）
 
-> **参照Skill**: `prototype-framework`
+> **参照Skill**: `prototype-framework`、`external-framework`
 
 #### 実行条件
 **必須**: Phase 3の必須工程として、全プロジェクトで実施する。
 
 > プロトタイプにより、画面設計・API設計の妥当性を早期に検証し、後工程での手戻りを防止する。
 
-#### 実行手順
+#### 17-0. 実行モード自動判定
 
-1. **開始宣言**
-   - ユーザーに「プロトタイプ作成を開始します」と通知
-   - 特別な理由でスキップが必要な場合のみ、ユーザーから明示的な承認を得る
+**自動判定スクリプトを実行**:
 
-2. **スキル読み込み**
-   ```
-   prototype-framework/SKILL.md を読み込む
-   ```
+```bash
+node .claude/scripts/check-external-fw.js --type prototype
+```
 
-3. **WBS作成**
-   - 簡易版（画面数10以下）: `templates/wbs-template.md` を使用
-   - 詳細版（画面数11以上）: SKILL.md本文のWBSを使用
-   - `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/WBS.md` として作成
+**判定結果**:
+- 終了コード `0` → **17-A. 外部フレームワーク使用** へ進む
+- 終了コード `1` → **17-B. 従来スキル使用** へ進む
 
-4. **タスク実行**
-   - Phase 1: 仕様理解（並列実行可）
-   - Phase 2: 画面設計（デザインパターン選択含む）
-   - Phase 3: 実装
-   - Phase 4: 動作確認・改善
+**判定基準**（自動）:
+1. `external-frameworks.json` の `taskTypeSettings.prototype.useExternalFramework` が `true`
+2. 指定されたフレームワーク（NickQ-prototype）が有効
+3. ローカルにリポジトリが存在、またはGitHubからClone可能（auto ポリシー時）
 
-5. **ユーザー確認**
-   - プロトタイプを4_ユーザ確認フォルダにコピー（`user-confirmation`スキル参照）
-     ```bash
-     mkdir -p "プロジェクト/phase3-基本設計/4_ユーザ確認/YYYYMMDD_NN_QA_プロトタイプ"
-     cp -r "プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/"* "プロジェクト/phase3-基本設計/4_ユーザ確認/YYYYMMDD_NN_QA_プロトタイプ/"
-     ```
-   - デモを実施し、フィードバックを収集
+---
+
+#### 17-A. 外部フレームワーク使用
+
+> **参照Skill**: `external-framework/SKILL.md`
+
+##### A-1. 開始宣言
+
+ユーザーに以下を通知：
+```
+プロトタイプ作成を開始します。
+外部フレームワーク（NickQ-prototype）を使用してプロトタイプを生成します。
+```
+
+##### A-2. 入力ファイル準備
+
+以下の12ファイルが `3_承認済み成果物` に存在することを確認：
+
+| フェーズ | ファイル |
+|---------|---------|
+| Phase 1 | 01_プロジェクト憲章.md, 02_ペルソナシート.md |
+| Phase 2 | 03_ユーザージャーニーマップ.md, 04_ユーザーフロー図.md, 06_機能要求一覧.md, 07_画面要求一覧.md, 08_UIデザイン方針.md, 11_データ要求一覧.md |
+| Phase 3 | 03_画面遷移図.md, 04_権限マトリクス.md, 05_画面仕様書.md, 07_API基本仕様書.md |
+
+##### A-3. タスク指示書作成
+
+```bash
+mkdir -p .task-handoff
+
+# テンプレートをコピーして編集
+cp .claude/templates/external-framework/task-instruction-prototype.md .task-handoff/Task-PROTO-001.md
+```
+
+タスク指示書を編集：
+- タスクID を設定
+- コンテキストファイルのパスを実際のパスに置換
+- 発行日時を記入
+
+##### A-4. 外部フレームワーク呼び出し
+
+```bash
+node .claude/scripts/invoke-external-framework.js \
+  --framework NickQ-prototype \
+  --task .task-handoff/Task-PROTO-001.md
+```
+
+##### A-5. 結果検証
+
+`.task-results/Task-PROTO-001.json` を確認：
+
+| チェック項目 | 条件 |
+|-------------|------|
+| ステータス | `status === 'completed'` |
+| 成果物 | `artifacts.length > 0` |
+| エラー | `errors.length === 0` |
+
+**失敗時**: エラー内容を確認し、再実行または **17-B** へフォールバック
+
+##### A-6. 成果物取り込み
+
+```bash
+# 外部フレームワークの成果物をコピー
+cp -r "[外部FWパス]/プロトタイプ/"* "プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/"
+```
+
+##### A-7. ユーザー確認
+
+- プロトタイプを4_ユーザ確認フォルダにコピー
+- デモを実施し、フィードバックを収集
+- **17-C** へ進む
+
+---
+
+#### 17-B. 従来スキル使用（フォールバック）
+
+##### B-1. 開始宣言
+
+ユーザーに以下を通知：
+```
+プロトタイプ作成を開始します。
+従来のprototype-frameworkスキルを使用します。
+```
+
+##### B-2. スキル読み込み
+
+```
+prototype-framework/SKILL.md を読み込む
+```
+
+##### B-3. WBS作成
+
+- 簡易版（画面数10以下）: `templates/wbs-template.md` を使用
+- 詳細版（画面数11以上）: SKILL.md本文のWBSを使用
+- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/WBS.md` として作成
+
+##### B-4. タスク実行
+
+- Phase 1: 仕様理解（並列実行可）
+- Phase 2: 画面設計（デザインパターン選択含む）
+- Phase 3: 実装
+- Phase 4: 動作確認・改善
+
+##### B-5. ユーザー確認
+
+- プロトタイプを4_ユーザ確認フォルダにコピー
+- デモを実施し、フィードバックを収集
+- **17-C** へ進む
+
+---
+
+#### 17-C. ユーザー確認（共通）
+
+プロトタイプを4_ユーザ確認フォルダにコピー（`user-confirmation`スキル参照）：
+```bash
+mkdir -p "プロジェクト/phase3-基本設計/4_ユーザ確認/YYYYMMDD_NN_QA_プロトタイプ"
+cp -r "プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/"* "プロジェクト/phase3-基本設計/4_ユーザ確認/YYYYMMDD_NN_QA_プロトタイプ/"
+```
+
+デモを実施し、フィードバックを収集
 
 #### 成果物
 - `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/design/` ← デザイントークン（Phase 5連携対象）

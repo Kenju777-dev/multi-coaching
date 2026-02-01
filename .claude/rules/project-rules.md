@@ -9,7 +9,7 @@
 ### フェーズ進行
 - 各フェーズは **WBS完了 → レビューPASS → ユーザー承認** で完了
 - ユーザー承認なしに次フェーズへ進むことは**禁止**
-- **例外**: Phase 5はユーザー承認不要（品質ゲート通過で完了）
+- Phase 5も例外なくユーザー承認が必要（品質ゲート通過 + ユーザー承認で完了）
 
 ### オーケストレーター（親Claude）の禁止行動
 | 禁止 | 理由 | 正しい対応 |
@@ -91,11 +91,31 @@ node .claude/scripts/generate-handoff-manifest.js <phase-number> --approve
 
 **実行タイミング**: Write/Editツール実行時（Claude Code Hooks）
 
-| チェック | 検証方法 |
-|---------|---------|
-| Phase 5でソースコード作成時、.mesh/存在 | フォルダ存在確認 |
+**チェック内容**:
+
+| 書き込み先 | チェック内容 | 検証方法 |
+|-----------|-------------|---------|
+| NickQ-system内ソースコード | The Mesh使用 | .mesh/フォルダ存在確認 |
+| 外部FW出力先 | 連携開始済み | external-fw-state.json確認 |
+| deliverables/ | TDD証跡検証済み | external-fw-state.json確認 |
 
 **設定ファイル**: `.claude/settings.json`
+
+#### 外部フレームワーク連携時のワークフロー
+
+外部FW（NickQ-dev等）を使用する場合、以下の手順でTDD証跡を管理する：
+
+```bash
+# 1. 連携開始（外部FWパスへの書き込みを許可）
+node .claude/scripts/external-fw-start.js <task-id> <framework> <output-path>
+
+# 2. 外部FWでTDD開発を実行
+
+# 3. 連携完了（TDD証跡を確認、deliverables/への取り込みを許可）
+node .claude/scripts/external-fw-complete.js <task-id>
+```
+
+**状態管理ファイル**: `.claude/external-fw-state.json`
 
 ---
 
@@ -176,7 +196,83 @@ node .claude/scripts/gate6-phase-complete.js <phase-number>
 
 ---
 
-## 3. フェーズ別フロー
+## 3. 外部フレームワーク自動判定
+
+Phase 3（プロトタイプ）と Phase 5（開発）では、タスク開始時に外部フレームワークを使用するか従来スキルを使用するかを**自動判定**する。
+
+### 判定スクリプト
+
+```bash
+# プロトタイプ（Phase 3）
+node .claude/scripts/check-external-fw.js --type prototype
+
+# 開発（Phase 5）
+node .claude/scripts/check-external-fw.js --type development
+```
+
+**終了コード**:
+- `0`: 外部フレームワークを使用
+- `1`: 従来スキルにフォールバック
+
+### 設定ファイル
+
+`.claude/config/external-frameworks.json`:
+
+```json
+{
+  "taskTypeSettings": {
+    "prototype": {
+      "useExternalFramework": true,    // true: 外部FW使用, false: 従来スキル
+      "framework": "NickQ-prototype",
+      "fallbackSkill": "prototype-framework"
+    },
+    "development": {
+      "useExternalFramework": true,
+      "framework": "NickQ-dev",
+      "fallbackSkill": "system-development"
+    }
+  },
+  "repositoryPolicy": {
+    "policy": "auto"  // auto: ローカルあれば使用、なければClone
+  }
+}
+```
+
+### リポジトリポリシー
+
+| ポリシー | 動作 |
+|---------|------|
+| `auto`（推奨） | ローカルにリポジトリがあれば使用、なければGitHubからClone |
+| `always` | 毎回GitHubからPull（最新を取得） |
+| `never` | ローカル必須（Clone禁止） |
+
+### 判定フロー（自動）
+
+```
+タスク開始（Phase 3 or 5）
+    ↓
+check-external-fw.js 実行
+    ↓
+┌─ 外部FW使用（終了コード 0）
+│     ↓
+│   invoke-external-framework.js でタスク実行
+│     ↓
+│   external-fw-start.js で連携開始（状態記録）
+│     ↓
+│   外部FWでTDD開発
+│     ↓
+│   external-fw-complete.js でTDD証跡確認
+│     ↓
+│   deliverables/ に成果物コピー
+│
+└─ 従来スキル使用（終了コード 1）
+      ↓
+    fallbackSkill で指定されたスキルを使用
+```
+
+---
+
+## 4. フェーズ別フロー
 
 ### Phase 1-4, 6-7（通常フェーズ）
 
@@ -198,12 +294,15 @@ Gate 1 → スキル読込 → WBS作成 → Gate 2 → タスク実行 → Gate
 ```
 Gate 1 → スキル読込（system-development必須） → WBS作成 → Gate 2
     → 仕様書登録 → Gate 2.5 → The Mesh使用 → Gate 3（自動チェック）
-    → テスト実行 → Gate 5（品質ゲート） → Gate 6
+    → テスト実行（NickQ-devに委譲） → Gate 5（品質ゲート）
+    → ユーザーレビュー → 承認 → Gate 6
 ```
+
+> **注意**: Phase 5もユーザー承認が必要。品質ゲート通過後、ユーザーにテスト結果を提示して承認を得ること。
 
 ---
 
-## 4. スキル参照
+## 5. スキル参照
 
 詳細手順は各スキルを参照：
 
@@ -214,10 +313,12 @@ Gate 1 → スキル読込（system-development必須） → WBS作成 → Gate 
 | レビュー実行 | `.claude/skills/task/review-execution/SKILL.md` |
 | 成果物格納 | `.claude/skills/task/deliverable-storage/SKILL.md` |
 | The Mesh（Phase 5） | `.claude/skills/task/system-development/SKILL.md` |
+| 外部FW連携 | `.claude/skills/task/external-framework/SKILL.md` |
+| プロトタイプ | `.claude/skills/task/prototype-framework/SKILL.md` |
 
 ---
 
-## 5. ゲート失敗時の対応
+## 6. ゲート失敗時の対応
 
 | Gate | 失敗時の対応 |
 |------|-------------|
@@ -232,7 +333,7 @@ Gate 1 → スキル読込（system-development必須） → WBS作成 → Gate 
 
 ---
 
-## 6. セキュリティルール
+## 7. セキュリティルール
 
 > **参照**: `.claude/rules/security-rules.md`
 

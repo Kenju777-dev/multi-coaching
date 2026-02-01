@@ -20,11 +20,15 @@ description: 開発・テストフェーズの進め方ガイド
 | レビュー | reviewer | コードレビュー、テストレビュー |
 | 検査 | inspector | 品質検査、テスト検証 |
 
-> **注意**: Phase 5はユーザー承認不要。代わりに厳格な品質ゲートで品質を担保する。
+> **重要**: Phase 5も他のフェーズと同様にユーザー承認が必要。品質ゲート通過後、ユーザーにテスト結果を提示して承認を得ること。
+
+> **注意**: テスト実行（結合テスト・システムテスト）は **NickQ-dev** に委譲される。
+> NickQ-system はテスト仕様書の作成を担当し、テスト実行は NickQ-dev が行う。
+> 詳細は `.claude/agents/test-executor.md` を参照。
 
 ## ユーザー接点と変更管理（Phase 5）
 
-Phase 5は原則ユーザー承認なしで進行するが、以下の場合にユーザー接点が発生する。
+Phase 5は品質ゲート通過後にユーザー承認が必要。以下の場合にもユーザー接点が発生する。
 **ユーザーからのフィードバックはすべて変更管理プロセスを通ること。**
 
 | ユーザー接点 | 発生タイミング | 対応 |
@@ -143,13 +147,84 @@ phase5-開発テスト/3_Work in progress/本番相当データ/
 
 ### Step 1｜開発準備
 
-#### 1-1. system-developmentスキルの読み込み
+#### 1-0. 実行モード自動判定
+
+**自動判定スクリプトを実行**:
+
+```bash
+node .claude/scripts/check-external-fw.js --type development
+```
+
+**判定結果**:
+- 終了コード `0` → **Step 1-A. 外部フレームワーク使用** へ進む
+- 終了コード `1` → **Step 1-B. 従来スキル使用** へ進む
+
+---
+
+#### Step 1-A. 外部フレームワーク使用（NickQ-dev）
+
+> **参照Skill**: `external-framework/SKILL.md`
+
+##### A-1. 開始宣言
+
+ユーザーに以下を通知：
+```
+開発・テストを開始します。
+外部フレームワーク（NickQ-dev）を使用してTDD開発を実行します。
+```
+
+##### A-2. タスク指示書作成
+
+```bash
+mkdir -p .task-handoff
+
+# テンプレートをコピーして編集
+cp .claude/templates/external-framework/task-instruction-development.md .task-handoff/Task-DEV-001.md
+```
+
+##### A-3. 外部フレームワーク呼び出し
+
+```bash
+node .claude/scripts/invoke-external-framework.js \
+  --framework NickQ-dev \
+  --task .task-handoff/Task-DEV-001.md
+```
+
+##### A-4. 結果検証
+
+`.task-results/Task-DEV-001.json` を確認：
+
+| チェック項目 | 条件 |
+|-------------|------|
+| ステータス | `status === 'completed'` |
+| テスト結果 | `testsPassed > 0 && testsFailed === 0` |
+| エラー | `errors.length === 0` |
+
+**失敗時**: エラー内容を確認し、再実行または **Step 1-B** へフォールバック
+
+##### A-5. 成果物取り込み
+
+```bash
+# TDD証跡の検証
+node .claude/scripts/external-fw-complete.js Task-DEV-001
+
+# 外部フレームワークの成果物をコピー
+cp -r "[外部FWパス]/outputs/Task-DEV-001/"* "プロジェクト/phase5-開発テスト/3_Work in progress/1_開発/納品物/"
+```
+
+**Step 4以降へスキップ**（結合テスト準備から継続）
+
+---
+
+#### Step 1-B. 従来スキル使用（The Mesh）
+
+##### 1-1. system-developmentスキルの読み込み
 
 ```
 .claude/skills/task/system-development/SKILL.md を読み込む
 ```
 
-#### 1-2. 開発環境の確認
+##### 1-2. 開発環境の確認
 
 - The Mesh CLIが利用可能か確認
 - 必要に応じて自動セットアップが実行される
@@ -158,7 +233,7 @@ phase5-開発テスト/3_Work in progress/本番相当データ/
 node .claude/skills/task/system-development/bin/mesh.js --help
 ```
 
-#### 1-3. プロジェクト初期化
+##### 1-3. プロジェクト初期化
 
 ```bash
 # 新規プロジェクト初期化（Azure demo環境接続の場合）
@@ -817,9 +892,10 @@ Step 8: 品質ゲート確認
 
 - **出力**: テスト結果サマリー、品質レポート
 
-### Step 11｜品質ゲート検証・フェーズ完了
+### Step 11｜品質ゲート検証・ユーザーレビュー
 
-> **重要**: Phase 5はユーザー承認不要。代わりに厳格な品質ゲートで品質を担保する。
+> **重要**: Phase 5も他のフェーズと同様にユーザー承認が必要。
+> 品質ゲート通過後、テスト結果をユーザーに提示して承認を得ること。
 
 #### 11-1. 成果物の整理
 
@@ -901,90 +977,73 @@ Step 8: 品質ゲート確認
 
 - **出力**: 品質ゲート検証結果
 
-### Step 12｜デプロイ・データ移行（フェーズ完了）
+#### 11-4. ユーザーレビュー・承認
 
-> **前提**: Step 11の品質ゲートを全項目PASSしていること
-> **目的**: Phase 6（UAT）の準備としてデモ環境にシステムをデプロイし、初期データを投入する
+> **重要**: Phase 5も他のフェーズと同様にユーザー承認が必要。
 
-#### 12-1. デプロイ前確認
+**ユーザーに提示する内容**:
+
+```markdown
+## Phase 5 テスト結果報告
+
+### テスト結果サマリー
+| テスト種別 | 件数 | PASS | FAIL | PASS率 |
+|-----------|------|------|------|--------|
+| ユニットテスト | XX件 | XX件 | 0件 | 100% |
+| 結合テスト | XX件 | XX件 | 0件 | 100% |
+| システムテスト | XX件 | XX件 | 0件 | 100% |
+
+### 品質ゲート結果
+| 項目 | 結果 |
+|------|:----:|
+| Critical不具合 | 0件 ✓ |
+| Major不具合 | 0件 ✓ |
+| セキュリティチェック | PASS ✓ |
+| パフォーマンス基準 | PASS ✓ |
+
+### 確認依頼
+上記テスト結果をご確認いただき、Phase 5完了の承認をお願いいたします。
+承認後、Phase 6（UAT）に進みます。
+```
+
+**承認待ち**:
+- ユーザーから「承認します」「OKです」「次フェーズに進んでください」等の明示的な承認を得ること
+- 「お任せ」「良さそう」「後で確認します」は承認とみなさない
+
+- **出力**: ユーザー承認
+
+### Step 12｜フェーズ完了
+
+> **前提**: Step 11の品質ゲート全項目PASS + ユーザー承認済み
+> **注意**: デプロイ・データ移行は **Phase 6（UAT）** で実施する
+
+#### 12-1. フェーズ完了確認
 
 - [ ] 品質ゲート全項目PASS（Step 11完了）
-- [ ] Azure CLI インストール済み
-- [ ] Azure ログイン済み（`az login`）
-- [ ] .mesh/config.json にデモ環境設定あり（`--azure demo`）
+- [ ] ユーザー承認取得済み（Step 11-4完了）
 
-#### 12-2. デモ環境へのデプロイ
+#### 12-2. フェーズ完了処理
 
-```bash
-# デプロイ計画確認（Dry Run）
-node .claude/skills/task/system-development/bin/mesh.js deploy --dry-run
-
-# デプロイ実行（ビルド + マイグレーション + デプロイ）
-node .claude/skills/task/system-development/bin/mesh.js deploy --target all
-```
-
-**デプロイ対象（デモ環境）:**
-| 対象 | 内容 |
-|------|------|
-| API | Azure App Service (wishbox-demo-api) |
-| Web | Azure App Service (wishbox-demo-web) |
-| DB | PostgreSQL (wishbox-demo-pg、Drizzleマイグレーション自動実行) |
-
-> **注意**: 開発環境・ステージング環境は使用しない。UATはデモ環境で実施する。
-
-#### 12-3. 移行データの投入
-
-**移行データフォルダ構成:**
-
-```
-phase5-開発テスト/3_Work in progress/移行データ/
-├── README.md                    # データ説明・投入手順
-├── master/                      # マスターデータ
-│   ├── 01_users.sql            # ユーザーマスタ
-│   ├── 02_roles.sql            # 権限マスタ
-│   └── 03_xxx.sql              # その他マスタ
-├── transaction/                 # 初期トランザクションデータ
-│   └── ...
-└── scripts/                     # 投入スクリプト（オプション）
-```
-
-**データ投入コマンド:**
-
-```bash
-# 単一ファイル実行
-node .claude/skills/task/system-development/bin/mesh.js db exec --file 移行データ/master/01_users.sql
-
-# ディレクトリ内のファイルを順次実行（ファイル名順）
-node .claude/skills/task/system-development/bin/mesh.js db exec --dir 移行データ/master/
-
-# DB接続確認
-node .claude/skills/task/system-development/bin/mesh.js db status
-
-# Drizzle Studio でデータ確認
-node .claude/skills/task/system-development/bin/mesh.js db studio
-```
-
-#### 12-4. デプロイ検証
-
-- [ ] API エンドポイント疎通確認
-- [ ] Web 画面表示確認
-- [ ] DB 接続確認
-- [ ] 移行データ投入確認
-- [ ] 基本動作確認（ログイン等）
-
-#### 12-5. フェーズ完了処理
-
-**デプロイ・データ移行完了後、即座に以下を実行:**
+**ユーザー承認取得後、以下を実行:**
 
 1. `3_Work in progress/` → `3_承認済み成果物/` にリネーム
-2. 意思決定記録に「品質ゲート通過・デプロイ完了によるPhase 5完了」を記録
+2. 意思決定記録に「品質ゲート通過・ユーザー承認によるPhase 5完了」を記録
 3. PROJECT_STATUS.mdを更新
 
 ```bash
 mv "プロジェクト/phase5-開発テスト/3_Work in progress" "プロジェクト/phase5-開発テスト/3_承認済み成果物"
 ```
 
-- **出力**: フェーズ5完了（デプロイ済み、データ投入済み）
+#### 12-3. Phase 6への引き継ぎ
+
+Phase 6（UAT）で以下を実施する：
+- デモ環境へのシステムデプロイ
+- 移行データの投入
+- UAT実施
+
+> **参照**: `.claude/skills/phase/phase6-uat-guide/SKILL.md`
+
+- **出力**: フェーズ5完了
 
 ---
 

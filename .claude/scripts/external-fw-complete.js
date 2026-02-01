@@ -1,0 +1,392 @@
+#!/usr/bin/env node
+/**
+ * 外部フレームワーク連携完了確認スクリプト
+ *
+ * 外部FWのTDD証跡を確認し、検証済みステータスに更新する。
+ *
+ * Usage:
+ *   node .claude/scripts/external-fw-complete.js <task-id>
+ *
+ * Example:
+ *   node .claude/scripts/external-fw-complete.js Task-DEV-001
+ */
+
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
+const STATE_FILE = join(__dirname, '..', 'external-fw-state.json');
+
+function loadState() {
+  if (!existsSync(STATE_FILE)) {
+    return { activeLinks: [], completedLinks: [] };
+  }
+  return JSON.parse(readFileSync(STATE_FILE, 'utf-8'));
+}
+
+function saveState(state) {
+  writeFileSync(STATE_FILE, JSON.stringify(state, null, 2));
+}
+
+/**
+ * NickQ-dev の TDD 証跡を確認
+ */
+function verifyNickqDevTdd(outputPath) {
+  // .nickq-dev/state.json を探す
+  const stateFile = join(outputPath, '.nickq-dev', 'state.json');
+
+  if (!existsSync(stateFile)) {
+    return {
+      success: false,
+      error: '.nickq-dev/state.json が見つかりません',
+      stateFile: null,
+    };
+  }
+
+  let state;
+  try {
+    state = JSON.parse(readFileSync(stateFile, 'utf-8'));
+  } catch (e) {
+    return {
+      success: false,
+      error: '.nickq-dev/state.json の解析に失敗しました',
+      stateFile,
+    };
+  }
+
+  // フェーズの完了状況を確認
+  const phases = state.phases || [];
+  const incompletePhasesAll = phases.filter(p => p.status !== 'done');
+
+  // 少なくとも1つのフェーズが完了していることを確認
+  const completedPhases = phases.filter(p => p.status === 'done');
+  if (completedPhases.length === 0) {
+    return {
+      success: false,
+      error: '完了したフェーズがありません',
+      stateFile,
+      phases: phases.map(p => ({ name: p.name, status: p.status })),
+    };
+  }
+
+  // タスクの完了状況とテスト結果を収集
+  let totalTests = 0;
+  let passedTests = 0;
+  let failedTests = 0;
+  let skippedTests = 0;
+  let completedTasks = 0;
+  let totalTasks = 0;
+
+  for (const phase of phases) {
+    for (const task of (phase.tasks || [])) {
+      totalTasks++;
+      if (task.status === 'done') {
+        completedTasks++;
+        // テスト結果をパース（例: "3 passed, 1 failed"）
+        if (task.testResult) {
+          const passMatch = task.testResult.match(/(\d+)\s*passed/);
+          const failMatch = task.testResult.match(/(\d+)\s*failed/);
+          const skipMatch = task.testResult.match(/(\d+)\s*skipped/);
+          if (passMatch) passedTests += parseInt(passMatch[1], 10);
+          if (failMatch) failedTests += parseInt(failMatch[1], 10);
+          if (skipMatch) skippedTests += parseInt(skipMatch[1], 10);
+        }
+      }
+    }
+  }
+
+  totalTests = passedTests + failedTests + skippedTests;
+
+  // 少なくとも1つのタスクが完了していることを確認
+  if (completedTasks === 0) {
+    return {
+      success: false,
+      error: '完了したタスクがありません',
+      stateFile,
+      tasks: { total: totalTasks, completed: completedTasks },
+    };
+  }
+
+  // テストが失敗していないことを確認
+  if (failedTests > 0) {
+    return {
+      success: false,
+      error: `テストが失敗しています (${failedTests} failed)`,
+      stateFile,
+      testResults: { passed: passedTests, failed: failedTests, skipped: skippedTests },
+    };
+  }
+
+  return {
+    success: true,
+    stateFile,
+    allPhasesComplete: incompletePhasesAll.length === 0,
+    completedPhases: completedPhases.length,
+    totalPhases: phases.length,
+    testsPassed: passedTests,
+    testsFailed: failedTests,
+    testsSkipped: skippedTests,
+    tasksCompleted: completedTasks,
+    tasksTotal: totalTasks,
+  };
+}
+
+/**
+ * NickQ-prototype の成果物証跡を確認
+ */
+function verifyNickqPrototype(outputPath, taskId) {
+  const results = {
+    specsCheck: { passed: false, details: {} },
+    templatesCheck: { passed: false, details: {} },
+    resultJsonCheck: { passed: false, details: {} },
+  };
+
+  // 1. specs/ ディレクトリの確認
+  const specsDir = join(outputPath, 'specs');
+  if (existsSync(specsDir)) {
+    const screenListFile = join(specsDir, '画面一覧.json');
+    if (existsSync(screenListFile)) {
+      try {
+        const screenList = JSON.parse(readFileSync(screenListFile, 'utf-8'));
+        const screens = Array.isArray(screenList) ? screenList :
+                       (screenList.screens || screenList.画面一覧 || []);
+        results.specsCheck = {
+          passed: screens.length > 0,
+          details: { screenCount: screens.length, file: screenListFile }
+        };
+      } catch (e) {
+        results.specsCheck = { passed: false, details: { error: '画面一覧.json の解析に失敗' } };
+      }
+    } else {
+      results.specsCheck = { passed: false, details: { error: '画面一覧.json が見つかりません' } };
+    }
+  } else {
+    results.specsCheck = { passed: false, details: { error: 'specs/ ディレクトリが見つかりません' } };
+  }
+
+  // 2. src/templates/ ディレクトリの確認
+  const templatesDir = join(outputPath, 'src', 'templates');
+  if (existsSync(templatesDir)) {
+    const templateFiles = [];
+    function scanTemplates(dir) {
+      const entries = require('fs').readdirSync(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        if (entry.isDirectory()) {
+          scanTemplates(join(dir, entry.name));
+        } else if (entry.name.endsWith('Template.tsx') || entry.name.endsWith('Template.jsx')) {
+          templateFiles.push(entry.name);
+        }
+      }
+    }
+    try {
+      scanTemplates(templatesDir);
+      results.templatesCheck = {
+        passed: templateFiles.length > 0,
+        details: { templateCount: templateFiles.length, templates: templateFiles.slice(0, 10) }
+      };
+    } catch (e) {
+      results.templatesCheck = { passed: false, details: { error: 'Templates スキャンに失敗' } };
+    }
+  } else {
+    results.templatesCheck = { passed: false, details: { error: 'src/templates/ ディレクトリが見つかりません' } };
+  }
+
+  // 3. .task-results/Task-XXX.json の確認
+  const resultFile = join(outputPath, '.task-results', `${taskId}.json`);
+  if (existsSync(resultFile)) {
+    try {
+      const result = JSON.parse(readFileSync(resultFile, 'utf-8'));
+      results.resultJsonCheck = {
+        passed: result.status === 'completed',
+        details: {
+          status: result.status,
+          artifactCount: (result.artifacts || []).length,
+          missingCount: (result.missingArtifacts || []).length,
+          errors: result.errors || [],
+          verification: result.verification || null
+        }
+      };
+    } catch (e) {
+      results.resultJsonCheck = { passed: false, details: { error: '結果JSON の解析に失敗' } };
+    }
+  } else {
+    results.resultJsonCheck = { passed: false, details: { error: `${resultFile} が見つかりません` } };
+  }
+
+  // 総合判定
+  const allPassed = results.specsCheck.passed &&
+                   results.templatesCheck.passed &&
+                   results.resultJsonCheck.passed;
+
+  if (!allPassed) {
+    const errors = [];
+    if (!results.specsCheck.passed) errors.push(`specs: ${results.specsCheck.details.error || 'NG'}`);
+    if (!results.templatesCheck.passed) errors.push(`templates: ${results.templatesCheck.details.error || 'NG'}`);
+    if (!results.resultJsonCheck.passed) errors.push(`result: ${results.resultJsonCheck.details.error || results.resultJsonCheck.details.status}`);
+
+    return {
+      success: false,
+      error: errors.join('; '),
+      details: results
+    };
+  }
+
+  // 画面数とTemplate数の一致確認
+  const screenCount = results.specsCheck.details.screenCount;
+  const templateCount = results.templatesCheck.details.templateCount;
+  const countMatch = screenCount === templateCount;
+
+  return {
+    success: true,
+    screenCount,
+    templateCount,
+    countMatch,
+    artifactCount: results.resultJsonCheck.details.artifactCount,
+    status: results.resultJsonCheck.details.status,
+    details: results
+  };
+}
+
+/**
+ * フレームワーク別の TDD 証跡確認
+ */
+function verifyTddEvidence(framework, outputPath, taskId) {
+  switch (framework) {
+    case 'nickq-dev':
+      return verifyNickqDevTdd(outputPath);
+    case 'nickq-prototype':
+    case 'NickQ-prototype':
+      return verifyNickqPrototype(outputPath, taskId);
+    default:
+      return {
+        success: false,
+        error: `未対応のフレームワーク: ${framework}`,
+      };
+  }
+}
+
+function main() {
+  const args = process.argv.slice(2);
+
+  if (args.length < 1) {
+    console.error('');
+    console.error('Usage: node external-fw-complete.js <task-id>');
+    console.error('');
+    console.error('Example:');
+    console.error('  node external-fw-complete.js Task-DEV-001');
+    console.error('');
+    process.exit(1);
+  }
+
+  const [taskId] = args;
+
+  const state = loadState();
+
+  // アクティブな連携を検索
+  const linkIndex = state.activeLinks.findIndex(l => l.taskId === taskId);
+  if (linkIndex === -1) {
+    console.error('');
+    console.error(`❌ Task ${taskId} のアクティブな外部FW連携が見つかりません`);
+    console.error('');
+    console.error('   アクティブな連携:');
+    if (state.activeLinks.length === 0) {
+      console.error('     (なし)');
+    } else {
+      for (const link of state.activeLinks) {
+        console.error(`     - ${link.taskId} (${link.framework})`);
+      }
+    }
+    console.error('');
+    process.exit(1);
+  }
+
+  const link = state.activeLinks[linkIndex];
+
+  console.log('');
+  console.log('════════════════════════════════════════════════════════════');
+  console.log('  外部フレームワーク TDD 証跡を確認中...');
+  console.log('════════════════════════════════════════════════════════════');
+  console.log('');
+  console.log(`  Task ID:    ${link.taskId}`);
+  console.log(`  Framework:  ${link.framework}`);
+  console.log(`  Output:     ${link.outputPath}`);
+  console.log('');
+
+  // TDD 証跡を確認
+  const verification = verifyTddEvidence(link.framework, link.outputPath, link.taskId);
+
+  if (!verification.success) {
+    console.error('────────────────────────────────────────────────────────────');
+    console.error('  ❌ TDD 証跡の確認に失敗しました');
+    console.error('────────────────────────────────────────────────────────────');
+    console.error('');
+    console.error(`  エラー: ${verification.error}`);
+    if (verification.stateFile) {
+      console.error(`  State File: ${verification.stateFile}`);
+    }
+    if (verification.phases) {
+      console.error('  Phases:', JSON.stringify(verification.phases));
+    }
+    if (verification.testResults) {
+      console.error('  Test Results:', JSON.stringify(verification.testResults));
+    }
+    console.error('');
+    console.error('  外部FWでTDD開発を完了させてから再実行してください。');
+    console.error('════════════════════════════════════════════════════════════');
+    console.error('');
+    process.exit(1);
+  }
+
+  // 連携を完了状態に更新
+  link.status = 'verified';
+  link.completedAt = new Date().toISOString();
+  link.tddVerification = {
+    stateFile: verification.stateFile,
+    allPhasesComplete: verification.allPhasesComplete,
+    completedPhases: verification.completedPhases,
+    totalPhases: verification.totalPhases,
+    testsPassed: verification.testsPassed,
+    testsFailed: verification.testsFailed,
+    testsSkipped: verification.testsSkipped,
+    tasksCompleted: verification.tasksCompleted,
+    tasksTotal: verification.tasksTotal,
+    verifiedAt: new Date().toISOString(),
+  };
+
+  // activeLinks から completedLinks に移動
+  state.activeLinks.splice(linkIndex, 1);
+  state.completedLinks.push(link);
+
+  saveState(state);
+
+  console.log('────────────────────────────────────────────────────────────');
+  console.log('  ✓ 証跡を確認しました');
+  console.log('────────────────────────────────────────────────────────────');
+  console.log('');
+
+  // フレームワーク別の表示
+  if (link.framework === 'nickq-dev') {
+    console.log(`  Phases:  ${verification.completedPhases}/${verification.totalPhases} completed`);
+    console.log(`  Tasks:   ${verification.tasksCompleted}/${verification.tasksTotal} completed`);
+    console.log(`  Tests:   ${verification.testsPassed} passed, ${verification.testsSkipped} skipped`);
+  } else if (link.framework === 'nickq-prototype' || link.framework === 'NickQ-prototype') {
+    console.log(`  Screens:    ${verification.screenCount} defined`);
+    console.log(`  Templates:  ${verification.templateCount} created`);
+    console.log(`  Match:      ${verification.countMatch ? '✓' : '✗'} (screen count = template count)`);
+    console.log(`  Artifacts:  ${verification.artifactCount} files`);
+    console.log(`  Status:     ${verification.status}`);
+  }
+
+  console.log('');
+  console.log('  Status: verified');
+  console.log('');
+  console.log('────────────────────────────────────────────────────────────');
+  console.log('  deliverables/ への成果物コピーが許可されました。');
+  console.log('════════════════════════════════════════════════════════════');
+  console.log('');
+}
+
+main();
