@@ -503,6 +503,37 @@ async function main() {
     // 6. プロンプト生成
     const prompt = buildPrompt(taskContent, frameworkPath, taskId);
 
+    // 6.5. endpoint-spec.json をフレームワークの .task-handoff/ に配置（NickQ-dev 向け）
+    if (frameworkName === 'NickQ-dev') {
+      const endpointSpecSources = [
+        path.join(__dirname, '..', 'config', 'endpoint-spec.json'),
+        path.join(process.cwd(), 'deliverables', 'endpoint-spec.json'),
+      ];
+
+      let specContent = null;
+      for (const src of endpointSpecSources) {
+        if (fs.existsSync(src)) {
+          specContent = fs.readFileSync(src, 'utf-8');
+          log('INFO', `endpoint-spec.json を検出: ${src}`);
+          break;
+        }
+      }
+
+      if (specContent) {
+        const taskHandoffDir = path.join(frameworkPath, config.directories?.taskHandoff || '.task-handoff');
+        if (!fs.existsSync(taskHandoffDir)) {
+          fs.mkdirSync(taskHandoffDir, { recursive: true });
+        }
+        const destPath = path.join(taskHandoffDir, 'endpoint-spec.json');
+        fs.writeFileSync(destPath, specContent, 'utf-8');
+        log('SUCCESS', `endpoint-spec.json を配置: ${destPath}`);
+      } else {
+        log('WARN', 'endpoint-spec.json が見つかりません（エンドポイントカバレッジチェックはスキップされます）');
+        log('WARN', '  配置先候補:');
+        endpointSpecSources.forEach(s => log('WARN', `    - ${s}`));
+      }
+    }
+
     if (dryRun) {
       log('INFO', '=== ドライラン モード ===');
       log('INFO', `フレームワーク: ${frameworkName}`);

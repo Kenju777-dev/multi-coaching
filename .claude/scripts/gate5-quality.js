@@ -133,6 +133,123 @@ function checkGate5Browser(projectPath) {
   return { passed, errors, warning: false };
 }
 
+function scanTestFilesForMockViolations(dir) {
+  const violations = [];
+  const BANNED = [
+    { regex: /vi\.mock\s*\(/, name: 'vi.mock()' },
+    { regex: /jest\.mock\s*\(/, name: 'jest.mock()' },
+    { regex: /vi\.spyOn\s*\([^)]*\)\s*\.mock(?:Implementation|ReturnValue|ResolvedValue|RejectedValue)/, name: 'vi.spyOn().mock*()' },
+    { regex: /jest\.spyOn\s*\([^)]*\)\s*\.mock(?:Implementation|ReturnValue|ResolvedValue|RejectedValue)/, name: 'jest.spyOn().mock*()' },
+    { regex: /new\s+Hono\s*\(/, name: 'new Hono()' },
+    { regex: /express\s*\(\s*\)/, name: 'express()' },
+  ];
+
+  function scan(d) {
+    try {
+      const entries = readdirSync(d, { withFileTypes: true });
+      for (const entry of entries) {
+        if (entry.name === 'node_modules' || entry.name === 'dist') continue;
+        const full = join(d, entry.name);
+        if (entry.isDirectory()) {
+          scan(full);
+        } else if (entry.isFile() && (/\.test\.tsx?$/.test(entry.name) || /\.spec\.tsx?$/.test(entry.name))) {
+          const content = readFileSync(full, 'utf-8');
+          const lines = content.split('\n');
+          for (let i = 0; i < lines.length; i++) {
+            const trimmed = lines[i].trim();
+            if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) continue;
+            const codeOnly = lines[i].replace(/\/\/.*$/, '');
+            for (const b of BANNED) {
+              if (b.regex.test(codeOnly)) {
+                violations.push({ file: full, line: i + 1, pattern: b.name });
+              }
+            }
+          }
+        }
+      }
+    } catch {}
+  }
+
+  scan(dir);
+  return violations;
+}
+
+function checkGate5C(projectPath) {
+  console.log('\n--- Gate 5-C: モック禁止チェック ---');
+
+  const testDirs = [
+    join(projectPath, 'tests'),
+    join(projectPath, 'test'),
+    join(projectPath, 'src'),
+  ].filter(d => existsSync(d));
+
+  if (testDirs.length === 0) {
+    console.log('⚠ テストディレクトリが見つかりません（スキップ）');
+    return { passed: true, errors: [], skipped: true };
+  }
+
+  let allViolations = [];
+  for (const dir of testDirs) {
+    allViolations = allViolations.concat(scanTestFilesForMockViolations(dir));
+  }
+
+  if (allViolations.length === 0) {
+    console.log('✓ 禁止モックパターンなし');
+    return { passed: true, errors: [] };
+  }
+
+  console.log(`❌ 禁止モックパターン検出: ${allViolations.length}件`);
+  for (const v of allViolations.slice(0, 10)) {
+    console.log(`  ${v.pattern} — ${v.file}:${v.line}`);
+  }
+  if (allViolations.length > 10) {
+    console.log(`  ... 他 ${allViolations.length - 10}件`);
+  }
+
+  return {
+    passed: false,
+    errors: [`禁止モックパターンが ${allViolations.length}件検出されました。DI パターン（createApp + mockRepository）に変更してください。`],
+  };
+}
+
+function checkGate5D(projectPath) {
+  console.log('\n--- Gate 5-D: エンドポイント完全性チェック ---');
+
+  // .test-quality-metrics.json から NickQ-dev のチェック結果を読み取る
+  const metricsFile = join(projectPath, '.test-quality-metrics.json');
+  if (existsSync(metricsFile)) {
+    try {
+      const metrics = JSON.parse(readFileSync(metricsFile, 'utf-8'));
+      if (metrics.metrics?.endpointCoverage === 'complete') {
+        console.log('✓ 全エンドポイントにテストあり（NickQ-dev チェック結果）');
+        return { passed: true, errors: [] };
+      } else if (metrics.metrics?.endpointCoverage) {
+        console.log(`❌ エンドポイント未カバー: ${metrics.metrics.endpointCoverage}`);
+        return {
+          passed: false,
+          errors: [`エンドポイントカバレッジ不足: ${metrics.metrics.endpointCoverage}`],
+        };
+      }
+    } catch {}
+  }
+
+  // endpoint-spec.json の存在確認
+  const specPaths = [
+    join(projectPath, 'specs', 'endpoint-spec.json'),
+    join(projectPath, '.claude', 'config', 'endpoint-spec.json'),
+    join(projectPath, '.task-handoff', 'endpoint-spec.json'),
+  ];
+
+  const specExists = specPaths.some(p => existsSync(p));
+  if (!specExists) {
+    console.log('⚠ endpoint-spec.json が見つかりません（スキップ）');
+    return { passed: true, errors: [], skipped: true };
+  }
+
+  console.log('⚠ NickQ-dev の品質メトリクスがありません。手動でエンドポイント確認が必要です。');
+  return { passed: true, errors: [], warning: true };
+}
+
 function checkGate5(projectPath) {
   let passed = true;
   const errors = [];
@@ -142,6 +259,8 @@ function checkGate5(projectPath) {
   console.log(`========================================`);
   console.log(`  - Gate 5-A: 基本品質チェック`);
   console.log(`  - Gate 5-B: ブラウザテスト検証`);
+  console.log(`  - Gate 5-C: モック禁止チェック`);
+  console.log(`  - Gate 5-D: エンドポイント完全性チェック`);
   console.log(`========================================\n`);
   console.log('--- Gate 5-A: 基本品質チェック ---');
 
@@ -220,6 +339,25 @@ function checkGate5(projectPath) {
   if (!browserResult.passed) {
     passed = false;
     errors.push(...browserResult.errors);
+  }
+
+  // Gate 5-C: モック禁止チェック
+  const mockResult = checkGate5C(projectPath);
+  if (!mockResult.passed) {
+    passed = false;
+    errors.push(...mockResult.errors);
+  }
+
+  // Gate 5-D: エンドポイント完全性チェック（Gate 5-C が FAIL なら SKIP）
+  if (mockResult.passed) {
+    const endpointResult = checkGate5D(projectPath);
+    if (!endpointResult.passed) {
+      passed = false;
+      errors.push(...endpointResult.errors);
+    }
+  } else {
+    console.log('\n--- Gate 5-D: エンドポイント完全性チェック ---');
+    console.log('⚠ Gate 5-C が FAIL のためスキップ（モック修正後に再実行してください）');
   }
 
   // 結果

@@ -120,6 +120,34 @@ function verifyNickqDevTdd(outputPath) {
     };
   }
 
+  // .test-quality-metrics.json の検証（品質ゲート結果）
+  let qualityGate = null;
+  const metricsFile = join(outputPath, '.test-quality-metrics.json');
+  if (existsSync(metricsFile)) {
+    try {
+      const metrics = JSON.parse(readFileSync(metricsFile, 'utf-8'));
+      qualityGate = {
+        passed: metrics.passed,
+        metrics: metrics.metrics || {},
+        errors: metrics.errors || [],
+        warnings: metrics.warnings || [],
+        checkedAt: metrics.timestamp || null,
+      };
+
+      if (!metrics.passed) {
+        const qErrors = (metrics.errors || []).join(', ');
+        return {
+          success: false,
+          error: `品質ゲートが FAIL です: ${qErrors}`,
+          stateFile,
+          qualityGate,
+        };
+      }
+    } catch (e) {
+      console.log(`  ⚠ .test-quality-metrics.json の読み込みに失敗: ${e.message}`);
+    }
+  }
+
   return {
     success: true,
     stateFile,
@@ -131,6 +159,7 @@ function verifyNickqDevTdd(outputPath) {
     testsSkipped: skippedTests,
     tasksCompleted: completedTasks,
     tasksTotal: totalTasks,
+    qualityGate,
   };
 }
 
@@ -353,6 +382,7 @@ function main() {
     testsSkipped: verification.testsSkipped,
     tasksCompleted: verification.tasksCompleted,
     tasksTotal: verification.tasksTotal,
+    qualityGate: verification.qualityGate || null,
     verifiedAt: new Date().toISOString(),
   };
 
@@ -372,6 +402,16 @@ function main() {
     console.log(`  Phases:  ${verification.completedPhases}/${verification.totalPhases} completed`);
     console.log(`  Tasks:   ${verification.tasksCompleted}/${verification.tasksTotal} completed`);
     console.log(`  Tests:   ${verification.testsPassed} passed, ${verification.testsSkipped} skipped`);
+    if (verification.qualityGate) {
+      const qg = verification.qualityGate;
+      console.log(`  Quality: ${qg.passed ? '✓ PASSED' : '❌ FAILED'}`);
+      if (qg.metrics?.coverage) {
+        console.log(`  Coverage: lines=${qg.metrics.coverage.lines}%, branches=${qg.metrics.coverage.branches}%`);
+      }
+      if (qg.metrics?.mockViolations != null) {
+        console.log(`  Mocks:   ${qg.metrics.mockViolations} violations`);
+      }
+    }
   } else if (link.framework === 'nickq-prototype' || link.framework === 'NickQ-prototype') {
     console.log(`  Screens:    ${verification.screenCount} defined`);
     console.log(`  Templates:  ${verification.templateCount} created`);
