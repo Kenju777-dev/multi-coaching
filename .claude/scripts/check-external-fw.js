@@ -13,6 +13,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { expandEnv, checkRequiredEnvVars } = require('./expand-env');
 
 const CONFIG_PATH = path.join(__dirname, '..', 'config', 'external-frameworks.json');
 
@@ -70,8 +71,8 @@ function checkExternalFw(taskType) {
     };
   }
 
-  // リポジトリの存在確認
-  const localPath = framework.source?.localPath;
+  // リポジトリの存在確認（環境変数を展開）
+  const localPath = expandEnv(framework.source?.localPath);
   const githubUrl = framework.source?.githubUrl;
   const policy = config.repositoryPolicy?.policy || 'auto';
 
@@ -108,7 +109,7 @@ function checkExternalFw(taskType) {
 function main() {
   const args = process.argv.slice(2);
 
-  // ヘルプ
+  // ヘルプ（環境変数チェックの前に処理）
   if (args.includes('--help') || args.includes('-h')) {
     console.log(`
 外部フレームワーク使用判定スクリプト
@@ -126,6 +127,11 @@ function main() {
   node check-external-fw.js --type development --json
     `.trim());
     process.exit(0);
+  }
+
+  // 環境変数チェック
+  if (!checkRequiredEnvVars()) {
+    process.exit(1);
   }
 
   // 引数パース

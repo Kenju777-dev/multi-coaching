@@ -14,6 +14,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execSync, spawn, exec } = require('child_process');
+const { expandEnv, checkRequiredEnvVars } = require('./expand-env');
 
 // =============================================================================
 // 定数
@@ -63,12 +64,12 @@ function validateFramework(config, frameworkName) {
 }
 
 function resolveFrameworkPath(framework, config) {
-  const source = framework.source;
+  const source = { ...framework.source, localPath: expandEnv(framework.source.localPath) };
   const policy = config.repositoryPolicy?.policy || 'auto';
 
   log('INFO', `リポジトリポリシー: ${policy}`);
 
-  // ローカルパスを確認
+  // ローカルパスを確認（環境変数は展開済み）
   const localExists = source.localPath && fs.existsSync(source.localPath);
 
   if (policy === 'never') {
@@ -442,6 +443,11 @@ async function main() {
   node invoke-external-framework.js -f NickQ-prototype -t .task-handoff/Task-EXT-001.md --check-result
     `.trim());
     process.exit(0);
+  }
+
+  // 環境変数チェック
+  if (!checkRequiredEnvVars()) {
+    process.exit(1);
   }
 
   // 引数パース
