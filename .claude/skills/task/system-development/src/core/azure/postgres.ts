@@ -1,8 +1,8 @@
 /**
- * PostgreSQL ユーティリティ
+ * PostgreSQL ユーチE��リチE��
  *
  * Azure PostgreSQL Flexible Server との連携
- * pg モジュールを使用（psql 不要）
+ * pg モジュールを使用�E�Esql 不要E��E
  */
 
 import { spawnSync } from 'node:child_process';
@@ -36,7 +36,7 @@ export interface SchemaCreateResult {
 // ============================================================
 
 /**
- * データベース接続をテスト（pg モジュール使用）
+ * チE�Eタベ�Eス接続をチE��ト！Eg モジュール使用�E�E
  */
 export async function testConnection(databaseUrl: string): Promise<ConnectionTestResult> {
   const client = new Client({ connectionString: databaseUrl });
@@ -82,7 +82,7 @@ export async function testConnection(databaseUrl: string): Promise<ConnectionTes
 }
 
 /**
- * PostgreSQL スキーマが存在するか確認
+ * PostgreSQL スキーマが存在するか確誁E
  */
 export async function checkSchema(
   databaseUrl: string,
@@ -110,7 +110,7 @@ export async function checkSchema(
 }
 
 /**
- * PostgreSQL スキーマが存在するか確認（テーブル有無関係なく）
+ * PostgreSQL スキーマが存在するか確認（テーブル有無関係なく！E
  */
 export async function schemaExists(
   databaseUrl: string,
@@ -133,13 +133,13 @@ export async function schemaExists(
 }
 
 /**
- * PostgreSQL スキーマを作成
+ * PostgreSQL スキーマを作�E
  */
 export async function createSchema(
   databaseUrl: string,
   schemaName: string,
 ): Promise<SchemaCreateResult> {
-  // 既に存在するかチェック
+  // 既に存在するかチェチE��
   if (await schemaExists(databaseUrl, schemaName)) {
     return { success: true, created: false };
   }
@@ -148,7 +148,7 @@ export async function createSchema(
 
   try {
     await client.connect();
-    // schemaName はパラメータ化できないので、バリデーションして直接埋め込む
+    // schemaName はパラメータ化できなぁE�Eで、バリチE�Eションして直接埋め込む
     if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(schemaName)) {
       return {
         success: false,
@@ -170,7 +170,7 @@ export async function createSchema(
 }
 
 /**
- * Demo 環境用: スキーマを確認・作成
+ * Demo 環墁E��: スキーマを確認�E作�E
  */
 export async function ensureDemoSchema(
   databaseUrl: string,
@@ -182,12 +182,12 @@ export async function ensureDemoSchema(
 
   if (result.success) {
     if (result.created) {
-      console.log(`  ✅ Schema created: ${schemaName}`);
+      console.log(`  ✁ESchema created: ${schemaName}`);
     } else {
-      console.log(`  ✅ Schema exists: ${schemaName}`);
+      console.log(`  ✁ESchema exists: ${schemaName}`);
     }
   } else {
-    console.log(`  ❌ Failed to create schema: ${result.error}`);
+    console.log(`  ❁EFailed to create schema: ${result.error}`);
   }
 
   return result;
@@ -198,7 +198,7 @@ export async function ensureDemoSchema(
 // ============================================================
 
 /**
- * DATABASE_URL を構築
+ * DATABASE_URL を構篁E
  */
 export function buildDatabaseUrl(
   host: string,
@@ -213,7 +213,7 @@ export function buildDatabaseUrl(
 }
 
 /**
- * MeshConfig から DATABASE_URL を構築
+ * MeshConfig から DATABASE_URL を構篁E
  */
 export function buildDatabaseUrlFromConfig(
   config: MeshConfig,
@@ -246,7 +246,7 @@ export interface DrizzleResult {
 }
 
 /**
- * Drizzle generate を実行（マイグレーションSQL生成）
+ * Drizzle generate を実行（�EイグレーションSQL生�E�E�E
  */
 export function runDrizzleGenerate(cwd: string): DrizzleResult {
   const result = spawnSync('npx', ['drizzle-kit', 'generate'], {
@@ -263,7 +263,7 @@ export function runDrizzleGenerate(cwd: string): DrizzleResult {
 }
 
 /**
- * Drizzle migrate を実行（本番用）
+ * Drizzle migrate を実行（本番用�E�E
  */
 export function runDrizzleMigrate(cwd: string): DrizzleResult {
   const result = spawnSync('npx', ['drizzle-kit', 'migrate'], {
@@ -280,7 +280,7 @@ export function runDrizzleMigrate(cwd: string): DrizzleResult {
 }
 
 /**
- * Drizzle push を実行（開発用、スキーマ同期）
+ * Drizzle push を実行（開発用、スキーマ同期！E
  */
 export function runDrizzlePush(cwd: string): DrizzleResult {
   const result = spawnSync('npx', ['drizzle-kit', 'push'], {
@@ -297,10 +297,10 @@ export function runDrizzlePush(cwd: string): DrizzleResult {
 }
 
 /**
- * Drizzle Studio を起動（DB GUI）
+ * Drizzle Studio を起動！EB GUI�E�E
  */
 export function runDrizzleStudio(cwd: string): void {
-  // 非同期で起動（ブロックしない）
+  // 非同期で起動（ブロチE��しなぁE��E
   spawnSync('npx', ['drizzle-kit', 'studio'], {
     cwd,
     encoding: 'utf-8',
@@ -321,16 +321,15 @@ export interface SqlExecResult {
 }
 
 /**
- * SQLファイルを実行
+ * SQLファイルを実衁E
  */
 export async function executeSqlFile(
   databaseUrl: string,
   filePath: string,
 ): Promise<SqlExecResult> {
   const fs = await import('node:fs');
-  const path = await import('node:path');
-
-  // ファイル存在確認
+  
+  // ファイル存在確誁E
   if (!fs.existsSync(filePath)) {
     return {
       success: false,
@@ -357,7 +356,7 @@ export async function executeSqlFile(
   try {
     await client.connect();
 
-    // トランザクションで実行
+    // トランザクションで実衁E
     await client.query('BEGIN');
 
     try {
@@ -391,7 +390,7 @@ export async function executeSqlFile(
 }
 
 /**
- * SQL文字列を直接実行
+ * SQL斁E���Eを直接実衁E
  */
 export async function executeSql(
   databaseUrl: string,
@@ -443,22 +442,21 @@ export async function executeSql(
 }
 
 /**
- * ディレクトリ内のSQLファイルを順次実行
+ * チE��レクトリ冁E�ESQLファイルを頁E��実衁E
  */
 export async function executeSqlDirectory(
   databaseUrl: string,
   dirPath: string,
 ): Promise<{ total: number; success: number; failed: string[] }> {
   const fs = await import('node:fs');
-  const path = await import('node:path');
-
+  
   if (!fs.existsSync(dirPath)) {
     return { total: 0, success: 0, failed: [`Directory not found: ${dirPath}`] };
   }
 
   const files = fs.readdirSync(dirPath)
     .filter((f: string) => f.endsWith('.sql'))
-    .sort(); // ファイル名順に実行
+    .sort(); // ファイル名頁E��実衁E
 
   const failed: string[] = [];
   let successCount = 0;
@@ -470,10 +468,10 @@ export async function executeSqlDirectory(
     const result = await executeSqlFile(databaseUrl, filePath);
 
     if (result.success) {
-      console.log(`    ✅ ${result.message}`);
+      console.log(`    ✁E${result.message}`);
       successCount++;
     } else {
-      console.log(`    ❌ ${result.error}`);
+      console.log(`    ❁E${result.error}`);
       failed.push(`${file}: ${result.error}`);
     }
   }

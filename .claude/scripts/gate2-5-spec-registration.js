@@ -202,6 +202,77 @@ function checkGate25(projectPath) {
     warnings.push('マニフェストにないファイルの確認が必要です');
   }
 
+  // Check: プロトタイプ資産の配置検証（Phase 3マニフェストにprototypeAssetsがある場合）
+  const phase3Manifest = manifests.find(m => m.phase === 3);
+  if (phase3Manifest && phase3Manifest.prototypeAssets && phase3Manifest.prototypeAssets.length > 0) {
+    console.log('\n■ プロトタイプ資産の配置検証\n');
+
+    // プロジェクトディレクトリの特定（SalesQuest等）
+    const projectDirs = readdirSync(join(projectRoot, '..')).filter(d => {
+      const fullPath = join(projectRoot, '..', d);
+      try {
+        return statSync(fullPath).isDirectory() &&
+               existsSync(join(fullPath, 'package.json')) &&
+               d !== 'プロジェクト' && !d.startsWith('.');
+      } catch { return false; }
+    });
+
+    if (projectDirs.length > 0) {
+      const projectDir = join(projectRoot, '..', projectDirs[0]);
+      const webAppDir = join(projectDir, 'apps', 'web');
+
+      // テンプレート配置チェック
+      const templatesDir = join(webAppDir, 'src', 'templates');
+      const componentsDir = join(webAppDir, 'src', 'components');
+      const designDir = join(webAppDir, 'design');
+
+      let protoDeployed = true;
+
+      if (existsSync(templatesDir)) {
+        const templates = readdirSync(templatesDir).filter(f => f.endsWith('.tsx') || f.endsWith('.jsx'));
+        if (templates.length > 0) {
+          console.log(`✓ UIテンプレート配置済み: ${templates.length}ファイル (apps/web/src/templates/)`);
+        } else {
+          console.log('❌ apps/web/src/templates/ にテンプレートが配置されていません');
+          protoDeployed = false;
+        }
+      } else {
+        console.log('❌ apps/web/src/templates/ が存在しません');
+        console.log('   プロトタイプからコピーしてください:');
+        console.log('   cp -r プロトタイプ/src/templates/ apps/web/src/templates/');
+        protoDeployed = false;
+      }
+
+      if (existsSync(componentsDir)) {
+        const components = readdirSync(componentsDir);
+        if (components.length > 0) {
+          console.log(`✓ 共通コンポーネント配置済み: ${components.length}件 (apps/web/src/components/)`);
+        } else {
+          console.log('❌ apps/web/src/components/ が空です');
+          protoDeployed = false;
+        }
+      } else {
+        console.log('⚠ apps/web/src/components/ が存在しません（プロトタイプからコピー推奨）');
+      }
+
+      if (existsSync(designDir)) {
+        console.log(`✓ デザイントークン配置済み (apps/web/design/)`);
+      } else {
+        console.log('⚠ apps/web/design/ が存在しません（デザイントークンのコピー推奨）');
+      }
+
+      if (!protoDeployed) {
+        console.log('\n⚠ プロトタイプ資産が開発プロジェクトに配置されていません');
+        console.log('  Phase 5 でプロトタイプUIを引き継ぐには、資産の配置が必要です');
+        warnings.push('プロトタイプ資産を開発プロジェクトにコピーしてください');
+      }
+    }
+  } else if (phase3Manifest) {
+    console.log('\n⚠ Phase 3 マニフェストにプロトタイプ資産が含まれていません');
+    console.log('  Phase 5 でUIを正しく引き継ぐには、マニフェストを再生成してください');
+    warnings.push('Phase 3 マニフェストにプロトタイプ資産がありません');
+  }
+
   // 最終結果
   console.log('\n----------------------------------------');
 

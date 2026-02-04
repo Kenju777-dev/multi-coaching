@@ -1,0 +1,28 @@
+{
+  "version": "1.0.0",
+  "generatedAt": "2026-02-03T10:16:09.244Z",
+  "phase": 4,
+  "phaseName": "phase4-詳細設計",
+  "sourcePath": "phase4-詳細設計/3_承認済み成果物",
+  "status": "approved",
+  "approvedBy": "user",
+  "approvedAt": "2026-02-03T10:16:20.346Z",
+  "files": [
+    "class-specification.md",
+    "data-migration-design.md",
+    "design-policy.md",
+    "package-structure.md",
+    "physical-db-design.md",
+    "review-report.md",
+    "security-detailed-design.md",
+    "ut-specification.md"
+  ],
+  "excluded": [
+    {
+      "path": "wbs.md",
+      "reason": "パターン除外"
+    }
+  ],
+  "totalFiles": 8,
+  "totalExcluded": 1
+}

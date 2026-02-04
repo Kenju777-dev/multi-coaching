@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>取引先詳細 - SalesQuest</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/detail.css">
+    <link rel="stylesheet" href="css/account-detail.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="detail-page">
+    <!-- タイトルバー -->
+    <header class="title-bar">
+        <div class="title-bar-left">
+            <span class="page-type-label"><i class="fas fa-building"></i> 取引先詳細</span>
+        </div>
+        <div class="title-bar-center">
+            <span class="record-number" id="accountNumber">-</span>
+            <h1 id="pageTitle">新規取引先</h1>
+        </div>
+        <div class="title-bar-right">
+            <button class="btn btn-title-action" onclick="openChangeHistory()" title="変更履歴">
+                <i class="fas fa-history"></i>
+            </button>
+            <button class="btn btn-primary" id="editSaveBtn" onclick="toggleAccountEdit()">
+                <i class="fas fa-pencil-alt"></i> 編集
+            </button>
+            <button class="btn btn-danger" id="deleteBtn" onclick="deleteAccount()" style="display:none;">
+                <i class="fas fa-trash"></i> 削除
+            </button>
+        </div>
+    </header>
+
+    <!-- サマリーバー -->
+    <div class="summary-bar">
+        <div class="summary-grid">
+            <div class="summary-row">
+                <div class="summary-item">
+                    <span class="label">取引先ID</span>
+                    <span class="value" id="summaryAccountCode">-</span>
+                </div>
+                <div class="summary-item large">
+                    <span class="label">会社名</span>
+                    <span class="value" id="summaryName">-</span>
+                </div>
+                <div class="summary-item">
+                    <span class="label">アカウントオーナー</span>
+                    <span class="value" id="summaryOwner">-</span>
+                </div>
+                <div class="summary-item">
+                    <span class="label">ランク</span>
+                    <span class="value" id="summaryRank">-</span>
+                </div>
+                <div class="summary-item">
+                    <span class="label">業種</span>
+                    <span class="value" id="summaryIndustry">-</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- メインコンテンツ: 左右分割 -->
+    <div class="main-container account-main-layout" style="display:flex; gap:16px; padding:16px; overflow-y:auto; flex:1;">
+        <!-- 左ボディ（60%） -->
+        <div class="account-left-body" style="flex:0 0 60%; display:flex; flex-direction:column; gap:16px; min-width:0;">
+            <!-- タブ切替 -->
+            <div class="account-tabs">
+                <button class="account-tab active" data-tab="basic" onclick="switchAccountTab('basic')">
+                    <i class="fas fa-building"></i> 基本情報
+                </button>
+                <button class="account-tab" data-tab="contracts" onclick="switchAccountTab('contracts')">
+                    <i class="fas fa-file-contract"></i> 契約情報
+                </button>
+            </div>
+
+            <!-- 基本情報タブ -->
+            <div class="account-tab-content active" id="account-tab-basic">
+                <section class="block" id="basicInfoBlock">
+                    <div class="block-header">
+                        <div class="block-title">
+                            <h2><i class="fas fa-building"></i> 基本情報</h2>
+                        </div>
+                    </div>
+                    <div class="block-content">
+                        <form id="accountForm">
+                            <input type="hidden" id="accountId" name="id">
+                            <div class="form-grid-3">
+                                <div class="field">
+                                    <label>会社名 <span class="required">*</span></label>
+                                    <input type="text" id="name" class="info-input" disabled maxlength="100">
+                                    <span class="error-message" id="nameError"></span>
+                                </div>
+                                <div class="field">
+                                    <label>業種</label>
+                                    <select id="industry" class="info-select" disabled>
+                                        <option value="">選択してください</option>
+                                        <option value="it">IT・通信</option>
+                                        <option value="finance">金融・保険</option>
+                                        <option value="manufacturing">製造業</option>
+                                        <option value="retail">小売・流通</option>
+                                        <option value="service">サービス業</option>
+                                        <option value="other">その他</option>
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label>ランク</label>
+                                    <select id="rank" class="info-select" disabled>
+                                        <option value="A">Aランク</option>
+                                        <option value="B">Bランク</option>
+                                        <option value="C">Cランク</option>
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label>アカウントオーナー</label>
+                                    <select id="accountOwnerId" class="info-select" disabled>
+                                        <option value="">選択してください</option>
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label>住所</label>
+                                    <input type="text" id="address" class="info-input" disabled maxlength="200">
+                                </div>
+                                <div class="field">
+                                    <label>Webサイト</label>
+                                    <input type="url" id="website" class="info-input" disabled placeholder="https://...">
+                                </div>
+                                <!-- CHG-005 追加フィールド -->
+                                <div class="field">
+                                    <label>精算方法</label>
+                                    <select id="paymentMethod" class="info-select" disabled>
+                                        <option value="">選択してください</option>
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label>支払いサイト</label>
+                                    <select id="paymentTerms" class="info-select" disabled>
+                                        <option value="">選択してください</option>
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label>請求書書式</label>
+                                    <select id="invoiceFormat" class="info-select" disabled>
+                                        <option value="">選択してください</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="field" style="margin-top:12px;">
+                                <label>請求書送付先</label>
+                                <input type="text" id="invoiceDestination" class="info-input" disabled maxlength="500">
+                            </div>
+                            <div class="field" style="margin-top:12px;">
+                                <label>メモ</label>
+                                <textarea id="notes" class="info-input" rows="3" disabled maxlength="1000"></textarea>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+            </div>
+
+            <!-- 契約情報タブ -->
+            <div class="account-tab-content" id="account-tab-contracts">
+                <section class="block">
+                    <div class="block-header">
+                        <div class="block-title">
+                            <h2><i class="fas fa-file-contract"></i> 契約情報</h2>
+                        </div>
+                        <button class="btn btn-xs btn-primary" id="addContractBtn" onclick="openContractModal()" style="display:none;">
+                            <i class="fas fa-plus"></i> 契約追加
+                        </button>
+                    </div>
+                    <div class="block-content">
+                        <table class="data-table" id="contractsTable">
+                            <thead>
+                                <tr>
+                                    <th>契約名</th>
+                                    <th>契約形態</th>
+                                    <th>開始日</th>
+                                    <th>終了日</th>
+                                    <th>金額</th>
+                                    <th>ステータス</th>
+                                    <th class="col-actions" style="display:none;">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="contractsTableBody"></tbody>
+                        </table>
+                        <p class="empty-message" id="emptyContractMessage">契約情報はありません</p>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- 右ボディ（40%） -->
+        <div class="account-right-body" style="flex:0 0 calc(40% - 16px); display:flex; flex-direction:column; gap:16px; min-width:0;">
+            <section class="block">
+                <div class="block-header">
+                    <div class="block-title">
+                        <h2><i class="fas fa-sitemap"></i> 組織・担当者</h2>
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn btn-xs btn-primary" id="addOrgBtn" onclick="openOrgModal()" style="display:none;">
+                            <i class="fas fa-plus"></i> 組織追加
+                        </button>
+                        <button class="btn btn-xs btn-primary" id="addContactBtn" onclick="openContactModal()" style="display:none;">
+                            <i class="fas fa-user-plus"></i> 担当者追加
+                        </button>
+                    </div>
+                </div>
+                <div class="block-content">
+                    <div id="orgTree"></div>
+                    <p class="empty-message" id="emptyOrgMessage">組織・担当者情報はありません</p>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- アクションログ（全幅、下部） -->
+    <div style="padding:0 16px 16px;">
+        <section class="block">
+            <div class="block-header">
+                <div class="block-title">
+                    <h2><i class="fas fa-history"></i> アクションログ</h2>
+                </div>
+                <button class="btn btn-xs btn-primary" id="addLogBtn" onclick="openActionLogModal()" style="display:none;">
+                    <i class="fas fa-plus"></i> ログ追加
+                </button>
+            </div>
+            <div class="block-content">
+                <table class="data-table" id="actionLogTable">
+                    <thead>
+                        <tr>
+                            <th>日時</th>
+                            <th>種別</th>
+                            <th>内容</th>
+                        </tr>
+                    </thead>
+                    <tbody id="actionLogTableBody"></tbody>
+                </table>
+                <p class="empty-message" id="emptyLogMessage">アクションログはありません</p>
+            </div>
+        </section>
+    </div>
+
+    <!-- モーダル: アクションログ登録 -->
+    <div class="modal" id="actionLogModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="actionLogModalTitle">アクションログ登録</h2>
+                <button class="modal-close" onclick="closeModal('actionLogModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="actionLogForm" onsubmit="saveActionLog(event)">
+                <div class="modal-body">
+                    <div class="modal-form-grid">
+                        <div class="form-group">
+                            <label for="actionDate">アクション日時 <span class="required">*</span></label>
+                            <input type="datetime-local" id="actionDate" name="actionDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="actionType">種別 <span class="required">*</span></label>
+                            <select id="actionType" name="type" required>
+                                <option value="call">電話</option>
+                                <option value="email">メール</option>
+                                <option value="meeting">打ち合わせ</option>
+                                <option value="visit">訪問</option>
+                                <option value="proposal">提案</option>
+                                <option value="demo">デモ</option>
+                                <option value="other">その他</option>
+                            </select>
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="actionContent">内容 <span class="required">*</span></label>
+                            <textarea id="actionContent" name="content" rows="4" required maxlength="2000"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('actionLogModal')">キャンセル</button>
+                    <button type="submit" class="btn btn-primary">登録</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- モーダル: 契約追加/編集 -->
+    <div class="modal" id="contractModal">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h2 id="contractModalTitle">契約追加</h2>
+                <button class="modal-close" onclick="closeModal('contractModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="contractForm" onsubmit="saveContract(event)">
+                <input type="hidden" id="contractId" name="contractId">
+                <div class="modal-body">
+                    <div class="modal-form-grid">
+                        <div class="form-group full-width">
+                            <label for="contractName">契約名 <span class="required">*</span></label>
+                            <input type="text" id="contractName" name="contractName" required maxlength="200">
+                        </div>
+                        <div class="form-group">
+                            <label for="contractType">契約形態 <span class="required">*</span></label>
+                            <select id="contractType" name="contractType" required>
+                                <option value="">選択してください</option>
+                                <option value="準委任">準委任契約</option>
+                                <option value="請負">請負契約</option>
+                                <option value="派遣">派遣契約</option>
+                                <option value="SES">SES契約</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="contractStatus">ステータス</label>
+                            <select id="contractStatus" name="contractStatus">
+                                <option value="active">有効</option>
+                                <option value="draft">下書き</option>
+                                <option value="expired">満了</option>
+                                <option value="terminated">解除</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="contractStartDate">開始日 <span class="required">*</span></label>
+                            <input type="date" id="contractStartDate" name="startDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="contractEndDate">終了日</label>
+                            <input type="date" id="contractEndDate" name="endDate">
+                        </div>
+                        <div class="form-group">
+                            <label for="contractAmount">金額</label>
+                            <input type="text" id="contractAmount" name="amount" placeholder="0">
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="contractNotes">備考</label>
+                            <textarea id="contractNotes" name="notes" rows="3" maxlength="1000"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('contractModal')">キャンセル</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- モーダル: 組織追加/編集 -->
+    <div class="modal" id="orgModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="orgModalTitle">組織追加</h2>
+                <button class="modal-close" onclick="closeModal('orgModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="orgForm" onsubmit="saveOrg(event)">
+                <input type="hidden" id="orgId" name="orgId">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="orgName">組織名 <span class="required">*</span></label>
+                        <input type="text" id="orgName" name="orgName" required maxlength="100">
+                    </div>
+                    <div class="form-group">
+                        <label for="parentOrgId">親組織</label>
+                        <select id="parentOrgId" name="parentOrgId">
+                            <option value="">なし（トップレベル）</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="orgSortOrder">表示順</label>
+                        <input type="number" id="orgSortOrder" name="sortOrder" value="1" min="1">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('orgModal')">キャンセル</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- モーダル: 担当者追加/編集 -->
+    <div class="modal" id="contactModal">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h2 id="contactModalTitle">担当者追加</h2>
+                <button class="modal-close" onclick="closeModal('contactModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="contactForm" onsubmit="saveContactPerson(event)">
+                <input type="hidden" id="contactPersonId" name="contactId">
+                <div class="modal-body">
+                    <div class="modal-form-grid">
+                        <div class="form-group">
+                            <label for="contactPersonName">氏名 <span class="required">*</span></label>
+                            <input type="text" id="contactPersonName" name="contactName" required maxlength="50">
+                        </div>
+                        <div class="form-group">
+                            <label for="contactPersonTitle">役職</label>
+                            <input type="text" id="contactPersonTitle" name="contactTitle" maxlength="50">
+                        </div>
+                        <div class="form-group">
+                            <label for="contactOrgId">所属組織</label>
+                            <select id="contactOrgId" name="organizationId">
+                                <option value="">なし</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="contactPhone">電話番号</label>
+                            <input type="tel" id="contactPhone" name="phone" maxlength="20">
+                        </div>
+                        <div class="form-group">
+                            <label for="contactMobile">携帯電話</label>
+                            <input type="tel" id="contactMobile" name="mobile" maxlength="20">
+                        </div>
+                        <div class="form-group">
+                            <label for="contactEmail">メールアドレス</label>
+                            <input type="email" id="contactEmail" name="email" maxlength="100">
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="contactPersonNotes">備考</label>
+                            <textarea id="contactPersonNotes" name="notes" rows="3" maxlength="500"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('contactModal')">キャンセル</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 確認ダイアログ -->
+    <div class="modal" id="confirmModal">
+        <div class="modal-content modal-sm">
+            <div class="modal-header">
+                <h2>確認</h2>
+            </div>
+            <div class="modal-body">
+                <p id="confirmMessage">この取引先を削除しますか？</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('confirmModal')">キャンセル</button>
+                <button class="btn btn-danger" id="confirmDeleteBtn" onclick="confirmDelete()">削除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="js/data.js"></script>
+    <script src="js/account-detail.js"></script>
+</body>
+</html>

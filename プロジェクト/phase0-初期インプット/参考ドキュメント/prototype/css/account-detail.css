@@ -1,0 +1,328 @@
+/* ========================================
+   取引先詳細画面 固有スタイル (CHG-006)
+   ======================================== */
+
+/* ========================================
+   タブ切替
+   ======================================== */
+.account-tabs {
+    display: flex;
+    border-bottom: 2px solid #e0e0e0;
+    background: white;
+    border-radius: 8px 8px 0 0;
+    overflow: hidden;
+}
+
+.account-tab {
+    padding: 10px 20px;
+    border: none;
+    background: none;
+    color: #666;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.account-tab:hover {
+    color: #1976d2;
+    background: #f5f7fa;
+}
+
+.account-tab.active {
+    color: #1976d2;
+    border-bottom-color: #1976d2;
+}
+
+.account-tab-content {
+    display: none;
+}
+
+.account-tab-content.active {
+    display: block;
+}
+
+/* ========================================
+   組織ドリルダウンツリー
+   ======================================== */
+.org-node {
+    margin-bottom: 2px;
+}
+
+.org-node .org-node {
+    margin-left: 20px;
+}
+
+.org-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: #f5f7fa;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.2s;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin-bottom: 2px;
+}
+
+.org-header:hover {
+    background: #e8ecf1;
+}
+
+.org-header i.fa-building {
+    color: #1976d2;
+    font-size: 12px;
+}
+
+.org-toggle {
+    font-size: 10px;
+    color: #888;
+    transition: transform 0.2s;
+    width: 14px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.org-toggle.expanded {
+    transform: rotate(90deg);
+}
+
+.org-name {
+    flex: 1;
+}
+
+.org-count {
+    font-size: 11px;
+    color: #888;
+    font-weight: 500;
+}
+
+.org-children {
+    padding-left: 4px;
+}
+
+/* 組織ヘッダーの編集アクション（編集モード時） */
+.org-header-actions {
+    display: none;
+    gap: 4px;
+    margin-left: auto;
+}
+
+.org-header-actions .btn {
+    padding: 3px 6px;
+    font-size: 10px;
+}
+
+/* ========================================
+   担当者カード
+   ======================================== */
+.contact-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 12px;
+    margin: 2px 0 2px 22px;
+    background: white;
+    border-radius: 6px;
+    border-left: 3px solid #1976d2;
+    transition: all 0.2s;
+}
+
+.contact-card:hover {
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+
+.contact-avatar {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #1976d2;
+    font-size: 14px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.contact-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.contact-main {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.contact-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1a1a1a;
+}
+
+.contact-title {
+    font-size: 11px;
+    color: #888;
+    background: #f0f0f0;
+    padding: 1px 6px;
+    border-radius: 3px;
+}
+
+.contact-details {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.contact-details span {
+    font-size: 12px;
+    color: #555;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.contact-details span i {
+    color: #999;
+    font-size: 11px;
+    width: 14px;
+    text-align: center;
+}
+
+.contact-actions {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+    align-self: center;
+}
+
+.contact-actions .btn {
+    padding: 4px 6px;
+    font-size: 11px;
+}
+
+/* ========================================
+   契約テーブル拡張
+   ======================================== */
+#contractsTable {
+    font-size: 13px;
+}
+
+#contractsTable th {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.contract-status {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.contract-status.active {
+    background: #e8f5e9;
+    color: #2e7d32;
+}
+
+.contract-status.expired {
+    background: #fafafa;
+    color: #999;
+}
+
+.contract-status.draft {
+    background: #fff3e0;
+    color: #ef6c00;
+}
+
+.contract-status.terminated {
+    background: #ffebee;
+    color: #c62828;
+}
+
+/* ========================================
+   アクションログテーブル
+   ======================================== */
+#actionLogTable {
+    font-size: 13px;
+}
+
+#actionLogTable th {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.action-type-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.action-type-badge.call { background: #e8f5e9; color: #2e7d32; }
+.action-type-badge.email { background: #e3f2fd; color: #1565c0; }
+.action-type-badge.meeting { background: #f3e5f5; color: #7b1fa2; }
+.action-type-badge.visit { background: #fff3e0; color: #ef6c00; }
+.action-type-badge.proposal { background: #fce4ec; color: #c62828; }
+.action-type-badge.demo { background: #e0f7fa; color: #00838f; }
+.action-type-badge.other { background: #f5f5f5; color: #757575; }
+
+/* ========================================
+   モーダル拡張（契約、組織、担当者）
+   ======================================== */
+.modal-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.modal-form-grid .form-group.full-width {
+    grid-column: 1 / -1;
+}
+
+/* ========================================
+   レスポンシブ
+   ======================================== */
+@media (max-width: 1200px) {
+    .account-main-layout {
+        flex-direction: column !important;
+    }
+
+    .account-left-body,
+    .account-right-body {
+        flex: none !important;
+        width: 100% !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .modal-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .contact-card {
+        margin-left: 12px;
+    }
+
+    .account-tabs {
+        overflow-x: auto;
+    }
+}

@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>案件詳細 - SalesQuest</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/detail.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="detail-page">
+    <!-- タイトルバー -->
+    <header class="title-bar">
+        <div class="title-bar-left">
+            <span class="page-type-label"><i class="fas fa-folder-open"></i> 案件詳細</span>
+        </div>
+        <div class="title-bar-center">
+            <span class="record-number" id="projectNumber">-</span>
+            <h1><input type="text" id="projectName" value="新規案件" class="title-input" placeholder="案件名を入力"></h1>
+        </div>
+        <div class="title-bar-right">
+            <button class="btn btn-title-action" onclick="openDocumentFlow()" title="伝票フローを表示">
+                <i class="fas fa-project-diagram"></i>
+            </button>
+            <button class="btn btn-title-action" onclick="openChangeHistory()" title="変更履歴を表示">
+                <i class="fas fa-history"></i>
+            </button>
+            <button class="btn btn-primary" onclick="saveProject()">
+                <i class="fas fa-save"></i> 保存
+            </button>
+        </div>
+    </header>
+
+    <!-- 案件サマリー -->
+    <div class="summary-bar">
+        <div class="summary-grid">
+            <div class="summary-row">
+                <div class="summary-item large">
+                    <span class="label">取引先</span>
+                    <select class="summary-select" id="summaryAccount"><option value="">選択してください</option></select>
+                </div>
+                <div class="summary-item large">
+                    <span class="label">エンドユーザー</span>
+                    <input type="text" class="summary-input" id="summaryEndUser" placeholder="エンドユーザー企業名">
+                </div>
+                <div class="summary-item">
+                    <span class="label">担当者</span>
+                    <select class="summary-select" id="summaryOwner"><option value="">選択してください</option></select>
+                </div>
+                <div class="summary-item">
+                    <span class="label">ステータス</span>
+                    <span class="value" id="summaryStatus">-</span>
+                </div>
+            </div>
+            <div class="summary-row">
+                <div class="summary-item">
+                    <span class="label">契約金額</span>
+                    <span class="value money" id="summaryAmount">-</span>
+                </div>
+                <div class="summary-item">
+                    <span class="label">契約形態</span>
+                    <span class="value" id="summaryContractType">-</span>
+                </div>
+                <div class="summary-item">
+                    <span class="label">開始日</span>
+                    <span class="value" id="summaryStartDate">-</span>
+                </div>
+                <div class="summary-item">
+                    <span class="label">終了日</span>
+                    <span class="value" id="summaryEndDate">-</span>
+                </div>
+                <div class="summary-item">
+                    <span class="label">案件No.</span>
+                    <span class="value" id="summarySeqNo">-</span>
+                </div>
+                <div class="summary-item">
+                    <span class="label">参照元商談</span>
+                    <span class="value" id="summarySourceOpp">-</span>
+                </div>
+                <div class="summary-item">
+                    <span class="label">前案件</span>
+                    <span class="value" id="summaryPrevProject">-</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- メインコンテンツ -->
+    <div class="main-container" style="display: block;">
+        <div class="scroll-area" style="flex: 1; overflow-y: auto; padding: 16px;">
+                <!-- 案件情報 -->
+                <section class="block collapsible" id="projectInfoBlock">
+                    <div class="block-header" onclick="toggleBlock('projectInfoBlock')">
+                        <div class="block-title">
+                            <button class="toggle-btn"><i class="fas fa-chevron-down"></i></button>
+                            <h2><i class="fas fa-folder-open"></i> 案件情報</h2>
+                        </div>
+                        <button class="btn btn-xs btn-ghost edit-block-btn" id="editProjectInfoBtn" onclick="event.stopPropagation(); toggleProjectInfoEdit();">
+                            <i class="fas fa-pencil-alt"></i>
+                        </button>
+                    </div>
+                    <div class="block-content">
+                        <input type="hidden" id="projectId">
+
+                        <!-- 基本情報グリッド -->
+                        <div class="form-grid-3">
+                            <div class="field">
+                                <label>案件名 <span class="required">*</span></label>
+                                <input type="text" id="name" class="info-input" disabled>
+                            </div>
+                            <div class="field">
+                                <label>取引先</label>
+                                <select id="accountId" class="info-select" disabled>
+                                    <option value="">選択してください</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label>エンドユーザー</label>
+                                <input type="text" id="endUser" class="info-input" placeholder="エンドユーザー企業名" disabled>
+                            </div>
+                            <div class="field">
+                                <label>ステータス</label>
+                                <select id="status" class="info-select" disabled>
+                                    <option value="準備中">準備中</option>
+                                    <option value="進行中">進行中</option>
+                                    <option value="完了">完了</option>
+                                    <option value="保留">保留</option>
+                                    <option value="キャンセル">キャンセル</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label>契約形態</label>
+                                <select id="contractType" class="info-select" disabled>
+                                    <option value="">選択してください</option>
+                                    <option value="準委任">準委任</option>
+                                    <option value="請負">請負</option>
+                                    <option value="派遣">派遣</option>
+                                    <option value="その他">その他</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label>開始予定日</label>
+                                <input type="date" id="startDate" class="info-input" disabled>
+                            </div>
+                            <div class="field">
+                                <label>終了予定日</label>
+                                <input type="date" id="endDate" class="info-input" disabled>
+                            </div>
+                            <div class="field">
+                                <label>金額（円）</label>
+                                <input type="text" inputmode="numeric" id="amount" class="info-input num-fmt" disabled>
+                            </div>
+                            <div class="field">
+                                <label>関連商談</label>
+                                <select id="opportunityId" class="info-select" disabled>
+                                    <option value="">選択してください</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label>担当者</label>
+                                <select id="ownerId" class="info-select" disabled>
+                                    <option value="">選択してください</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label>案件通し番号</label>
+                                <input type="text" id="projectSeqNo" class="info-input" disabled readonly>
+                            </div>
+                            <div class="field">
+                                <label>参照元商談</label>
+                                <select id="sourceOpportunityId" class="info-select" disabled>
+                                    <option value="">選択してください</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label>前案件</label>
+                                <select id="previousProjectId" class="info-select" disabled>
+                                    <option value="">選択してください（継続案件の場合）</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- 備考セクション -->
+                        <div class="bantc-section">
+                            <div class="bantc-bottom-row">
+                                <div class="bantc-box wide">
+                                    <div class="bantc-header"><span class="bantc-letter note">備</span><span class="bantc-title">備考</span></div>
+                                    <textarea id="notes" rows="3" placeholder="案件に関する備考"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 明細情報 -->
+                <section class="block collapsible" id="lineItemsBlock">
+                    <div class="block-header" onclick="toggleBlock('lineItemsBlock')">
+                        <div class="block-title">
+                            <button class="toggle-btn"><i class="fas fa-chevron-down"></i></button>
+                            <h2><i class="fas fa-users"></i> メンバー明細</h2>
+                        </div>
+                        <button class="btn btn-xs btn-ghost edit-block-btn" id="editLineItemsBtn" onclick="event.stopPropagation(); toggleLineItemsEdit();">
+                            <i class="fas fa-pencil-alt"></i>
+                        </button>
+                    </div>
+                    <div class="block-content">
+                        <!-- アクションバー -->
+                        <div class="line-items-action-bar">
+                            <div class="line-items-actions-left">
+                                <button class="btn btn-xs btn-primary" onclick="openLineItemModal()" id="addLineItemBtn" style="display:none;">
+                                    <i class="fas fa-plus"></i> 追加
+                                </button>
+                                <button class="btn btn-xs btn-ghost" onclick="deleteSelectedLineItems()" id="deleteLineItemBtn" style="display:none;">
+                                    <i class="fas fa-trash"></i> 削除
+                                </button>
+                            </div>
+                            <div class="line-items-summary">
+                                <span class="summary-stat">メンバー: <strong id="lineItemCount">0</strong>名</span>
+                                <span class="summary-stat">金額合計: <strong class="money" id="lineItemTotalAmount">¥0</strong></span>
+                            </div>
+                        </div>
+
+                        <div class="line-item-tabs">
+                            <button class="line-item-tab active" data-tab="basic" onclick="switchLineItemTab('basic')">基本</button>
+                            <button class="line-item-tab" data-tab="utilization" onclick="switchLineItemTab('utilization')">稼働率</button>
+                            <button class="line-item-tab" data-tab="billing" onclick="switchLineItemTab('billing')">請求</button>
+                        </div>
+
+                        <!-- 基本タブ -->
+                        <div class="line-item-tab-content active" id="line-item-tab-basic">
+                            <div class="line-items-table-wrapper">
+                                <table class="line-items-table" id="lineItemsTable">
+                                    <thead>
+                                        <tr>
+                                            <th class="col-select"><input type="checkbox" id="selectAllLineItems" onchange="toggleAllLineItemSelection(this)"></th>
+                                            <th class="col-no">No</th>
+                                            <th class="col-item">アイテム</th>
+                                            <th class="col-member">メンバー</th>
+                                            <th class="col-qty">数量</th>
+                                            <th class="col-unit">単位</th>
+                                            <th class="col-price">月単価（円）</th>
+                                            <th class="col-total">期間合計（円）</th>
+                                            <th class="col-util">平均稼働率</th>
+                                            <th class="col-start">開始予定</th>
+                                            <th class="col-end">終了予定</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="lineItemsList">
+                                        <!-- 動的に生成 -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- 稼働率タブ -->
+                        <div class="line-item-tab-content" id="line-item-tab-utilization">
+                            <div class="utilization-controls">
+                                <div class="utilization-filter">
+                                    <label>表示開始月:</label>
+                                    <select id="utilizationStartMonth" onchange="renderUtilizationTable()">
+                                        <!-- 動的に生成 -->
+                                    </select>
+                                </div>
+                                <div class="utilization-filter">
+                                    <label>表示月数:</label>
+                                    <select id="utilizationMonthCount" onchange="renderUtilizationTable()">
+                                        <option value="6" selected>6ヶ月</option>
+                                        <option value="12">12ヶ月</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="utilization-table-wrapper">
+                                <table class="utilization-table" id="utilizationTable">
+                                    <thead id="utilizationHeader">
+                                        <!-- 動的に生成 -->
+                                    </thead>
+                                    <tbody id="utilizationBody">
+                                        <!-- 動的に生成 -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- 請求タブ -->
+                        <div class="line-item-tab-content" id="line-item-tab-billing">
+                            <div class="utilization-controls">
+                                <div class="utilization-filter">
+                                    <label>表示開始月:</label>
+                                    <select id="billingStartMonth" onchange="renderBillingTable()">
+                                        <!-- 動的に生成 -->
+                                    </select>
+                                </div>
+                                <div class="utilization-filter">
+                                    <label>表示月数:</label>
+                                    <select id="billingMonthCount" onchange="renderBillingTable()">
+                                        <option value="6" selected>6ヶ月</option>
+                                        <option value="12">12ヶ月</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="utilization-table-wrapper">
+                                <table class="utilization-table" id="billingTable">
+                                    <thead id="billingHeader">
+                                        <!-- 動的に生成 -->
+                                    </thead>
+                                    <tbody id="billingBody">
+                                        <!-- 動的に生成 -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+        </div>
+    </div>
+
+    <!-- 明細追加モーダル -->
+    <div class="modal" id="lineItemModal">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h2 id="lineItemModalTitle">メンバー追加</h2>
+                <button class="modal-close" onclick="closeModal('lineItemModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="lineItemForm" onsubmit="saveLineItem(event)">
+                <input type="hidden" name="lineItemId" id="lineItemId">
+                <div class="modal-body">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>アイテム <span class="required">*</span></label>
+                            <select name="itemType" id="lineItemType" required>
+                                <option value="">選択</option>
+                                <option value="シニアエンジニア">シニアエンジニア</option>
+                                <option value="ジュニアエンジニア">ジュニアエンジニア</option>
+                                <option value="シニアコンサルタント">シニアコンサルタント</option>
+                                <option value="コンサルタント">コンサルタント</option>
+                                <option value="PM">PM</option>
+                                <option value="PMO">PMO</option>
+                                <option value="アーキテクト">アーキテクト</option>
+                                <option value="データアナリスト">データアナリスト</option>
+                                <option value="その他">その他</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>メンバー</label>
+                            <select name="memberId" id="lineItemMember">
+                                <option value="">選択（未定）</option>
+                                <!-- 動的に生成 -->
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>数量</label>
+                            <input type="text" inputmode="numeric" name="quantity" id="lineItemQuantity" class="num-fmt" value="1">
+                        </div>
+                        <div class="form-group">
+                            <label>単位</label>
+                            <select name="quantityUnit" id="lineItemQuantityUnit">
+                                <option value="名">名</option>
+                                <option value="式">式</option>
+                                <option value="個">個</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>月単価（円）</label>
+                            <input type="text" inputmode="numeric" name="monthlyPrice" id="lineItemMonthlyPrice" class="num-fmt" placeholder="例: 1,200,000">
+                        </div>
+                        <div class="form-group">
+                            <label>デフォルト稼働率（%）</label>
+                            <input type="number" name="utilization" id="lineItemUtilization" min="0" max="100" value="100">
+                            <small style="color:#888;font-size:11px;display:block;margin-top:4px;">稼働率タブで月別に変更可能</small>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>開始予定日</label>
+                            <input type="date" name="startDate" id="lineItemStartDate">
+                        </div>
+                        <div class="form-group">
+                            <label>終了予定日</label>
+                            <input type="date" name="endDate" id="lineItemEndDate">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('lineItemModal')">キャンセル</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 確認ダイアログ -->
+    <div class="modal" id="confirmModal">
+        <div class="modal-content modal-sm">
+            <div class="modal-header">
+                <h2>確認</h2>
+            </div>
+            <div class="modal-body">
+                <p id="confirmMessage">この操作を実行しますか？</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('confirmModal')">キャンセル</button>
+                <button class="btn btn-danger" id="confirmDeleteBtn" onclick="confirmDelete()">削除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="js/data.js"></script>
+    <script src="js/project-detail.js"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+services:
+  # ============================================
+  # PostgreSQL 16
+  # ============================================
+  db:
+    image: postgres:16-alpine
+    container_name: salesquest-db
+    environment:
+      POSTGRES_USER: salesquest
+      POSTGRES_PASSWORD: salesquest
+      POSTGRES_DB: salesquest
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U salesquest -d salesquest"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  # ============================================
+  # API Server (Hono + Prisma)
+  # ============================================
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: api
+    container_name: salesquest-api
+    ports:
+      - "3001:3001"
+    environment:
+      DATABASE_URL: postgresql://salesquest:salesquest@db:5432/salesquest?schema=public
+      JWT_SECRET: docker-dev-jwt-secret-key-32chars!!
+      JWT_REFRESH_SECRET: docker-dev-jwt-refresh-secret-key!!
+      JWT_EXPIRES_IN: 1h
+      JWT_REFRESH_EXPIRES_IN: 7d
+      PORT: "3001"
+      FRONTEND_URL: http://localhost:3000
+      NODE_ENV: development
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ============================================
+  # Web Frontend (Next.js)
+  # ============================================
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: web
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:3001
+    container_name: salesquest-web
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  pgdata:

@@ -179,9 +179,28 @@ node .claude/scripts/gate5-browser-test.js <project-path>
 
 > **注意**: Gate 5-Bがmandatory-screenshots/フォルダを検出した場合、上記チェックがFAILするとGate 5全体がFAILとなる
 
+#### Gate 5-C: UI整合性チェック
+
+> **目的**: プロトタイプのUIデザインが本番実装に正しく反映されていることを機械的に検証
+
+```bash
+node .claude/scripts/gate5-ui-fidelity.js <project-path>
+```
+
+| チェック | 検証方法 |
+|---------|---------|
+| 共通レイアウトにサイドバー | layout.tsx内のSidebar参照 |
+| グローバルCSS存在 | globals.cssファイル存在確認 |
+| CSS変数定義 | --primary等のカスタムプロパティ |
+| フォント指定 | Noto Sans JP等の指定有無 |
+| インラインスタイル色直書き | ハードコード色パターン検出（3箇所以上で警告） |
+| UIテンプレート使用 | templates/のimport有無 |
+
+> **注意**: Gate 5-CがFAILした場合、プロトタイプのUIデザインが反映されていないことを意味する。UIの移植が必要。
+
 ---
 
-### Gate 6: フェーズ完了ゲート
+### Gate 6: フェーズ完了ゲート（Phase 3拡張あり）
 
 **実行タイミング**: フェーズ完了・承認時
 
@@ -193,6 +212,7 @@ node .claude/scripts/gate6-phase-complete.js <phase-number>
 |---------|---------|
 | WBS全タスク完了 | WBS内ステータス解析 |
 | 4_ユーザ確認フォルダに成果物コピー済み | フォルダ・ファイル存在確認 |
+| **（Phase 3のみ）プロトタイプReact化完了** | **テンプレート・コンポーネント・デザイントークン存在確認** |
 
 ---
 
@@ -329,7 +349,8 @@ Gate 1 → スキル読込（system-development必須） → WBS作成 → Gate 
 | Gate 4 | レビューを実施する |
 | Gate 5-A | ビルド/テストを通す |
 | Gate 5-B | Playwrightで画面テストを実行し、mandatory-screenshotsにスクリーンショットを保存する |
-| Gate 6 | 未完了タスクを完了させる |
+| Gate 5-C | プロトタイプのUIデザインを移植する（サイドバー、グローバルCSS、CSS変数、フォント） |
+| Gate 6 | 未完了タスクを完了させる。Phase 3の場合はプロトタイプのReactコンポーネント化を完了する |
 
 ---
 

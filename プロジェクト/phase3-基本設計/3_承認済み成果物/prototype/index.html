@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SalesQuest - 営業支援システム</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- サイドバー -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <img src="img/logo.png" alt="Q" class="logo-img">
+                    <span>Sales<span class="logo-highlight">Quest</span></span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <ul>
+                    <li class="nav-item active" data-page="dashboard">
+                        <i class="fas fa-home"></i>
+                        <span>ダッシュボード</span>
+                    </li>
+                    <li class="nav-item has-submenu" data-page="accounts">
+                        <i class="fas fa-building"></i>
+                        <span>取引先</span>
+                        <div class="submenu">
+                            <a href="#" class="submenu-item" data-page="accounts"><i class="fas fa-list"></i>一覧</a>
+                            <a href="account-detail.html" class="submenu-item" target="_blank"><i class="fas fa-plus"></i>新規登録</a>
+                        </div>
+                    </li>
+                    <li class="nav-item has-submenu" data-page="leads">
+                        <i class="fas fa-user-plus"></i>
+                        <span>リード</span>
+                        <div class="submenu">
+                            <a href="#" class="submenu-item" data-page="leads"><i class="fas fa-list"></i>一覧</a>
+                            <a href="lead-detail.html" class="submenu-item" target="_blank"><i class="fas fa-plus"></i>新規登録</a>
+                        </div>
+                    </li>
+                    <li class="nav-item has-submenu" data-page="opportunities">
+                        <i class="fas fa-handshake"></i>
+                        <span>商談</span>
+                        <div class="submenu">
+                            <a href="#" class="submenu-item" data-page="opportunities"><i class="fas fa-list"></i>一覧</a>
+                            <a href="opportunity-detail.html" class="submenu-item" target="_blank"><i class="fas fa-plus"></i>新規登録</a>
+                        </div>
+                    </li>
+                    <li class="nav-item has-submenu" data-page="projects">
+                        <i class="fas fa-folder-open"></i>
+                        <span>案件管理</span>
+                        <div class="submenu">
+                            <a href="#" class="submenu-item" data-page="projects"><i class="fas fa-list"></i>一覧</a>
+                            <a href="project-detail.html" class="submenu-item" target="_blank"><i class="fas fa-plus"></i>新規登録</a>
+                        </div>
+                    </li>
+                    <li class="nav-item" data-page="assignments">
+                        <i class="fas fa-users-cog"></i>
+                        <span>アサイン状況</span>
+                    </li>
+                    <li class="nav-item" data-page="masters">
+                        <i class="fas fa-database"></i>
+                        <span>マスタ管理</span>
+                    </li>
+                    <li class="nav-item" data-page="sales-targets">
+                        <i class="fas fa-bullseye"></i>
+                        <span>売上目標・計画</span>
+                    </li>
+                    <li class="nav-item" data-page="permissions">
+                        <i class="fas fa-user-shield"></i>
+                        <span>権限管理</span>
+                    </li>
+                </ul>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="user-details">
+                        <span class="user-name">山田 太郎</span>
+                        <span class="user-role">営業部</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- メインコンテンツ -->
+        <main class="main-content">
+            <!-- グローバルタイトルバー -->
+            <div class="global-title-bar">
+                <div class="global-title-left">
+                    <i class="fas fa-home" id="globalTitleIcon"></i>
+                    <h1 id="globalPageTitle">ダッシュボード</h1>
+                </div>
+            </div>
+            <!-- ページコンテンツ -->
+            <div class="page-content">
+                <!-- ダッシュボードページ -->
+                <div id="dashboard-page" class="page active">
+
+                    <!-- ダッシュボードヘッダー -->
+                    <div class="pipeline-filter-bar">
+                        <h2 style="margin:0;font-size:18px;font-weight:700;color:#1a237e;">売上パイプライン管理</h2>
+                        <div style="display:flex;gap:12px;align-items:center;margin-left:auto;">
+                            <label>年度</label>
+                            <select id="dashboardFYFilter" onchange="loadDashboard()" style="padding:6px 10px;border:1px solid #ddd;border-radius:4px;font-size:13px;">
+                            </select>
+                            <label>セクター</label>
+                            <select id="dashboardSectorFilter" onchange="loadDashboard()" style="padding:6px 10px;border:1px solid #ddd;border-radius:4px;font-size:13px;">
+                                <option value="">ALL</option>
+                            </select>
+                            <label>グラフ種類</label>
+                            <select id="dashboardChartType" onchange="loadDashboard()" style="padding:6px 10px;border:1px solid #ddd;border-radius:4px;font-size:13px;">
+                                <option value="phase">商談フェーズ</option>
+                                <option value="dealType">商談タイプ</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- パイプラインチャート（積み上げ棒 + 折れ線） -->
+                    <div class="dashboard-charts" style="grid-template-columns: 1fr;">
+                        <div class="chart-card" style="width: 100%;">
+                            <div class="chart-container" style="height:400px;">
+                                <canvas id="pipelineStackedChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- パイプライン グリッドテーブル -->
+                    <div class="pipeline-grid-wrapper">
+                        <table class="pipeline-grid" id="pipelineGridTable">
+                            <thead id="pipelineGridHeader"></thead>
+                            <tbody id="pipelineGridBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- リードページ -->
+                <div id="leads-page" class="page">
+                    <div class="page-header">
+                        <div class="page-actions">
+                            <!-- CHG-001: 新規登録はリード詳細画面へ遷移 -->
+                            <button class="btn btn-primary" onclick="window.open('lead-detail.html', '_blank')">
+                                <i class="fas fa-plus"></i> 新規リード
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 検索条件パネル -->
+                    <div class="search-panel">
+                        <div class="search-panel-header" onclick="toggleSearchPanel(this)">
+                            <h3><i class="fas fa-search"></i> 検索条件</h3>
+                            <i class="fas fa-chevron-up search-toggle-icon"></i>
+                        </div>
+                        <div class="search-panel-body">
+                            <div class="search-fields">
+                                <div class="search-field">
+                                    <label>キーワード</label>
+                                    <input type="text" id="leadSearchText" placeholder="名前、会社名で検索...">
+                                </div>
+                                <div class="search-field">
+                                    <label>ステータス</label>
+                                    <select id="leadStatusFilter">
+                                        <option value="">すべて</option>
+                                        <option value="new">新規</option>
+                                        <option value="contacted">連絡済み</option>
+                                        <option value="qualified">適格</option>
+                                        <option value="unqualified">不適格</option>
+                                    </select>
+                                </div>
+                                <div class="search-field">
+                                    <label>評価</label>
+                                    <select id="leadRatingFilter">
+                                        <option value="">すべて</option>
+                                        <option value="hot">Hot</option>
+                                        <option value="warm">Warm</option>
+                                        <option value="cold">Cold</option>
+                                    </select>
+                                </div>
+                                <div class="search-field">
+                                    <label>ソース</label>
+                                    <select id="leadSourceFilter">
+                                        <option value="">すべて</option>
+                                        <option value="web">Webサイト</option>
+                                        <option value="referral">紹介</option>
+                                        <option value="campaign">キャンペーン</option>
+                                        <option value="event">イベント</option>
+                                        <option value="advertisement">広告</option>
+                                        <option value="partner">パートナー</option>
+                                        <option value="other">その他</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="search-panel-actions">
+                                <button class="btn btn-secondary btn-sm" onclick="clearLeadSearch()">クリア</button>
+                                <button class="btn btn-primary btn-sm" onclick="searchLeads()"><i class="fas fa-search"></i> 検索</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 検索結果テーブル -->
+                    <div id="leadsTableContainer"></div>
+                </div>
+
+                <!-- 商談ページ -->
+                <div id="opportunities-page" class="page">
+                    <div class="page-header">
+                        <div class="page-actions">
+                            <button class="btn btn-primary" onclick="window.open('opportunity-detail.html', '_blank')">
+                                <i class="fas fa-plus"></i> 新規商談
+                            </button>
+                        </div>
+                    </div>
+                    <!-- 検索条件パネル -->
+                    <div class="search-panel">
+                        <div class="search-panel-header" onclick="toggleSearchPanel(this)">
+                            <h3><i class="fas fa-search"></i> 検索条件</h3>
+                            <i class="fas fa-chevron-up search-toggle-icon"></i>
+                        </div>
+                        <div class="search-panel-body">
+                            <!-- CHG-013: バリアント操作UI -->
+                            <div class="variant-bar">
+                                <div class="variant-controls">
+                                    <select id="opportunityVariantSelect">
+                                        <option value="">バリアントを選択...</option>
+                                    </select>
+                                    <button class="btn btn-xs btn-primary" onclick="loadOpportunityVariant()">
+                                        <i class="fas fa-download"></i> 読込
+                                    </button>
+                                    <button class="btn btn-xs btn-secondary" onclick="saveOpportunityVariant()">
+                                        <i class="fas fa-save"></i> 保存
+                                    </button>
+                                    <button class="btn btn-xs btn-ghost" onclick="deleteOpportunityVariant()">
+                                        <i class="fas fa-trash"></i> 削除
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="search-fields">
+                                <div class="search-field-wrapper">
+                                    <div class="search-field">
+                                        <label>キーワード</label>
+                                        <input type="text" id="opportunitySearchText" placeholder="商談名、取引先名で検索...">
+                                    </div>
+                                    <button class="btn-advanced-search" onclick="showAdvancedSearch(this, 'opportunitySearchText')" title="詳細検索"><i class="fas fa-ellipsis-h"></i></button>
+                                </div>
+                                <div class="search-field-wrapper">
+                                    <div class="search-field">
+                                        <label>取引先</label>
+                                        <select id="opportunityAccountFilter">
+                                            <option value="">すべて</option>
+                                        </select>
+                                    </div>
+                                    <button class="btn-advanced-search" onclick="showAdvancedSearch(this, 'opportunityAccountFilter')" title="詳細検索"><i class="fas fa-ellipsis-h"></i></button>
+                                </div>
+                                <div class="search-field-wrapper">
+                                    <div class="search-field">
+                                        <label>フェーズ</label>
+                                        <select id="opportunityPhaseFilter">
+                                            <option value="">すべて</option>
+                                            <option value="1">リード創出</option>
+                                            <option value="2">サービス・会社紹介</option>
+                                            <option value="3">ニーズ特定</option>
+                                            <option value="4">提案①</option>
+                                            <option value="5">提案②</option>
+                                            <option value="6">提案③</option>
+                                            <option value="7">口頭内示</option>
+                                            <option value="8">受注</option>
+                                        </select>
+                                    </div>
+                                    <button class="btn-advanced-search" onclick="showAdvancedSearch(this, 'opportunityPhaseFilter')" title="詳細検索"><i class="fas fa-ellipsis-h"></i></button>
+                                </div>
+                                <div class="search-field-wrapper">
+                                    <div class="search-field">
+                                        <label>セクター</label>
+                                        <select id="opportunitySectorFilter">
+                                            <option value="">すべて</option>
+                                        </select>
+                                    </div>
+                                    <button class="btn-advanced-search" onclick="showAdvancedSearch(this, 'opportunitySectorFilter')" title="詳細検索"><i class="fas fa-ellipsis-h"></i></button>
+                                </div>
+                                <div class="search-field-wrapper">
+                                    <div class="search-field">
+                                        <label>アカウント担当者</label>
+                                        <select id="opportunityManagerFilter">
+                                            <option value="">すべて</option>
+                                        </select>
+                                    </div>
+                                    <button class="btn-advanced-search" onclick="showAdvancedSearch(this, 'opportunityManagerFilter')" title="詳細検索"><i class="fas fa-ellipsis-h"></i></button>
+                                </div>
+                                <div class="search-field-wrapper">
+                                    <div class="search-field">
+                                        <label>受注予定日（開始）</label>
+                                        <input type="date" id="opportunityOrderDateFrom">
+                                    </div>
+                                    <button class="btn-advanced-search" onclick="showAdvancedSearch(this, 'opportunityOrderDateFrom')" title="詳細検索"><i class="fas fa-ellipsis-h"></i></button>
+                                </div>
+                                <div class="search-field-wrapper">
+                                    <div class="search-field">
+                                        <label>受注予定日（終了）</label>
+                                        <input type="date" id="opportunityOrderDateTo">
+                                    </div>
+                                    <button class="btn-advanced-search" onclick="showAdvancedSearch(this, 'opportunityOrderDateTo')" title="詳細検索"><i class="fas fa-ellipsis-h"></i></button>
+                                </div>
+                                <div class="search-field-wrapper">
+                                    <div class="search-field">
+                                        <label>契約開始</label>
+                                        <input type="date" id="opportunityContractStartFilter">
+                                    </div>
+                                    <button class="btn-advanced-search" onclick="showAdvancedSearch(this, 'opportunityContractStartFilter')" title="詳細検索"><i class="fas fa-ellipsis-h"></i></button>
+                                </div>
+                                <div class="search-field-wrapper">
+                                    <div class="search-field">
+                                        <label>契約終了</label>
+                                        <input type="date" id="opportunityContractEndFilter">
+                                    </div>
+                                    <button class="btn-advanced-search" onclick="showAdvancedSearch(this, 'opportunityContractEndFilter')" title="詳細検索"><i class="fas fa-ellipsis-h"></i></button>
+                                </div>
+                                <!-- CHG-012: 最終アクション日検索 -->
+                                <div class="search-field-wrapper">
+                                    <div class="search-field">
+                                        <label>最終アクション日（開始）</label>
+                                        <input type="date" id="opportunityLastActionDateFrom">
+                                    </div>
+                                    <button class="btn-advanced-search" onclick="showAdvancedSearch(this, 'opportunityLastActionDateFrom')" title="詳細検索"><i class="fas fa-ellipsis-h"></i></button>
+                                </div>
+                                <div class="search-field-wrapper">
+                                    <div class="search-field">
+                                        <label>最終アクション日（終了）</label>
+                                        <input type="date" id="opportunityLastActionDateTo">
+                                    </div>
+                                    <button class="btn-advanced-search" onclick="showAdvancedSearch(this, 'opportunityLastActionDateTo')" title="詳細検索"><i class="fas fa-ellipsis-h"></i></button>
+                                </div>
+                                <div class="search-field">
+                                    <label>最終アクション期間モード</label>
+                                    <select id="opportunityLastActionMode">
+                                        <option value="include">含む</option>
+                                        <option value="exclude">含まない</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="search-panel-actions">
+                                <button class="btn btn-secondary btn-sm" onclick="clearOpportunitySearch()">クリア</button>
+                                <button class="btn btn-primary btn-sm" onclick="searchOpportunities()"><i class="fas fa-search"></i> 検索</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 検索結果テーブル -->
+                    <div id="opportunitiesTableContainer"></div>
+                </div>
+
+                <!-- 取引先ページ -->
+                <div id="accounts-page" class="page">
+                    <div class="page-header">
+                        <div class="page-actions">
+                            <button class="btn btn-primary" onclick="window.open('account-detail.html', '_blank')">
+                                <i class="fas fa-plus"></i> 新規取引先
+                            </button>
+                        </div>
+                    </div>
+                    <!-- 検索条件パネル -->
+                    <div class="search-panel">
+                        <div class="search-panel-header" onclick="toggleSearchPanel(this)">
+                            <h3><i class="fas fa-search"></i> 検索条件</h3>
+                            <i class="fas fa-chevron-up search-toggle-icon"></i>
+                        </div>
+                        <div class="search-panel-body">
+                            <div class="search-fields">
+                                <div class="search-field">
+                                    <label>取引先ID</label>
+                                    <input type="text" id="accountCodeSearch" placeholder="ACC-XXXX">
+                                </div>
+                                <div class="search-field">
+                                    <label>会社名</label>
+                                    <input type="text" id="accountSearchText" placeholder="会社名で検索...">
+                                </div>
+                                <div class="search-field">
+                                    <label>業種</label>
+                                    <select id="accountIndustryFilter">
+                                        <option value="">すべて</option>
+                                        <option value="it">IT・通信</option>
+                                        <option value="finance">金融・保険</option>
+                                        <option value="manufacturing">製造業</option>
+                                        <option value="retail">小売・流通</option>
+                                        <option value="service">サービス業</option>
+                                        <option value="other">その他</option>
+                                    </select>
+                                </div>
+                                <div class="search-field">
+                                    <label>ランク</label>
+                                    <select id="accountRankFilter">
+                                        <option value="">すべて</option>
+                                        <option value="A">Aランク</option>
+                                        <option value="B">Bランク</option>
+                                        <option value="C">Cランク</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="search-panel-actions">
+                                <button class="btn btn-secondary btn-sm" onclick="clearAccountSearch()">クリア</button>
+                                <button class="btn btn-primary btn-sm" onclick="searchAccounts()"><i class="fas fa-search"></i> 検索</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 検索結果テーブル -->
+                    <div id="accountsTableContainer"></div>
+                </div>
+
+                <!-- 案件管理ページ -->
+                <div id="projects-page" class="page">
+                    <div class="page-header">
+                        <div class="page-actions">
+                            <button class="btn btn-primary" onclick="window.open('project-detail.html', '_blank')">
+                                <i class="fas fa-plus"></i> 新規案件
+                            </button>
+                        </div>
+                    </div>
+                    <!-- 検索条件パネル -->
+                    <div class="search-panel">
+                        <div class="search-panel-header" onclick="toggleSearchPanel(this)">
+                            <h3><i class="fas fa-search"></i> 検索条件</h3>
+                            <i class="fas fa-chevron-up search-toggle-icon"></i>
+                        </div>
+                        <div class="search-panel-body">
+                            <!-- CHG-013: バリアント操作UI -->
+                            <div class="variant-bar">
+                                <div class="variant-controls">
+                                    <select id="projectVariantSelect">
+                                        <option value="">バリアントを選択...</option>
+                                    </select>
+                                    <button class="btn btn-xs btn-primary" onclick="loadProjectVariant()">
+                                        <i class="fas fa-download"></i> 読込
+                                    </button>
+                                    <button class="btn btn-xs btn-secondary" onclick="saveProjectVariant()">
+                                        <i class="fas fa-save"></i> 保存
+                                    </button>
+                                    <button class="btn btn-xs btn-ghost" onclick="deleteProjectVariant()">
+                                        <i class="fas fa-trash"></i> 削除
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="search-fields">
+                                <div class="search-field">
+                                    <label>キーワード</label>
+                                    <input type="text" id="projectSearchText" placeholder="案件名、取引先名で検索...">
+                                </div>
+                                <div class="search-field">
+                                    <label>取引先</label>
+                                    <select id="projectAccountFilter">
+                                        <option value="">すべて</option>
+                                    </select>
+                                </div>
+                                <div class="search-field">
+                                    <label>ステータス</label>
+                                    <select id="projectStatusFilter">
+                                        <option value="">すべて</option>
+                                        <option value="planning">計画中</option>
+                                        <option value="in_progress">進行中</option>
+                                        <option value="completed">完了</option>
+                                        <option value="on_hold">保留</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="search-panel-actions">
+                                <button class="btn btn-secondary btn-sm" onclick="clearProjectSearch()">クリア</button>
+                                <button class="btn btn-primary btn-sm" onclick="searchProjects()"><i class="fas fa-search"></i> 検索</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 検索結果テーブル -->
+                    <div id="projectsTableContainer"></div>
+                </div>
+
+                <!-- アサイン状況ページ -->
+                <div id="assignments-page" class="page">
+
+                    <!-- 直近3カ月ダッシュボード（折りたたみ可能） -->
+                    <div class="assign-dashboard-section">
+                        <div class="assign-dashboard-header" onclick="toggleAssignDashboard()">
+                            <h3><i class="fas fa-chart-bar"></i> 直近3カ月サマリー</h3>
+                            <i class="fas fa-chevron-up assign-dashboard-toggle-icon"></i>
+                        </div>
+                        <div class="assign-dashboard-body">
+                            <div class="assign-dashboard" id="assignDashboard">
+                                <!-- 動的に生成 -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 検索条件パネル（折りたたみ可能） -->
+                    <div class="search-panel">
+                        <div class="search-panel-header" onclick="toggleSearchPanel(this)">
+                            <h3><i class="fas fa-search"></i> 検索条件</h3>
+                            <i class="fas fa-chevron-up search-toggle-icon"></i>
+                        </div>
+                        <div class="search-panel-body">
+                            <div class="search-fields">
+                                <div class="search-field">
+                                    <label>セクター</label>
+                                    <select id="assignSectorFilter">
+                                        <option value="">すべて</option>
+                                    </select>
+                                </div>
+                                <div class="search-field">
+                                    <label>クラス</label>
+                                    <select id="assignClassFilter">
+                                        <option value="">すべて</option>
+                                    </select>
+                                </div>
+                                <div class="search-field">
+                                    <label>メンバー名</label>
+                                    <input type="text" id="assignMemberSearch" placeholder="メンバー名で検索...">
+                                </div>
+                                <div class="search-field">
+                                    <label>社員/BP</label>
+                                    <select id="assignBpFilter">
+                                        <option value="">すべて</option>
+                                        <option value="false">社員のみ</option>
+                                        <option value="true">BPのみ</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="search-panel-actions">
+                                <button class="btn btn-secondary btn-sm" onclick="clearAssignmentSearch()">クリア</button>
+                                <button class="btn btn-primary btn-sm" onclick="searchAssignments()"><i class="fas fa-search"></i> 検索</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 稼働状況マトリックス -->
+                    <div class="assign-matrix-section">
+                        <div class="assign-matrix-header">
+                            <h3><i class="fas fa-th"></i> 稼働状況</h3>
+                            <div class="assign-period-selector">
+                                <label>期間:</label>
+                                <input type="month" id="assignStartMonth">
+                                <span>〜</span>
+                                <input type="month" id="assignEndMonth">
+                                <button class="btn btn-primary btn-sm" onclick="searchAssignments()"><i class="fas fa-sync"></i> 更新</button>
+                            </div>
+                        </div>
+                        <div id="assignmentMatrixContainer">
+                            <!-- EnhancedTableで動的に生成 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- マスタ管理ページ（CHG-003強化） -->
+                <div id="masters-page" class="page">
+
+                    <!-- マスタセレクター -->
+                    <div class="master-selector" id="masterSelector">
+                        <div class="master-selector-card active" data-master="member" onclick="selectMaster('member')">
+                            <div class="icon">👤</div>
+                            <div class="name">メンバー</div>
+                            <div class="count" id="master-count-member">0件</div>
+                        </div>
+                        <div class="master-selector-card" data-master="class" onclick="selectMaster('class')">
+                            <div class="icon">📊</div>
+                            <div class="name">クラス</div>
+                            <div class="count" id="master-count-class">0件</div>
+                        </div>
+                        <div class="master-selector-card" data-master="sector" onclick="selectMaster('sector')">
+                            <div class="icon">🏢</div>
+                            <div class="name">セクター</div>
+                            <div class="count" id="master-count-sector">0件</div>
+                        </div>
+                        <div class="master-selector-card" data-master="phase" onclick="selectMaster('phase')">
+                            <div class="icon">📈</div>
+                            <div class="name">商談フェーズ</div>
+                            <div class="count" id="master-count-phase">0件</div>
+                        </div>
+                        <div class="master-selector-card" data-master="probability" onclick="selectMaster('probability')">
+                            <div class="icon">📉</div>
+                            <div class="name">受注確度</div>
+                            <div class="count" id="master-count-probability">0件</div>
+                        </div>
+                        <div class="master-selector-card" data-master="price" onclick="selectMaster('price')">
+                            <div class="icon">💰</div>
+                            <div class="name">価格</div>
+                            <div class="count" id="master-count-price">0件</div>
+                        </div>
+                        <div class="master-selector-card" data-master="item" onclick="selectMaster('item')">
+                            <div class="icon">📦</div>
+                            <div class="name">アイテム</div>
+                            <div class="count" id="master-count-item">0件</div>
+                        </div>
+                        <div class="master-selector-card" data-master="contractType" onclick="selectMaster('contractType')">
+                            <div class="icon">📄</div>
+                            <div class="name">契約形態</div>
+                            <div class="count" id="master-count-contractType">0件</div>
+                        </div>
+                        <div class="master-selector-card" data-master="dealType" onclick="selectMaster('dealType')">
+                            <div class="icon">🏷</div>
+                            <div class="name">商談タイプ</div>
+                            <div class="count" id="master-count-dealType">0件</div>
+                        </div>
+                        <!-- CHG-018追加: Tier / 失注理由 -->
+                        <div class="master-selector-card" data-master="tier" onclick="selectMaster('tier')">
+                            <div class="icon">🏅</div>
+                            <div class="name">Tier</div>
+                            <div class="count" id="master-count-tier">0件</div>
+                        </div>
+                        <div class="master-selector-card" data-master="lostReason" onclick="selectMaster('lostReason')">
+                            <div class="icon">❌</div>
+                            <div class="name">失注理由</div>
+                            <div class="count" id="master-count-lostReason">0件</div>
+                        </div>
+                    </div>
+
+                    <!-- 操作バー -->
+                    <div class="operation-bar">
+                        <div style="display:flex; align-items:center; gap:16px;">
+                            <span>選択中: <strong id="selectedMasterName">メンバー</strong></span>
+                            <div class="mode-toggle">
+                                <button class="btn btn-sm active" id="viewModeBtn" onclick="setMasterMode('view')">照会</button>
+                                <button class="btn btn-sm" id="editModeBtn" onclick="setMasterMode('edit')">編集</button>
+                            </div>
+                        </div>
+                        <div class="actions">
+                            <button class="btn btn-sm btn-secondary" onclick="exportMasterCsv()" id="exportBtn">
+                                <i class="fas fa-download"></i> エクスポート
+                            </button>
+                            <button class="btn btn-sm btn-secondary" onclick="showImportDialog()" id="importBtn" style="display:none;">
+                                <i class="fas fa-upload"></i> インポート
+                            </button>
+                            <button class="btn btn-sm btn-primary" onclick="addMasterRow()" id="addMasterBtn" style="display:none;">
+                                <i class="fas fa-plus"></i> 新規追加
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- マスタテーブル -->
+                    <div class="data-table-container">
+                        <table class="data-table" id="masterTable">
+                            <thead id="masterTableHead">
+                                <!-- 動的に生成 -->
+                            </thead>
+                            <tbody id="masterTableBody">
+                                <!-- 動的に生成 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 権限管理ページ（CHG-003強化） -->
+                <div id="permissions-page" class="page">
+
+                    <!-- タブナビゲーション -->
+                    <div class="tab-navigation">
+                        <button class="tab-button active" data-tab="users" onclick="showPermissionTab('users')">ユーザー一覧</button>
+                        <button class="tab-button" data-tab="roles" onclick="showPermissionTab('roles')">ロール設定</button>
+                        <button class="tab-button" data-tab="matrix" onclick="showPermissionTab('matrix')">権限マトリックス</button>
+                    </div>
+
+                    <!-- ユーザー一覧タブ -->
+                    <div class="tab-content active" id="tab-users">
+                        <div class="filter-bar">
+                            <select id="userStatusFilter" onchange="filterUsers()">
+                                <option value="all">すべて</option>
+                                <option value="active">有効のみ</option>
+                                <option value="inactive">無効のみ</option>
+                            </select>
+                            <div class="search-input">
+                                <i class="fas fa-search"></i>
+                                <input type="text" id="userSearch" placeholder="ユーザー名、メールで検索..." oninput="filterUsers()">
+                            </div>
+                            <button class="btn btn-primary" onclick="openModal('userModal')">
+                                <i class="fas fa-user-plus"></i> ユーザー追加
+                            </button>
+                        </div>
+                        <div class="data-table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>ユーザー名</th>
+                                        <th>メールアドレス</th>
+                                        <th>ロール</th>
+                                        <th>状態</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="usersTableBody">
+                                    <!-- 動的に生成 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- ロール設定タブ -->
+                    <div class="tab-content" id="tab-roles">
+                        <div class="filter-bar" style="justify-content: flex-end;">
+                            <button class="btn btn-primary" onclick="openRoleModal()">
+                                <i class="fas fa-plus"></i> ロール追加
+                            </button>
+                        </div>
+                        <div class="data-table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>ロール名</th>
+                                        <th>説明</th>
+                                        <th>デフォルト</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="rolesTableBody">
+                                    <!-- 動的に生成 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 権限マトリックスタブ -->
+                    <div class="tab-content" id="tab-matrix">
+                        <div class="data-table-container">
+                            <table class="permission-matrix" id="permissionMatrixTable">
+                                <thead>
+                                    <tr>
+                                        <th>画面 / 操作</th>
+                                        <th>管理者</th>
+                                        <th>マネージャー</th>
+                                        <th>一般</th>
+                                        <th>閲覧のみ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="permissionMatrixBody">
+                                    <!-- 動的に生成 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 売上目標・計画ページ -->
+                <div id="sales-targets-page" class="page">
+                    <div class="sales-targets-container">
+                        <!-- 期間選択 -->
+                        <div class="sales-targets-toolbar">
+                            <div class="sales-targets-period">
+                                <label>年度</label>
+                                <select id="salesTargetFY" onchange="loadSalesTargetsPage()">
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- 売上目標テーブル -->
+                        <div class="sales-targets-section">
+                            <h3>各セクター売上目標</h3>
+                            <div class="sales-targets-table-wrapper">
+                                <table class="sales-targets-table" id="salesTargetsTable">
+                                    <thead id="salesTargetsHeader"></thead>
+                                    <tbody id="salesTargetsBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- 全社計画テーブル -->
+                        <div class="sales-targets-section">
+                            <h3>全社計画</h3>
+                            <div class="sales-targets-table-wrapper">
+                                <table class="sales-targets-table" id="salesPlansTable">
+                                    <thead id="salesPlansHeader"></thead>
+                                    <tbody id="salesPlansBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="sales-targets-actions">
+                            <button class="btn btn-primary" onclick="saveSalesTargetsPage()">
+                                <i class="fas fa-save"></i> 保存
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- モーダル: ユーザー追加 -->
+    <div class="modal" id="userModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="userModalTitle">ユーザー追加</h2>
+                <button class="modal-close" onclick="closeModal('userModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="userForm" onsubmit="saveUser(event)">
+                <input type="hidden" name="id" id="userFormId">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>ユーザー名 <span class="required">*</span></label>
+                        <input type="text" name="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>メールアドレス <span class="required">*</span></label>
+                        <input type="email" name="email" required>
+                    </div>
+                    <div class="form-group">
+                        <label>ロール</label>
+                        <select name="roleId" id="userRoleSelect">
+                            <!-- 動的に生成 -->
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('userModal')">キャンセル</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- モーダル: ロール追加/編集 -->
+    <div class="modal" id="roleModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="roleModalTitle">ロール追加</h2>
+                <button class="modal-close" onclick="closeModal('roleModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="roleForm" onsubmit="saveRole(event)">
+                <input type="hidden" name="id" id="roleFormId">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>ロール名 <span class="required">*</span></label>
+                        <input type="text" name="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>説明</label>
+                        <textarea name="description" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" name="isDefault"> デフォルトロールに設定
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('roleModal')">キャンセル</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- CHG-018追加: マスタ編集モーダル -->
+    <div class="modal" id="masterModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="masterModalTitle">マスタ追加</h2>
+                <button class="modal-close" onclick="closeModal('masterModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="masterForm" onsubmit="saveMasterItem(event)">
+                <input type="hidden" name="id" id="masterFormId">
+                <input type="hidden" name="masterType" id="masterFormType">
+                <div class="modal-body" id="masterFormFields">
+                    <!-- 動的にフィールド生成 -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('masterModal')">キャンセル</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/table-features.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

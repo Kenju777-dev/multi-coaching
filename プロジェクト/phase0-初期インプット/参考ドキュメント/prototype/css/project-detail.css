@@ -1,0 +1,1031 @@
+/* ========================================
+   案件詳細画面スタイル
+   SAP受注画面風デザイン
+   ======================================== */
+
+/* Container */
+.sap-container {
+    min-height: 100vh;
+    background: #f0f0f0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ========================================
+   ツールバー
+   ======================================== */
+.sap-toolbar {
+    display: flex;
+    align-items: center;
+    padding: 4px 8px;
+    background: linear-gradient(180deg, #e8e8e8 0%, #d0d0d0 100%);
+    border-bottom: 1px solid #a0a0a0;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 8px;
+    border-right: 1px solid #b0b0b0;
+}
+
+.toolbar-group:last-child {
+    border-right: none;
+}
+
+.toolbar-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #333;
+    cursor: pointer;
+    border-radius: 2px;
+    font-size: 0.85rem;
+}
+
+.toolbar-btn:hover {
+    background: #fff;
+    border-color: #999;
+}
+
+.toolbar-btn:active {
+    background: #ddd;
+}
+
+.toolbar-btn.primary {
+    background: #0854a0;
+    color: white;
+    border-color: #064a8a;
+}
+
+.toolbar-btn.primary:hover {
+    background: #0a6ed1;
+}
+
+.toolbar-separator {
+    width: 1px;
+    height: 20px;
+    background: #b0b0b0;
+    margin: 0 4px;
+}
+
+/* ========================================
+   ドキュメントヘッダー
+   ======================================== */
+.doc-header {
+    background: linear-gradient(180deg, #4a6785 0%, #3d5a73 100%);
+    color: white;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.doc-header-left {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.doc-type {
+    font-size: 0.8rem;
+    opacity: 0.8;
+}
+
+.doc-number {
+    font-size: 1.4rem;
+    font-weight: 700;
+}
+
+.doc-title {
+    font-size: 1rem;
+    opacity: 0.95;
+}
+
+.doc-header-right {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.doc-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.status-indicator {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #4caf50;
+}
+
+.status-indicator.planning { background: #ff9800; }
+.status-indicator.in_progress { background: #2196f3; }
+.status-indicator.completed { background: #4caf50; }
+.status-indicator.on_hold { background: #f44336; }
+
+.doc-dates {
+    display: flex;
+    gap: 16px;
+    font-size: 0.85rem;
+}
+
+.doc-date-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.doc-date-label {
+    font-size: 0.7rem;
+    opacity: 0.7;
+}
+
+.doc-date-value {
+    font-weight: 500;
+}
+
+/* ========================================
+   タブナビゲーション
+   ======================================== */
+.sap-tabs {
+    display: flex;
+    background: #e0e0e0;
+    border-bottom: 2px solid #0854a0;
+    padding: 0 8px;
+}
+
+.sap-tab {
+    padding: 10px 20px;
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+    font-size: 0.85rem;
+    color: #333;
+    position: relative;
+    bottom: -2px;
+    transition: all 0.2s;
+}
+
+.sap-tab:hover {
+    background: #f0f0f0;
+}
+
+.sap-tab.active {
+    background: #fff;
+    border-bottom-color: #0854a0;
+    font-weight: 600;
+    color: #0854a0;
+}
+
+/* ========================================
+   メインコンテンツ
+   ======================================== */
+.sap-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 8px;
+    gap: 8px;
+    overflow: auto;
+}
+
+/* ========================================
+   セクションパネル
+   ======================================== */
+.sap-panel {
+    background: white;
+    border: 1px solid #c4c4c4;
+    border-radius: 0;
+}
+
+.sap-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: linear-gradient(180deg, #f5f5f5 0%, #e8e8e8 100%);
+    border-bottom: 1px solid #c4c4c4;
+    cursor: pointer;
+    user-select: none;
+}
+
+.sap-panel-header:hover {
+    background: linear-gradient(180deg, #f8f8f8 0%, #ebebeb 100%);
+}
+
+.sap-panel-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #333;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sap-panel-title i {
+    color: #0854a0;
+    font-size: 0.8rem;
+}
+
+.sap-panel-toggle {
+    color: #666;
+    font-size: 0.7rem;
+}
+
+.sap-panel-content {
+    padding: 12px;
+}
+
+.sap-panel-content.collapsed {
+    display: none;
+}
+
+/* ========================================
+   フォームフィールド（SAP風）
+   ======================================== */
+.sap-form-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px 16px;
+}
+
+.sap-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.sap-form-group.col-2 {
+    grid-column: span 2;
+}
+
+.sap-form-group.col-3 {
+    grid-column: span 3;
+}
+
+.sap-form-group.col-4 {
+    grid-column: span 4;
+}
+
+.sap-label {
+    font-size: 0.75rem;
+    color: #666;
+    font-weight: 500;
+}
+
+.sap-label .required {
+    color: #e74c3c;
+}
+
+.sap-input,
+.sap-select,
+.sap-textarea {
+    padding: 6px 8px;
+    border: 1px solid #bfbfbf;
+    background: #fff;
+    font-size: 0.85rem;
+    color: #333;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.sap-input:focus,
+.sap-select:focus,
+.sap-textarea:focus {
+    outline: none;
+    border-color: #0854a0;
+    box-shadow: 0 0 0 2px rgba(8, 84, 160, 0.15);
+}
+
+.sap-input:disabled,
+.sap-select:disabled {
+    background: #f0f0f0;
+    color: #666;
+}
+
+.sap-input.readonly {
+    background: #f5f5f5;
+    border-color: #ddd;
+}
+
+/* ========================================
+   明細テーブル（SAP ALV風）
+   ======================================== */
+.sap-table-container {
+    border: 1px solid #c4c4c4;
+    overflow: auto;
+}
+
+.sap-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+}
+
+.sap-table thead {
+    background: linear-gradient(180deg, #e8e8e8 0%, #d8d8d8 100%);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+.sap-table th {
+    padding: 8px 10px;
+    text-align: left;
+    font-weight: 600;
+    color: #333;
+    border-bottom: 2px solid #999;
+    border-right: 1px solid #c4c4c4;
+    white-space: nowrap;
+}
+
+.sap-table th:last-child {
+    border-right: none;
+}
+
+.sap-table th.sortable {
+    cursor: pointer;
+}
+
+.sap-table th.sortable:hover {
+    background: #ddd;
+}
+
+.sap-table tbody tr {
+    cursor: pointer;
+    transition: background 0.1s;
+}
+
+.sap-table tbody tr:nth-child(even) {
+    background: #fafafa;
+}
+
+.sap-table tbody tr:hover {
+    background: #e6f2ff;
+}
+
+.sap-table tbody tr.selected {
+    background: #cce5ff;
+}
+
+.sap-table td {
+    padding: 6px 10px;
+    border-bottom: 1px solid #e0e0e0;
+    border-right: 1px solid #e8e8e8;
+}
+
+.sap-table td:last-child {
+    border-right: none;
+}
+
+.sap-table td.number {
+    text-align: right;
+    font-family: 'Consolas', 'Courier New', monospace;
+}
+
+.sap-table td.center {
+    text-align: center;
+}
+
+/* テーブルツールバー */
+.table-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 8px;
+    background: #f5f5f5;
+    border-bottom: 1px solid #c4c4c4;
+}
+
+.table-toolbar-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.table-toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.table-btn {
+    padding: 4px 8px;
+    border: 1px solid #bfbfbf;
+    background: #fff;
+    font-size: 0.75rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.table-btn:hover {
+    background: #f0f0f0;
+}
+
+.table-btn i {
+    font-size: 0.7rem;
+}
+
+/* ========================================
+   明細詳細パネル
+   ======================================== */
+.item-detail-panel {
+    background: #fffef0;
+    border: 1px solid #e0d080;
+    margin-top: 8px;
+}
+
+.item-detail-header {
+    padding: 8px 12px;
+    background: linear-gradient(180deg, #fff8d0 0%, #f0e8c0 100%);
+    border-bottom: 1px solid #e0d080;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #665500;
+}
+
+.item-detail-content {
+    padding: 12px;
+}
+
+.item-detail-tabs {
+    display: flex;
+    border-bottom: 1px solid #e0d080;
+    margin-bottom: 12px;
+}
+
+.item-detail-tab {
+    padding: 6px 12px;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    font-size: 0.8rem;
+    color: #665500;
+}
+
+.item-detail-tab:hover {
+    background: #fff8e0;
+}
+
+.item-detail-tab.active {
+    border-bottom-color: #997700;
+    font-weight: 600;
+}
+
+/* ========================================
+   パートナー機能
+   ======================================== */
+.partner-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+}
+
+.partner-card {
+    padding: 12px;
+    background: #f8f8f8;
+    border: 1px solid #ddd;
+}
+
+.partner-card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #ddd;
+}
+
+.partner-icon {
+    width: 32px;
+    height: 32px;
+    background: #0854a0;
+    color: white;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+}
+
+.partner-type {
+    font-size: 0.75rem;
+    color: #666;
+}
+
+.partner-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.partner-details {
+    font-size: 0.8rem;
+    color: #666;
+    line-height: 1.5;
+}
+
+/* ========================================
+   ステータスバー
+   ======================================== */
+.sap-statusbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 12px;
+    background: linear-gradient(180deg, #e8e8e8 0%, #d0d0d0 100%);
+    border-top: 1px solid #a0a0a0;
+    font-size: 0.75rem;
+    color: #333;
+}
+
+.statusbar-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.statusbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.statusbar-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.statusbar-item i {
+    color: #0854a0;
+}
+
+/* ========================================
+   条件/価格テーブル
+   ======================================== */
+.condition-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+}
+
+.condition-table th,
+.condition-table td {
+    padding: 6px 10px;
+    border: 1px solid #ddd;
+    text-align: left;
+}
+
+.condition-table th {
+    background: #f0f0f0;
+    font-weight: 600;
+}
+
+.condition-table .amount {
+    text-align: right;
+    font-family: 'Consolas', monospace;
+}
+
+.condition-table .total-row {
+    background: #e8f4fd;
+    font-weight: 600;
+}
+
+/* ========================================
+   アサインメントテーブル
+   ======================================== */
+.assignment-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    background: #f9f9f9;
+    border: 1px solid #e0e0e0;
+    margin-bottom: 8px;
+}
+
+.assignment-card:hover {
+    background: #f0f0f0;
+}
+
+.assignment-avatar {
+    width: 36px;
+    height: 36px;
+    background: #0854a0;
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+}
+
+.assignment-info {
+    flex: 1;
+}
+
+.assignment-name {
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.assignment-role {
+    font-size: 0.75rem;
+    color: #666;
+}
+
+.assignment-allocation {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 60px;
+}
+
+.allocation-value {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #0854a0;
+}
+
+.allocation-label {
+    font-size: 0.65rem;
+    color: #999;
+}
+
+.assignment-period {
+    font-size: 0.75rem;
+    color: #666;
+    min-width: 150px;
+    text-align: right;
+}
+
+.assignment-actions {
+    display: flex;
+    gap: 4px;
+}
+
+/* ========================================
+   アクションログ（タイムライン）
+   ======================================== */
+.timeline {
+    position: relative;
+    padding-left: 24px;
+}
+
+.timeline::before {
+    content: '';
+    position: absolute;
+    left: 8px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #ddd;
+}
+
+.timeline-item {
+    position: relative;
+    padding-bottom: 16px;
+}
+
+.timeline-item:last-child {
+    padding-bottom: 0;
+}
+
+.timeline-marker {
+    position: absolute;
+    left: -20px;
+    width: 18px;
+    height: 18px;
+    background: #0854a0;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 0.6rem;
+}
+
+.timeline-marker.meeting { background: #9c27b0; }
+.timeline-marker.report { background: #2196f3; }
+.timeline-marker.milestone { background: #4caf50; }
+.timeline-marker.issue { background: #f44336; }
+.timeline-marker.other { background: #757575; }
+
+.timeline-content {
+    background: #f9f9f9;
+    border: 1px solid #e0e0e0;
+    padding: 10px 12px;
+    border-radius: 4px;
+}
+
+.timeline-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.timeline-type {
+    font-weight: 600;
+    font-size: 0.8rem;
+    color: #333;
+}
+
+.timeline-date {
+    font-size: 0.75rem;
+    color: #999;
+}
+
+.timeline-text {
+    font-size: 0.8rem;
+    color: #555;
+    line-height: 1.5;
+}
+
+/* ========================================
+   モーダル（SAP風ダイアログ）
+   ======================================== */
+.sap-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: none;
+    justify-content: center;
+    align-items: flex-start;
+    padding-top: 50px;
+    z-index: 1000;
+}
+
+.sap-modal.active {
+    display: flex;
+}
+
+.sap-modal-content {
+    background: white;
+    border: 1px solid #999;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    min-width: 500px;
+    max-width: 90vw;
+}
+
+.sap-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    background: linear-gradient(180deg, #4a6785 0%, #3d5a73 100%);
+    color: white;
+}
+
+.sap-modal-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.sap-modal-close {
+    background: none;
+    border: none;
+    color: white;
+    cursor: pointer;
+    font-size: 1rem;
+    opacity: 0.8;
+}
+
+.sap-modal-close:hover {
+    opacity: 1;
+}
+
+.sap-modal-body {
+    padding: 16px;
+}
+
+.sap-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 16px;
+    background: #f5f5f5;
+    border-top: 1px solid #ddd;
+}
+
+.sap-btn {
+    padding: 6px 16px;
+    font-size: 0.8rem;
+    border: 1px solid #bfbfbf;
+    background: linear-gradient(180deg, #fff 0%, #f0f0f0 100%);
+    cursor: pointer;
+}
+
+.sap-btn:hover {
+    background: linear-gradient(180deg, #f5f5f5 0%, #e5e5e5 100%);
+}
+
+.sap-btn.primary {
+    background: linear-gradient(180deg, #0a6ed1 0%, #0854a0 100%);
+    color: white;
+    border-color: #064a8a;
+}
+
+.sap-btn.primary:hover {
+    background: linear-gradient(180deg, #0b7ee5 0%, #0960b0 100%);
+}
+
+.sap-btn.danger {
+    background: linear-gradient(180deg, #e74c3c 0%, #c0392b 100%);
+    color: white;
+    border-color: #a93226;
+}
+
+/* ========================================
+   タブコンテンツ
+   ======================================== */
+.tab-content {
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+/* ========================================
+   サマリーボックス
+   ======================================== */
+.summary-box {
+    display: flex;
+    gap: 16px;
+    padding: 12px;
+    background: #e8f4fd;
+    border: 1px solid #b8d4ed;
+    margin-bottom: 12px;
+}
+
+.summary-item {
+    display: flex;
+    flex-direction: column;
+    min-width: 120px;
+}
+
+.summary-label {
+    font-size: 0.7rem;
+    color: #0854a0;
+    text-transform: uppercase;
+}
+
+.summary-value {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #333;
+}
+
+.summary-value.currency {
+    font-family: 'Consolas', monospace;
+}
+
+/* ========================================
+   レスポンシブ
+   ======================================== */
+@media (max-width: 1024px) {
+    .sap-form-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .sap-form-group.col-3,
+    .sap-form-group.col-4 {
+        grid-column: span 2;
+    }
+
+    .partner-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 767px) {
+    .doc-header {
+        flex-direction: column;
+        gap: 12px;
+        text-align: center;
+    }
+
+    .doc-header-right {
+        flex-direction: column;
+    }
+
+    .sap-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .sap-form-group.col-2,
+    .sap-form-group.col-3,
+    .sap-form-group.col-4 {
+        grid-column: span 1;
+    }
+
+    .sap-tabs {
+        overflow-x: auto;
+    }
+
+    .sap-modal-content {
+        min-width: auto;
+        width: 95vw;
+    }
+
+    .summary-box {
+        flex-wrap: wrap;
+    }
+}
+
+/* ========================================
+   請求タブ 追加スタイル
+   （テーブル本体は utilization-table を共用）
+   ======================================== */
+
+/* 月合計行 */
+.billing-summary-row {
+    background: #f5f5f5;
+    border-top: 2px solid #ddd;
+}
+
+/* 請求内容確認行・請求書添付行 */
+.billing-action-row {
+    background: #fafafa;
+}
+
+.billing-action-row td {
+    font-size: var(--font-size-xs, 12px);
+}
+
+/* 請求内容確認チェック */
+.billing-confirm-check {
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+    accent-color: #2e7d32;
+}
+
+.billing-confirmed {
+    color: #2e7d32;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.billing-unconfirmed {
+    color: #bbb;
+    font-size: 16px;
+}
+
+/* 請求書添付 */
+.billing-invoice-link {
+    color: #1976d2;
+    text-decoration: underline;
+    cursor: pointer;
+    font-size: var(--font-size-xs, 12px);
+}
+
+.billing-invoice-link:hover {
+    color: #0d47a1;
+}
+
+.billing-invoice-pending {
+    color: #999;
+}
+
+.billing-invoice-upload {
+    color: #999;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.billing-invoice-upload:hover {
+    color: #1976d2;
+    text-decoration: underline;
+}
+
+.billing-invoice-remove {
+    background: none;
+    border: none;
+    color: #999;
+    cursor: pointer;
+    font-size: 13px;
+    margin-left: 4px;
+    padding: 0 2px;
+}
+
+.billing-invoice-remove:hover {
+    color: #d32f2f;
+}

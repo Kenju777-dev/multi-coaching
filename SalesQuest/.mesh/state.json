@@ -1,0 +1,118 @@
+{
+  "version": 2,
+  "workflowStatus": "ready",
+  "planStatus": "synced",
+  "specs": [
+    {
+      "path": "..\\プロジェクト\\phase3-基本設計\\3_承認済み成果物\\table-definition.md",
+      "status": "reviewed",
+      "registeredAt": "2026-02-03T10:24:20.196Z",
+      "refinedAt": "2026-02-03T10:26:47.568Z",
+      "reviewedAt": "2026-02-03T10:27:14.988Z"
+    },
+    {
+      "path": "..\\プロジェクト\\phase3-基本設計\\3_承認済み成果物\\api-design.md",
+      "status": "reviewed",
+      "registeredAt": "2026-02-03T10:24:26.101Z",
+      "refinedAt": "2026-02-03T10:26:47.914Z",
+      "reviewedAt": "2026-02-03T10:27:15.342Z"
+    },
+    {
+      "path": "..\\プロジェクト\\phase3-基本設計\\3_承認済み成果物\\architecture-design.md",
+      "status": "reviewed",
+      "registeredAt": "2026-02-03T10:24:32.384Z",
+      "refinedAt": "2026-02-03T10:26:48.233Z",
+      "reviewedAt": "2026-02-03T10:27:15.665Z"
+    },
+    {
+      "path": "..\\プロジェクト\\phase4-詳細設計\\3_承認済み成果物\\class-specification.md",
+      "status": "reviewed",
+      "registeredAt": "2026-02-03T10:24:38.834Z",
+      "refinedAt": "2026-02-03T10:27:01.715Z",
+      "reviewedAt": "2026-02-03T10:27:21.003Z"
+    },
+    {
+      "path": "..\\プロジェクト\\phase4-詳細設計\\3_承認済み成果物\\physical-db-design.md",
+      "status": "reviewed",
+      "registeredAt": "2026-02-03T10:24:45.385Z",
+      "refinedAt": "2026-02-03T10:27:02.078Z",
+      "reviewedAt": "2026-02-03T10:27:21.363Z"
+    },
+    {
+      "path": "..\\プロジェクト\\phase4-詳細設計\\3_承認済み成果物\\security-detailed-design.md",
+      "status": "reviewed",
+      "registeredAt": "2026-02-03T10:24:55.963Z",
+      "refinedAt": "2026-02-03T10:27:02.410Z",
+      "reviewedAt": "2026-02-03T10:27:21.739Z"
+    },
+    {
+      "path": "..\\プロジェクト\\phase4-詳細設計\\3_承認済み成果物\\design-policy.md",
+      "status": "reviewed",
+      "registeredAt": "2026-02-03T10:24:59.517Z",
+      "refinedAt": "2026-02-03T10:27:02.760Z",
+      "reviewedAt": "2026-02-03T10:27:22.117Z"
+    },
+    {
+      "path": "..\\プロジェクト\\phase4-詳細設計\\3_承認済み成果物\\package-structure.md",
+      "status": "reviewed",
+      "registeredAt": "2026-02-03T10:25:03.488Z",
+      "refinedAt": "2026-02-03T10:27:03.138Z",
+      "reviewedAt": "2026-02-03T10:27:22.466Z"
+    },
+    {
+      "path": "..\\プロジェクト\\phase3-基本設計\\3_承認済み成果物\\er-model.md",
+      "status": "reviewed",
+      "registeredAt": "2026-02-03T10:25:32.402Z",
+      "refinedAt": "2026-02-03T10:26:48.582Z",
+      "reviewedAt": "2026-02-03T10:27:16.016Z"
+    },
+    {
+      "path": "..\\プロジェクト\\phase3-基本設計\\3_承認済み成果物\\screen-transition.md",
+      "status": "reviewed",
+      "registeredAt": "2026-02-03T10:25:32.758Z",
+      "refinedAt": "2026-02-03T10:26:58.796Z",
+      "reviewedAt": "2026-02-03T10:27:18.170Z"
+    },
+    {
+      "path": "..\\プロジェクト\\phase3-基本設計\\3_承認済み成果物\\security-design.md",
+      "status": "reviewed",
+      "registeredAt": "2026-02-03T10:25:33.091Z",
+      "refinedAt": "2026-02-03T10:26:59.169Z",
+      "reviewedAt": "2026-02-03T10:27:18.512Z"
+    },
+    {
+      "path": "..\\プロジェクト\\phase3-基本設計\\3_承認済み成果物\\subsystem-list.md",
+      "status": "reviewed",
+      "registeredAt": "2026-02-03T10:25:33.441Z",
+      "refinedAt": "2026-02-03T10:26:59.492Z",
+      "reviewedAt": "2026-02-03T10:27:18.879Z"
+    }
+  ],
+  "phases": [
+    {
+      "name": "Phase1-基盤構築",
+      "status": "in_progress",
+      "workflowStatus": "in_progress",
+      "planStatus": "empty",
+      "description": "データベース、認証基盤、共通コンポーネントの構築",
+      "specs": [],
+      "tasks": [
+        {
+          "name": "auth-api",
+          "status": "in_progress",
+          "startedAt": "2026-02-03T14:52:34.143Z",
+          "tddStep": "design",
+          "tddSubStep": "design.drafting",
+          "tests": [
+            "tests/api/auth.test.ts"
+          ]
+        }
+      ],
+      "startedAt": "2026-02-03T14:52:27.160Z"
+    }
+  ],
+  "createdAt": "2026-02-03T10:23:24.597Z",
+  "updatedAt": "2026-02-03T14:52:34.143Z",
+  "currentPhase": "Phase1-基盤構築",
+  "currentTask": "auth-api"
+}

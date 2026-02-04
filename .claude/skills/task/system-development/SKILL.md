@@ -153,11 +153,62 @@ cp -r phase3-基本設計/3_承認済み成果物/プロトタイプ/design/ app
 cp -r phase3-基本設計/3_承認済み成果物/プロトタイプ/src/templates/ apps/web/src/templates/
 cp -r phase3-基本設計/3_承認済み成果物/プロトタイプ/src/components/ apps/web/src/components/
 
-# 2. specs/を仕様書として登録
+# 2. HTMLプロトタイプのCSSも参照用にコピー
+cp -r phase3-基本設計/3_承認済み成果物/prototype/css/ apps/web/styles/prototype/
+
+# 3. specs/を仕様書として登録
 mesh spec register phase3-基本設計/3_承認済み成果物/プロトタイプ/specs/画面一覧.json
 mesh spec register phase3-基本設計/3_承認済み成果物/プロトタイプ/specs/動的処理一覧.json
 # ... 他のspecsファイルも登録
 ```
+
+### UI継承の強制ルール
+
+> **これらのルールは必須であり、違反した場合 Gate 5-C で検出される。**
+
+| ルール | 内容 | 検証方法 |
+|--------|------|----------|
+| **テンプレート使用必須** | Page層はテンプレートをimportして使用 | Gate 5-C: importチェック |
+| **グローバルCSS必須** | globals.css にプロトタイプのCSS変数を定義 | Gate 5-C: ファイル存在チェック |
+| **共通レイアウト必須** | layout.tsx にサイドバー・ヘッダーを実装 | Gate 5-C: 参照チェック |
+| **色直書き禁止** | インラインスタイルでの `#007bff` 等の直書き禁止 | Gate 5-C: パターン検出 |
+| **フォント踏襲** | プロトタイプのフォント（Noto Sans JP等）を使用 | Gate 5-C: CSS確認 |
+
+#### 禁止パターン
+
+```tsx
+// ❌ 禁止: インラインスタイルでの色直書き
+<div style={{ backgroundColor: '#007bff', color: 'white' }}>
+
+// ✓ 正しい: CSS変数またはデザイントークンの使用
+<div className="btn-primary">
+
+// ❌ 禁止: UIのゼロからの独自実装
+export default function DashboardPage() {
+  return <div style={{ padding: '2rem' }}>...</div>;
+}
+
+// ✓ 正しい: テンプレートのimport
+import { DashboardTemplate } from '@/templates/DashboardTemplate';
+export default function DashboardPage() {
+  return <DashboardTemplate data={data} />;
+}
+```
+
+#### Gate 5-C（UI整合性ゲート）
+
+```bash
+node .claude/scripts/gate5-ui-fidelity.js <project-path>
+```
+
+| チェック | 検証方法 |
+|---------|---------|
+| 共通レイアウトにサイドバー | layout.tsx 内の Sidebar 参照 |
+| グローバルCSS存在 | globals.css ファイル存在 |
+| CSS変数定義 | --primary 等のカスタムプロパティ |
+| Noto Sans JPフォント | フォント指定の有無 |
+| インラインスタイル色直書き | ハードコード色パターン検出 |
+| テンプレート使用 | templates/ の import 有無 |
 
 ### Presentational/Container パターン
 
