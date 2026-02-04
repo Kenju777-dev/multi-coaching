@@ -3,9 +3,55 @@
  *
  * 文字列中の $VAR / ${VAR} を process.env で展開するヘルパー
  * + 必須環境変数の事前チェック機能
+ * + .env ファイルからの環境変数読み込み
  */
 
 const path = require('path');
+const fs = require('fs');
+
+/**
+ * プロジェクトルートの .env ファイルを読み込み process.env にセットする
+ * - # 行・空行はスキップ
+ * - クォート（' / "）は除去
+ * - 既存のシェル環境変数は上書きしない（シェル優先）
+ */
+function loadDotEnv() {
+  const projectRoot = path.resolve(__dirname, '..', '..');
+  const envPath = path.join(projectRoot, '.env');
+
+  if (!fs.existsSync(envPath)) {
+    return;
+  }
+
+  const content = fs.readFileSync(envPath, 'utf-8');
+  for (const line of content.split('\n')) {
+    const trimmed = line.trim();
+    // 空行・コメント行はスキップ
+    if (!trimmed || trimmed.startsWith('#')) continue;
+
+    const eqIndex = trimmed.indexOf('=');
+    if (eqIndex === -1) continue;
+
+    const key = trimmed.slice(0, eqIndex).trim();
+    let value = trimmed.slice(eqIndex + 1).trim();
+
+    // クォート除去（先頭と末尾が同じクォートで囲まれている場合）
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+
+    // 既存のシェル環境変数は上書きしない
+    if (process.env[key] === undefined) {
+      process.env[key] = value;
+    }
+  }
+}
+
+// require 時に自動実行
+loadDotEnv();
 
 /**
  * 文字列中の $VAR / ${VAR} を process.env で展開する
@@ -60,15 +106,17 @@ function checkRequiredEnvVars() {
   }
 
   console.error('────────────────────────────────────────────────────────────');
-  console.error('  設定方法（~/.bashrc に追記）:');
+  console.error('  設定方法:');
   console.error('');
-  for (const v of missing) {
-    console.error(`    export ${v.name}="${v.recommended}"`);
-  }
+  console.error('  方法1: セットアップスクリプト（推奨）');
   console.error('');
-  console.error('  追記後、反映するには:');
+  console.error('    cd /path/to/NickQ-system');
+  console.error('    node setup.js');
   console.error('');
-  console.error('    source ~/.bashrc');
+  console.error('  方法2: 手動で .env を作成');
+  console.error('');
+  console.error('    cp .env.example .env');
+  console.error('    # .env を編集して値を設定');
   console.error('');
   console.error('════════════════════════════════════════════════════════════');
   console.error('');
@@ -76,4 +124,4 @@ function checkRequiredEnvVars() {
   return false;
 }
 
-module.exports = { expandEnv, checkRequiredEnvVars };
+module.exports = { expandEnv, checkRequiredEnvVars, loadDotEnv };
