@@ -126,71 +126,6 @@ function findProjectRoot(startPath) {
   return null;
 }
 
-// プロトタイプ資産をスキャン（Phase 3のみ）
-function scanPrototypeAssets(approvedPath, config) {
-  const prototypeDir = join(approvedPath, 'プロトタイプ');
-  const htmlPrototypeDir = join(approvedPath, 'prototype');
-  const assets = [];
-
-  // プロトタイプIncludeパターンに基づくスキャン
-  const includePatterns = config.prototypeIncludePatterns || [
-    'プロトタイプ/design/**',
-    'プロトタイプ/specs/**',
-    'プロトタイプ/src/templates/**',
-    'プロトタイプ/src/components/**'
-  ];
-
-  // Reactプロトタイプ（プロトタイプ/）のスキャン
-  if (existsSync(prototypeDir)) {
-    function scanProtoDir(dirPath, relativePath) {
-      if (!existsSync(dirPath)) return;
-      const entries = readdirSync(dirPath);
-      for (const entry of entries) {
-        const fullPath = join(dirPath, entry);
-        const relPath = relativePath ? `${relativePath}/${entry}` : entry;
-        const stat = statSync(fullPath);
-        if (stat.isDirectory()) {
-          scanProtoDir(fullPath, relPath);
-        } else {
-          // includeパターンに一致するか
-          const protoRelPath = `プロトタイプ/${relPath}`;
-          const matches = includePatterns.some(pattern => {
-            const regexStr = pattern
-              .replace(/[.+^${}()|[\]\\]/g, '\\$&')
-              .replace(/\*\*/g, '.*')
-              .replace(/\*/g, '[^/]*');
-            return new RegExp(`^${regexStr}$`, 'i').test(protoRelPath);
-          });
-          if (matches) {
-            assets.push(protoRelPath);
-          }
-        }
-      }
-    }
-    scanProtoDir(prototypeDir, '');
-  }
-
-  // HTMLプロトタイプ（prototype/）のスキャン
-  if (existsSync(htmlPrototypeDir)) {
-    function scanHtmlProtoDir(dirPath, relativePath) {
-      const entries = readdirSync(dirPath);
-      for (const entry of entries) {
-        const fullPath = join(dirPath, entry);
-        const relPath = relativePath ? `${relativePath}/${entry}` : entry;
-        const stat = statSync(fullPath);
-        if (stat.isDirectory()) {
-          scanHtmlProtoDir(fullPath, relPath);
-        } else {
-          assets.push(`prototype/${relPath}`);
-        }
-      }
-    }
-    scanHtmlProtoDir(htmlPrototypeDir, '');
-  }
-
-  return assets;
-}
-
 // マニフェストを生成
 function generateManifest(phaseNumber, projectPath) {
   const phaseName = PHASE_NAMES[phaseNumber];
@@ -214,17 +149,10 @@ function generateManifest(phaseNumber, projectPath) {
   }
 
   const config = loadExcludePatterns();
-
-  // プロトタイプ関連フォルダを除外対象に追加（files欄への重複防止）
-  const excludeFolders = [...(config.excludeFolders || [])];
-  if (phaseNumber === 3) {
-    excludeFolders.push('プロトタイプ', 'prototype');
-  }
-
-  const result = scanDirectory(approvedPath, config.excludePatterns, excludeFolders);
+  const result = scanDirectory(approvedPath, config.excludePatterns, config.excludeFolders);
 
   const manifest = {
-    version: '2.0.0',
+    version: '1.0.0',
     generatedAt: new Date().toISOString(),
     phase: phaseNumber,
     phaseName: phaseName,
@@ -237,13 +165,6 @@ function generateManifest(phaseNumber, projectPath) {
     totalFiles: result.files.length,
     totalExcluded: result.excluded.length
   };
-
-  // Phase 3: プロトタイプ資産を別フィールドで管理
-  if (phaseNumber === 3) {
-    const prototypeAssets = scanPrototypeAssets(approvedPath, config);
-    manifest.prototypeAssets = prototypeAssets.sort();
-    manifest.totalPrototypeAssets = prototypeAssets.length;
-  }
 
   return manifest;
 }
@@ -263,20 +184,6 @@ function displayManifest(manifest) {
     console.log(`  ✓ ${file}`);
   });
   console.log('');
-
-  // プロトタイプ資産の表示（Phase 3のみ）
-  if (manifest.prototypeAssets && manifest.prototypeAssets.length > 0) {
-    console.log(`■ プロトタイプ資産（Phase 5 UI連携対象）（${manifest.totalPrototypeAssets}件）`);
-    manifest.prototypeAssets.forEach(file => {
-      console.log(`  ✓ ${file}`);
-    });
-    console.log('');
-  } else if (manifest.phase === 3) {
-    console.log('⚠ プロトタイプ資産が見つかりません');
-    console.log('  Phase 5でUIを正しく引き継ぐには、プロトタイプのReactコンポーネント化が必要です');
-    console.log('  対象: プロトタイプ/design/, プロトタイプ/src/templates/, プロトタイプ/src/components/');
-    console.log('');
-  }
 
   if (manifest.excluded.length > 0) {
     console.log(`■ 除外（開発に不要）（${manifest.totalExcluded}件）`);

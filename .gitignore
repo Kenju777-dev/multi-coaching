@@ -12,10 +12,4 @@ Thumbs.db
 *.tmp
 *.bak
 ~$*
-login_tmp.json
-nul
 .claude/settings.local.json
-
-# Nested git repos
-SalesQuest/.git/
-SalesQuest/.git_backup/
