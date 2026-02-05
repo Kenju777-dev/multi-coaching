@@ -27,7 +27,7 @@
       "taskType": "prototype",
       "source": {
         "type": "local",
-        "localPath": "C:\\Users\\吉沢耕太\\Desktop\\claude\\NickQ-prototype",
+        "localPath": "$NICKQ_PROJECTS_DIR/NickQ-prototype",
         "githubUrl": "https://github.com/Cizimy/NickQ-prototype",
         "branch": "main"
       },
@@ -64,7 +64,7 @@
       "taskType": "development",
       "source": {
         "type": "local",
-        "localPath": "C:\\Users\\吉沢耕太\\Desktop\\claude\\NickQ-dev",
+        "localPath": "$NICKQ_PROJECTS_DIR/NickQ-dev",
         "githubUrl": "https://github.com/Cizimy/NickQ-dev",
         "branch": "main"
       },
@@ -88,7 +88,7 @@
       "taskType": "modification",
       "source": {
         "type": "local",
-        "localPath": "C:\\Users\\吉沢耕太\\Desktop\\claude\\NickQ-dev",
+        "localPath": "$NICKQ_PROJECTS_DIR/NickQ-dev",
         "githubUrl": "",
         "branch": "main"
       },
