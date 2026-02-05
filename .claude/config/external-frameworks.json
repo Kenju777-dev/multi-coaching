@@ -18,8 +18,7 @@
   "repositoryPolicy": {
     "policy": "auto",
     "syncOnSessionStart": true,
-    "syncIntervalMs": 3600000,
-    "description": "auto: ローカルあれば使用、なければClone / always: 毎回Pull / never: ローカル必須 / syncOnSessionStart: セッション開始時の自動同期 / syncIntervalMs: 同期間隔（1時間）"
+    "description": "auto: ローカルあれば使用、なければClone / always: 毎回Pull / never: ローカル必須 / syncOnSessionStart: セッション開始時の自動同期"
   },
 
   "frameworks": {
