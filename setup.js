@@ -60,10 +60,18 @@ function verify() {
   console.log('--- 検証完了 ---');
 }
 
+// ── sync ────────────────────────────────────────────────
+function sync() {
+  console.log('--- 外部リポジトリ同期 ---');
+  const script = path.join(PROJECT_ROOT, '.claude', 'scripts', 'sync-external-repos.js');
+  execSync(`node "${script}" --force`, { stdio: 'inherit' });
+  console.log('--- 同期完了 ---');
+}
+
 // ── main ────────────────────────────────────────────────
 const subcommand = process.argv[2];
 
-const commands = { clone, env, verify };
+const commands = { clone, env, verify, sync };
 
 if (subcommand === '--help' || subcommand === '-h') {
   console.log('使用方法:');
@@ -71,6 +79,7 @@ if (subcommand === '--help' || subcommand === '-h') {
   console.log('  node setup.js clone    関連リポジトリの clone');
   console.log('  node setup.js env      .env ファイルの生成');
   console.log('  node setup.js verify   環境設定の検証');
+  console.log('  node setup.js sync     外部リポジトリを最新化（git pull）');
   process.exit(0);
 }
 

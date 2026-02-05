@@ -17,7 +17,8 @@
 
   "repositoryPolicy": {
     "policy": "auto",
-    "description": "auto: ローカルあれば使用、なければClone / always: 毎回Pull / never: ローカル必須"
+    "syncOnSessionStart": true,
+    "description": "auto: ローカルあれば使用、なければClone / always: 毎回Pull / never: ローカル必須 / syncOnSessionStart: セッション開始時の自動同期"
   },
 
   "frameworks": {
@@ -29,7 +30,7 @@
         "type": "local",
         "localPath": "$NICKQ_PROJECTS_DIR/NickQ-prototype",
         "githubUrl": "https://github.com/Cizimy/NickQ-prototype",
-        "branch": "main"
+        "branch": "master"
       },
       "timeout": 600000,
       "inputFiles": {
@@ -66,7 +67,7 @@
         "type": "local",
         "localPath": "$NICKQ_PROJECTS_DIR/NickQ-dev",
         "githubUrl": "https://github.com/Cizimy/NickQ-dev",
-        "branch": "main"
+        "branch": "master"
       },
       "timeout": 900000,
       "setupScript": "scripts/setup-mesh.sh",
@@ -90,7 +91,7 @@
         "type": "local",
         "localPath": "$NICKQ_PROJECTS_DIR/NickQ-dev",
         "githubUrl": "",
-        "branch": "main"
+        "branch": "master"
       },
       "timeout": 600000,
       "inputFiles": {
