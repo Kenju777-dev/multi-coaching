@@ -31,7 +31,7 @@
         "type": "local",
         "localPath": "$NICKQ_PROJECTS_DIR/NickQ-prototype",
         "githubUrl": "https://github.com/Cizimy/NickQ-prototype",
-        "branch": "main"
+        "branch": "master"
       },
       "timeout": 600000,
       "inputFiles": {
@@ -68,7 +68,7 @@
         "type": "local",
         "localPath": "$NICKQ_PROJECTS_DIR/NickQ-dev",
         "githubUrl": "https://github.com/Cizimy/NickQ-dev",
-        "branch": "main"
+        "branch": "master"
       },
       "timeout": 900000,
       "setupScript": "scripts/setup-mesh.sh",
@@ -92,7 +92,7 @@
         "type": "local",
         "localPath": "$NICKQ_PROJECTS_DIR/NickQ-dev",
         "githubUrl": "",
-        "branch": "main"
+        "branch": "master"
       },
       "timeout": 600000,
       "inputFiles": {

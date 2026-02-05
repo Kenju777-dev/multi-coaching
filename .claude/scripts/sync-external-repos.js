@@ -3,13 +3,18 @@
  * sync-external-repos.js
  *
  * 外部フレームワーク（NickQ-prototype, NickQ-dev）を最新化する同期スクリプト
- * Claude Code セッション開始時やフック経由で自動実行される
+ * Claude Code セッション開始時に1回のみ自動実行される
  *
  * 使用方法:
- *   node sync-external-repos.js           # 通常実行（閾値チェックあり）
+ *   node sync-external-repos.js           # 通常実行（セッション内で1回のみ）
  *   node sync-external-repos.js --force   # 強制同期
  *   node sync-external-repos.js --status  # 状態表示のみ
  *   node sync-external-repos.js --quiet   # 出力抑制（フック用）
+ *
+ * セッション管理:
+ *   - 環境変数 CLAUDE_SESSION_ID があればそれを使用
+ *   - なければ TTY + 日付（同一ターミナル・同一日 = 同一セッション）
+ *   - 同一セッション内では2回目以降の実行はスキップ
  */
 
 const fs = require('fs');
@@ -23,7 +28,6 @@ const { expandEnv, checkRequiredEnvVars } = require('./expand-env');
 
 const CONFIG_PATH = path.join(__dirname, '..', 'config', 'external-frameworks.json');
 const STATE_PATH = path.join(__dirname, '..', 'sync-state.json');
-const DEFAULT_SYNC_INTERVAL_MS = 3600000; // 1時間
 
 // =============================================================================
 // ヘルパー関数
@@ -56,6 +60,7 @@ function loadState() {
   if (!fs.existsSync(STATE_PATH)) {
     return {
       lastSync: null,
+      sessionId: null,
       repositories: {}
     };
   }
@@ -65,6 +70,7 @@ function loadState() {
     log('WARN', `状態ファイルの読み込みに失敗: ${e.message}`);
     return {
       lastSync: null,
+      sessionId: null,
       repositories: {}
     };
   }
@@ -74,14 +80,53 @@ function saveState(state) {
   fs.writeFileSync(STATE_PATH, JSON.stringify(state, null, 2), 'utf-8');
 }
 
-function shouldSync(state, intervalMs) {
+/**
+ * 現在のセッションIDを取得
+ * 優先順位:
+ * 1. CLAUDE_SESSION_ID 環境変数
+ * 2. TTY + 日付（同一ターミナル・同一日を同一セッションとみなす）
+ */
+function getSessionId() {
+  // 環境変数があれば優先使用
+  if (process.env.CLAUDE_SESSION_ID) {
+    return process.env.CLAUDE_SESSION_ID;
+  }
+
+  // TTYを取得（同一ターミナルセッションの識別）
+  let ttyName = 'notty';
+  try {
+    const ttyResult = execSync('tty 2>/dev/null || echo notty', {
+      encoding: 'utf-8',
+      stdio: ['pipe', 'pipe', 'pipe']
+    }).trim().replace(/\n/g, '').replace(/\s+/g, '-');
+    // TTYパスを短縮（/dev/pts/0 → pts-0）
+    ttyName = ttyResult.replace('/dev/', '').replace(/\//g, '-');
+  } catch (e) {
+    // TTY取得失敗時はnottyを使用
+  }
+
+  // 日付を追加（1日1回同期を保証）
+  const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+
+  return `${ttyName}-${today}`;
+}
+
+/**
+ * 同期が必要か判定（セッションベース）
+ * 同一セッション内では1回のみ同期を実行
+ */
+function shouldSync(state, currentSessionId) {
+  // 初回は必ず実行
   if (!state.lastSync) {
     return true;
   }
 
-  const lastSyncTime = new Date(state.lastSync).getTime();
-  const now = Date.now();
-  return (now - lastSyncTime) >= intervalMs;
+  // 同一セッションなら実行済みとしてスキップ
+  if (state.sessionId === currentSessionId) {
+    return false;
+  }
+
+  return true;
 }
 
 function getGitCommit(repoPath) {
@@ -195,11 +240,17 @@ function syncRepository(frameworkName, source, state) {
 
 function showStatus() {
   const state = loadState();
+  const currentSessionId = getSessionId();
 
   console.log('');
   console.log('════════════════════════════════════════════════════════════');
   console.log('  外部リポジトリ同期状態');
   console.log('════════════════════════════════════════════════════════════');
+  console.log('');
+
+  console.log(`  現在のセッションID: ${currentSessionId}`);
+  console.log(`  前回のセッションID: ${state.sessionId || '(なし)'}`);
+  console.log(`  同一セッション: ${state.sessionId === currentSessionId ? 'はい（同期スキップ）' : 'いいえ（同期実行）'}`);
   console.log('');
 
   if (state.lastSync) {
@@ -251,15 +302,13 @@ function main() {
   const config = loadConfig();
   const state = loadState();
 
-  // 同期間隔の取得
-  const syncIntervalMs = config.repositoryPolicy?.syncIntervalMs || DEFAULT_SYNC_INTERVAL_MS;
+  // セッションIDの取得
+  const currentSessionId = getSessionId();
 
-  // 同期が必要か判定
-  if (!forceSync && !shouldSync(state, syncIntervalMs)) {
+  // 同期が必要か判定（セッションベース）
+  if (!forceSync && !shouldSync(state, currentSessionId)) {
     if (!quietMode) {
-      const lastSyncDate = new Date(state.lastSync);
-      const nextSyncTime = new Date(lastSyncDate.getTime() + syncIntervalMs);
-      log('SKIP', `同期間隔内のためスキップ (次回: ${nextSyncTime.toLocaleString()})`);
+      log('SKIP', `同一セッション内のためスキップ (sessionId: ${currentSessionId})`);
     }
     process.exit(0);
   }
@@ -298,8 +347,9 @@ function main() {
     };
   }
 
-  // 全体の状態を更新
+  // 全体の状態を更新（セッションIDを記録）
   state.lastSync = new Date().toISOString();
+  state.sessionId = currentSessionId;
   saveState(state);
 
   if (!quietMode) {
