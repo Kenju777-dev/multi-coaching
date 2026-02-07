@@ -292,9 +292,61 @@ Write-Host ""
 $prompt = Get-Content -Path "${promptFileName}" -Raw -Encoding UTF8
 & $claudePath --dangerously-skip-permissions $prompt
 
+# ===== Post-completion processing =====
+$taskId = "${taskId}"
+$promptFile = "${promptFileName}"
+$resultFile = ".task-results/$($taskId).json"
+
 Write-Host ""
 Write-Host "========================================"
-Write-Host "  Task completed. Press Enter to close."
+Write-Host "  Post-completion check"
+Write-Host "========================================"
+
+if (Test-Path $resultFile) {
+    $result = Get-Content $resultFile -Raw | ConvertFrom-Json
+    $status = $result.status
+    $artifactCount = $result.artifacts.Count
+
+    if ($status -eq "completed") {
+        Write-Host "  Status: $status" -ForegroundColor Green
+    } elseif ($status -eq "partial") {
+        Write-Host "  Status: $status" -ForegroundColor Yellow
+    } else {
+        Write-Host "  Status: $status" -ForegroundColor Red
+    }
+    Write-Host "  Artifacts: $artifactCount files"
+
+    # Git commit (completed の場合のみ)
+    if ($status -eq "completed") {
+        Write-Host ""
+        Write-Host "  Git committing..." -ForegroundColor Cyan
+
+        # Clean up temp prompt file (no longer needed, already read by Claude CLI)
+        if (Test-Path $promptFile) {
+            Remove-Item -Path $promptFile -Force -ErrorAction SilentlyContinue
+        }
+
+        git add -A
+
+        # Unstage temp script files (still running, can't delete)
+        git reset HEAD -- ".run-claude-task-*" 2>$null
+        git reset HEAD -- ".task-prompt-*" 2>$null
+
+        git commit -m "Task $($taskId) completed (auto-commit)"
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "  Git commit: OK" -ForegroundColor Green
+        } else {
+            Write-Host "  Git commit: skipped (nothing to commit or error)" -ForegroundColor Yellow
+        }
+    }
+} else {
+    Write-Host "  Result file not found: $resultFile" -ForegroundColor Red
+    Write-Host "  Task may not have completed properly." -ForegroundColor Red
+}
+
+Write-Host ""
+Write-Host "========================================"
+Write-Host "  Press Enter to close."
 Write-Host "========================================"
 Read-Host
 `;
@@ -424,6 +476,57 @@ function collectResults(frameworkPath, taskId, config) {
   };
 }
 
+async function pollForResult(frameworkPath, taskId, config, options = {}) {
+  const { interval = 10000, timeout = 600000 } = options;
+  const resultsDir = path.join(frameworkPath, config.directories.taskResults);
+  const resultFile = path.join(resultsDir, `${taskId}.json`);
+  const startTime = Date.now();
+
+  log('INFO', `ポーリング開始: ${resultFile}`);
+  log('INFO', `間隔: ${interval / 1000}秒, タイムアウト: ${timeout / 1000}秒`);
+
+  // 既存の結果ファイルがある場合、ポーリング開始前の mtime を記録
+  let existingMtime = 0;
+  if (fs.existsSync(resultFile)) {
+    existingMtime = fs.statSync(resultFile).mtimeMs;
+    log('WARN', `既存の結果ファイルを検出（前回の実行結果の可能性）。新しい結果を待機します...`);
+  }
+
+  while (Date.now() - startTime < timeout) {
+    if (fs.existsSync(resultFile)) {
+      try {
+        const stat = fs.statSync(resultFile);
+        // 既存ファイルが更新されていない場合はスキップ（前回の結果）
+        if (existingMtime > 0 && stat.mtimeMs <= existingMtime) {
+          // まだ更新されていない → 待機続行
+        } else {
+          const content = fs.readFileSync(resultFile, 'utf-8');
+          const result = JSON.parse(content);
+          const elapsed = Math.round((Date.now() - startTime) / 1000);
+          process.stdout.write('\n');
+          log('SUCCESS', `結果ファイルを検出 (${elapsed}秒後): status=${result.status}`);
+          return result;
+        }
+      } catch (e) {
+        // JSONパースエラー（書き込み中の可能性） → 次の間隔まで待つ
+        log('WARN', `結果ファイルの読み込みに失敗（書き込み中？）: ${e.message}`);
+      }
+    }
+
+    // 進捗表示
+    const elapsed = Math.round((Date.now() - startTime) / 1000);
+    const remaining = Math.round((timeout - (Date.now() - startTime)) / 1000);
+    process.stdout.write(`\r  待機中... ${elapsed}秒経過 (残り${remaining}秒)  `);
+
+    await new Promise(r => setTimeout(r, interval));
+  }
+
+  // タイムアウト
+  process.stdout.write('\n');
+  log('ERROR', `ポーリングタイムアウト: ${timeout / 1000}秒`);
+  return null;
+}
+
 function copyResultToLocal(result, taskId, config) {
   const localResultsDir = path.join(process.cwd(), config.directories.taskResults);
   if (!fs.existsSync(localResultsDir)) {
@@ -459,6 +562,8 @@ async function main() {
   --timeout         タイムアウト（ミリ秒、デフォルト: 設定ファイルの値）
   --new-window      別ウィンドウで実行（バックグラウンド）
   --wait            別ウィンドウで実行し、完了を待つ（--new-window と併用）
+  --poll            別ウィンドウで実行後、結果ファイルをポーリングで待機
+                    （--new-window と併用）
   --check-result    結果ファイルの確認のみ（実行はしない）
   --dry-run         実際には実行せず、設定を確認のみ
   --help, -h        このヘルプを表示
@@ -475,6 +580,9 @@ async function main() {
 
   # 別ウィンドウで実行し、完了を待つ
   node invoke-external-framework.js -f NickQ-prototype -t .task-handoff/Task-EXT-001.md --new-window --wait
+
+  # 別ウィンドウで実行し、結果ファイルをポーリングで待機
+  node invoke-external-framework.js -f NickQ-prototype -t .task-handoff/Task-EXT-001.md --new-window --poll
 
   # 結果確認のみ
   node invoke-external-framework.js -f NickQ-prototype -t .task-handoff/Task-EXT-001.md --check-result
@@ -504,6 +612,7 @@ async function main() {
   const dryRun = args.includes('--dry-run');
   const newWindow = args.includes('--new-window');
   const waitForWindow = args.includes('--wait');
+  const pollEnabled = args.includes('--poll');
   const checkResultOnly = args.includes('--check-result');
 
   if (!frameworkName) {
@@ -653,16 +762,47 @@ async function main() {
       frameworkName
     });
 
-    // バックグラウンド実行の場合は結果収集をスキップ
+    // バックグラウンド実行の場合
     if (cliResult.background) {
-      log('INFO', '');
-      log('INFO', '=== 別ウィンドウで実行中 ===');
-      log('INFO', `外部フレームワーク: ${frameworkName}`);
-      log('INFO', `タスクID: ${taskId}`);
-      log('INFO', '');
-      log('INFO', '処理完了後、以下のコマンドで結果を確認:');
-      log('INFO', `  node .claude/scripts/invoke-external-framework.js -f ${frameworkName} -t ${taskPath} --check-result`);
-      process.exit(0);
+      if (pollEnabled) {
+        // ポーリングモード: 結果ファイルを監視
+        log('INFO', '');
+        log('INFO', '=== 別ウィンドウで実行中（ポーリング待機） ===');
+        log('INFO', `外部フレームワーク: ${frameworkName}`);
+        log('INFO', `タスクID: ${taskId}`);
+        log('INFO', '');
+
+        const pollInterval = config.polling?.intervalMs || 10000;
+        const pollTimeout = parseInt(timeoutArg) || framework.timeout || DEFAULT_TIMEOUT;
+        const pollResult = await pollForResult(frameworkPath, taskId, config, {
+          interval: pollInterval,
+          timeout: pollTimeout
+        });
+
+        if (!pollResult) {
+          // タイムアウト
+          log('WARN', '');
+          log('WARN', '=== ポーリングタイムアウト ===');
+          log('WARN', `${pollTimeout / 1000}秒経過しましたが、結果ファイルが生成されませんでした。`);
+          log('WARN', '外部ウィンドウがまだ実行中の可能性があります。');
+          log('INFO', '');
+          log('INFO', '手動で結果を確認してください:');
+          log('INFO', `  node .claude/scripts/invoke-external-framework.js -f ${frameworkName} -t ${taskPath} --check-result`);
+          process.exit(1);
+        }
+        // ポーリング成功 → 後続の「9. 結果収集」へフォールスルー
+        log('INFO', 'ポーリングで結果を検出。結果検証に進みます...');
+      } else {
+        // 従来のバックグラウンド実行（すぐ戻る）
+        log('INFO', '');
+        log('INFO', '=== 別ウィンドウで実行中 ===');
+        log('INFO', `外部フレームワーク: ${frameworkName}`);
+        log('INFO', `タスクID: ${taskId}`);
+        log('INFO', '');
+        log('INFO', '処理完了後、以下のコマンドで結果を確認:');
+        log('INFO', `  node .claude/scripts/invoke-external-framework.js -f ${frameworkName} -t ${taskPath} --check-result`);
+        process.exit(0);
+      }
     }
 
     // 9. 結果収集

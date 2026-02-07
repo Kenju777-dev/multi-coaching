@@ -107,6 +107,11 @@
       ]
     }
   },
+  "polling": {
+    "enabled": true,
+    "intervalMs": 10000,
+    "description": "--poll オプション使用時のデフォルト間隔（ミリ秒）"
+  },
   "directories": {
     "taskHandoff": ".task-handoff",
     "taskResults": ".task-results"
