@@ -163,9 +163,33 @@ function extractTaskId(taskContent) {
   return match ? match[1] : `Task-EXT-${Date.now()}`;
 }
 
+function resolveClaudePath() {
+  try {
+    const cmd = process.platform === 'win32' ? 'where claude' : 'which claude';
+    const result = execSync(cmd, { encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
+    // where claude は複数行返すことがあるので最初の行を使用
+    const firstLine = result.split(/\r?\n/)[0].trim();
+    if (firstLine) {
+      log('INFO', `Claude CLI パス: ${firstLine}`);
+      return firstLine;
+    }
+  } catch (e) {
+    log('WARN', `Claude CLI のパス解決に失敗しました: ${e.message}`);
+  }
+  log('WARN', 'Claude CLI パスをフォールバック: claude（PATH依存）');
+  return 'claude';
+}
+
 function buildPrompt(taskContent, frameworkPath, taskId) {
   return `
 あなたはタスク受信モードで動作しています。
+
+【技術スタックの優先順位 - 厳守】
+1. タスク指示書の「プロジェクト固有」技術スタック ← 最優先
+2. タスク指示書の「デフォルト」技術スタック
+3. 本フレームワークの標準定義（prototype-rules.md / TECH-STACK.md）
+※ 参考資料（HTMLモックアップ等）の技術は使用禁止。指定された技術スタックで再実装すること。
+※ 参考資料のclassName, CSSクラス, HTMLタグ構造をそのままコピーしないこと。
 
 以下のタスク指示書に従って作業を実行してください。
 
@@ -242,8 +266,10 @@ function invokeClaudeCli(frameworkPath, prompt, timeout, options = {}) {
       // ファイル名にプロジェクト名、フレームワーク名、タスクIDを含めて同時呼び出しの競合を防止
       const scriptFile = path.join(frameworkPath, `.run-claude-task-${projectName}-${fwName}-${taskId}.ps1`);
       const promptFileName = `.task-prompt-${projectName}-${fwName}-${taskId}.txt`;
-      // パスはそのまま使用（エスケープしない）
+      // claude CLI のフルパスを解決
+      const claudePath = resolveClaudePath();
       const scriptContent = `
+$ErrorActionPreference = 'Continue'
 Set-Location "${frameworkPath}"
 Write-Host "========================================"
 Write-Host "  NickQ External Framework"
@@ -251,8 +277,21 @@ Write-Host "  Project: ${projectName}"
 Write-Host "  Task: ${options.taskPath || 'unknown'}"
 Write-Host "========================================"
 Write-Host ""
-Write-Host "Starting Claude CLI..."
-Get-Content -Path "${promptFileName}" -Raw -Encoding UTF8 | claude -p --dangerously-skip-permissions
+
+$claudePath = "${claudePath}"
+if (-not (Get-Command $claudePath -ErrorAction SilentlyContinue)) {
+    Write-Host "[ERROR] Claude CLI が見つかりません: $claudePath" -ForegroundColor Red
+    Write-Host "PATH に claude が含まれているか確認してください。" -ForegroundColor Red
+    Read-Host "Press Enter to close"
+    exit 1
+}
+Write-Host "Claude CLI: $claudePath"
+Write-Host "Starting Claude CLI (interactive mode)..."
+Write-Host ""
+
+$prompt = Get-Content -Path "${promptFileName}" -Raw -Encoding UTF8
+& $claudePath --dangerously-skip-permissions $prompt
+
 Write-Host ""
 Write-Host "========================================"
 Write-Host "  Task completed. Press Enter to close."
@@ -278,6 +317,7 @@ Read-Host
       log('INFO', `実行コマンド: ${command}`);
 
       // execSync を使用して別ウィンドウを開く（start コマンドはすぐ戻る）
+      let windowExitCode = 0;
       try {
         execSync(command, {
           cwd: frameworkPath,
@@ -285,25 +325,22 @@ Read-Host
           stdio: 'inherit'
         });
       } catch (error) {
-        log('WARN', `ウィンドウ起動エラー: ${error.message}`);
+        windowExitCode = error.status ?? 1;
+        log('WARN', `ウィンドウ起動エラー (code=${windowExitCode}): ${error.message}`);
       }
 
       if (waitForWindow) {
-        // 完了を待つ
-        child.on('close', (code) => {
-          const duration = Date.now() - startTime;
-          log('INFO', `Claude CLI 終了: code=${code}, duration=${duration}ms`);
-          // 一時ファイル削除
-          try { fs.unlinkSync(promptFile); } catch (e) {}
-          try { fs.unlinkSync(scriptFile); } catch (e) {}
-          resolve({ stdout: '', stderr: '', code, duration });
-        });
-
-        child.on('error', (err) => {
-          try { fs.unlinkSync(promptFile); } catch (e) {}
-          try { fs.unlinkSync(scriptFile); } catch (e) {}
-          reject(new Error(`Claude CLI 実行エラー: ${err.message}`));
-        });
+        // execSync + start /wait ですでにブロック済みなので、直接 resolve
+        const duration = Date.now() - startTime;
+        log('INFO', `Claude CLI 終了: code=${windowExitCode}, duration=${duration}ms`);
+        // 一時ファイル削除
+        try { fs.unlinkSync(promptFile); } catch (e) {}
+        try { fs.unlinkSync(scriptFile); } catch (e) {}
+        if (windowExitCode !== 0) {
+          reject(new Error(`外部ウィンドウがエラーコード ${windowExitCode} で終了しました`));
+        } else {
+          resolve({ stdout: '', stderr: '', code: 0, duration });
+        }
       } else {
         // バックグラウンド実行（待たない）
         log('INFO', '別ウィンドウでClaude CLIを起動しました');

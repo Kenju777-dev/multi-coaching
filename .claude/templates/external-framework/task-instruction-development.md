@@ -58,7 +58,7 @@ Phase 3/4（基本設計・詳細設計）の成果物に基づき、システ�
 | `src/pages/**/*.tsx` | 画面 |
 | `tests/unit/**/*.test.ts` | ユニットテスト |
 | `tests/e2e/**/*.spec.ts` | E2Eテスト |
-| `prisma/schema.prisma` | DBスキーマ |
+| `drizzle/schema.ts` | DBスキーマ |
 
 ---
 
@@ -76,14 +76,38 @@ Phase 3/4（基本設計・詳細設計）の成果物に基づき、システ�
 
 ## 技術スタック
 
-- Next.js 14+（App Router）
-- TypeScript
-- Prisma（ORM）
-- PostgreSQL
-- Tailwind CSS
-- shadcn/ui
-- Vitest（ユニットテスト）
-- Playwright（E2Eテスト）
+### 転記元
+Phase 3「02_方式設計書.md」の「技術スタック」セクションから転記すること。
+方式設計書が存在しない場合のみ、以下のデフォルトを適用する。
+
+### デフォルト（方式設計書に記載がない場合）
+
+| カテゴリ | 技術 | バージョン |
+|---------|------|-----------|
+| フレームワーク | Next.js (App Router) | 14.x |
+| 言語 | TypeScript | 5.x |
+| UIライブラリ | MUI | 5.x |
+| API | Hono | 4.x |
+| ORM | Drizzle ORM | 0.30.x |
+| DB | PostgreSQL | 16.x |
+| テスト | Vitest + React Testing Library + Playwright | - |
+
+### プロジェクト固有（方式設計書から転記）
+
+> 方式設計書に記載がある場合のみ、この表を埋める。
+
+| カテゴリ | 技術 | 備考 |
+|---------|------|------|
+| （方式設計書から） | （方式設計書から） | （変更理由） |
+
+### インフラ（方式設計書から転記）
+
+| カテゴリ | デフォルト |
+|---------|----------|
+| クラウド | Azure |
+| FEホスティング | Azure App Service |
+| DB | Azure Database for PostgreSQL |
+| CI/CD | GitHub Actions |
 
 ---
 
