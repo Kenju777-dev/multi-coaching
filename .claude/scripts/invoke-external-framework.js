@@ -316,28 +316,9 @@ if (Test-Path $resultFile) {
     }
     Write-Host "  Artifacts: $artifactCount files"
 
-    # Git commit (completed の場合のみ)
-    if ($status -eq "completed") {
-        Write-Host ""
-        Write-Host "  Git committing..." -ForegroundColor Cyan
-
-        # Clean up temp prompt file (no longer needed, already read by Claude CLI)
-        if (Test-Path $promptFile) {
-            Remove-Item -Path $promptFile -Force -ErrorAction SilentlyContinue
-        }
-
-        git add -A
-
-        # Unstage temp script files (still running, can't delete)
-        git reset HEAD -- ".run-claude-task-*" 2>$null
-        git reset HEAD -- ".task-prompt-*" 2>$null
-
-        git commit -m "Task $($taskId) completed (auto-commit)"
-        if ($LASTEXITCODE -eq 0) {
-            Write-Host "  Git commit: OK" -ForegroundColor Green
-        } else {
-            Write-Host "  Git commit: skipped (nothing to commit or error)" -ForegroundColor Yellow
-        }
+    # Clean up temp prompt file (no longer needed, already read by Claude CLI)
+    if (Test-Path $promptFile) {
+        Remove-Item -Path $promptFile -Force -ErrorAction SilentlyContinue
     }
 } else {
     Write-Host "  Result file not found: $resultFile" -ForegroundColor Red
