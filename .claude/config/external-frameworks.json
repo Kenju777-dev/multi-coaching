@@ -79,9 +79,12 @@
           "The Mesh仕様書"
         ]
       },
+      "projectsDir": "projects",
+      "projectSlugField": "projectSlug",
       "requiredFiles": [
         ".claude/rules/task-receiver.md",
-        ".claude/scripts/output-result.js"
+        ".claude/scripts/output-result.js",
+        ".claude/scripts/complete-task.js"
       ]
     },
     "NickQ-dev-fix": {

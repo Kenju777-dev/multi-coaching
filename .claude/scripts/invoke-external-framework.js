@@ -846,11 +846,22 @@ async function main() {
       }
 
       if (specContent) {
-        const taskHandoffDir = path.join(frameworkPath, config.directories?.taskHandoff || '.task-handoff');
-        if (!fs.existsSync(taskHandoffDir)) {
-          fs.mkdirSync(taskHandoffDir, { recursive: true });
+        let destPath;
+        if (projectSlug) {
+          // v2.0: projects/{slug}/specs/ に配置
+          const specsDir = path.join(frameworkPath, 'projects', projectSlug, 'specs');
+          if (!fs.existsSync(specsDir)) {
+            fs.mkdirSync(specsDir, { recursive: true });
+          }
+          destPath = path.join(specsDir, 'endpoint-spec.json');
+        } else {
+          // レガシー: .task-handoff/ に配置
+          const taskHandoffDir = path.join(frameworkPath, config.directories?.taskHandoff || '.task-handoff');
+          if (!fs.existsSync(taskHandoffDir)) {
+            fs.mkdirSync(taskHandoffDir, { recursive: true });
+          }
+          destPath = path.join(taskHandoffDir, 'endpoint-spec.json');
         }
-        const destPath = path.join(taskHandoffDir, 'endpoint-spec.json');
         fs.writeFileSync(destPath, specContent, 'utf-8');
         log('SUCCESS', `endpoint-spec.json を配置: ${destPath}`);
       } else {
