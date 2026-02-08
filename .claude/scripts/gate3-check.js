@@ -64,6 +64,11 @@ function isNickQSystemSourcePath(filePath) {
     return false;
   }
 
+  // .claude/ 配下は除外（フレームワーク自身のソースコードであり、プロジェクト成果物ではない）
+  if (normalizedPath.includes('/.claude/')) {
+    return false;
+  }
+
   // ソースコードディレクトリのパターン
   const sourcePatterns = ['/src/', '/apps/', '/packages/', '/lib/', '/components/'];
   const codeExtensions = ['.ts', '.tsx', '.js', '.jsx', '.vue', '.svelte'];

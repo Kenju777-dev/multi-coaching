@@ -328,7 +328,6 @@ export async function executeSqlFile(
   filePath: string,
 ): Promise<SqlExecResult> {
   const fs = await import('node:fs');
-  const path = await import('node:path');
 
   // ファイル存在確認
   if (!fs.existsSync(filePath)) {
