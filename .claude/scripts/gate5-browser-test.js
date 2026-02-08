@@ -12,7 +12,7 @@
  * 4. テスト結果報告書に「Playwright」キーワード存在
  */
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, basename } from 'node:path';
 
 function findFiles(dir, pattern) {
@@ -182,6 +182,34 @@ function checkGate5Browser(projectPath) {
       errors.push(`スクリーンショットが不足しています（現在: ${pngFiles.length}件、必要: 3件以上）`);
     }
 
+    // スクリーンショットの最小サイズチェック（空ファイル・ダミーファイル防止）
+    const MIN_SCREENSHOT_SIZE = 1024; // 1KB
+    const tooSmallFiles = [];
+
+    for (const file of pngFiles) {
+      const filePath = join(mandatoryDir, file);
+      try {
+        const stats = statSync(filePath);
+        if (stats.size < MIN_SCREENSHOT_SIZE) {
+          tooSmallFiles.push({ name: file, size: stats.size });
+        }
+      } catch (e) {
+        // statSync 失敗は無視
+      }
+    }
+
+    if (tooSmallFiles.length > 0) {
+      console.log(`\n--- スクリーンショットサイズ確認 ---`);
+      for (const f of tooSmallFiles) {
+        console.log(`❌ "${f.name}" のサイズが ${MIN_SCREENSHOT_SIZE} バイト未満です（${f.size} バイト）`);
+        passed = false;
+        errors.push(`スクリーンショット "${f.name}" が ${f.size} バイトしかありません（最低 ${MIN_SCREENSHOT_SIZE} バイト必要）`);
+      }
+    } else if (pngFiles.length > 0) {
+      console.log(`\n--- スクリーンショットサイズ確認 ---`);
+      console.log(`✓ 全スクリーンショットが ${MIN_SCREENSHOT_SIZE} バイト以上`);
+    }
+
     // ファイル一覧を表示
     if (pngFiles.length > 0) {
       console.log('\n保存されているスクリーンショット:');
@@ -203,8 +231,10 @@ function checkGate5Browser(projectPath) {
       if (hasPlaywright) {
         console.log('✓ Playwright キーワード存在（ブラウザテスト実行の証跡）');
       } else {
-        console.log('⚠ Playwright キーワードが見つかりません');
-        warnings.push('テスト結果報告書に Playwright を使用した旨を記載することを推奨します');
+        console.log('❌ Playwright キーワードが見つかりません');
+        console.log('   テスト結果報告書に Playwright の使用記録が必要です');
+        passed = false;
+        errors.push('テスト結果報告書に Playwright キーワードがありません。Playwright MCP によるブラウザテストを実行してください。');
       }
     } catch (e) {
       console.log('⚠ テスト結果報告書の読み込みに失敗');

@@ -15,7 +15,7 @@
  *   - テスト結果報告書にPlaywrightキーワード存在
  */
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { execSync } from 'node:child_process';
 
@@ -81,9 +81,16 @@ function checkGate5Browser(projectPath) {
   const mandatoryDir = findMandatoryScreenshotsDir(projectPath);
 
   if (!mandatoryDir || !existsSync(mandatoryDir)) {
-    console.log('⚠ mandatory-screenshots フォルダが存在しません（ブラウザテスト未実施の可能性）');
-    // ブラウザテストがないプロジェクトもあるため、警告のみ
-    return { passed: true, errors: [], warning: true };
+    console.log('❌ mandatory-screenshots フォルダが存在しません');
+    console.log('   Phase 5 ではブラウザテスト（Playwright）の実行が必須です');
+    console.log('   パス例: テスト結果/システムテスト/evidence/mandatory-screenshots/');
+    return {
+      passed: false,
+      errors: [
+        'mandatory-screenshots フォルダが存在しません。Playwright でブラウザテストを実行し、スクリーンショットを保存してください。'
+      ],
+      warning: false
+    };
   }
 
   console.log(`✓ mandatory-screenshots フォルダ存在: ${mandatoryDir}`);
@@ -128,6 +135,32 @@ function checkGate5Browser(projectPath) {
     console.log(`❌ スクリーンショット数不足: ${pngFiles.length} ファイル（最低3件必要）`);
     passed = false;
     errors.push(`スクリーンショット不足（現在: ${pngFiles.length}件）`);
+  }
+
+  // スクリーンショットの最小サイズチェック（空ファイル・ダミーファイル防止）
+  const MIN_SCREENSHOT_SIZE = 1024; // 1KB
+  const tooSmallFiles = [];
+
+  for (const file of pngFiles) {
+    const filePath = join(mandatoryDir, file);
+    try {
+      const stats = statSync(filePath);
+      if (stats.size < MIN_SCREENSHOT_SIZE) {
+        tooSmallFiles.push({ name: file, size: stats.size });
+      }
+    } catch (e) {
+      // statSync 失敗は無視
+    }
+  }
+
+  if (tooSmallFiles.length > 0) {
+    for (const f of tooSmallFiles) {
+      console.log(`❌ "${f.name}" のサイズが ${MIN_SCREENSHOT_SIZE} バイト未満（${f.size} バイト）`);
+      passed = false;
+      errors.push(`スクリーンショット "${f.name}" が ${f.size} バイトしかありません（最低 ${MIN_SCREENSHOT_SIZE} バイト必要）`);
+    }
+  } else if (pngFiles.length > 0) {
+    console.log(`✓ 全スクリーンショットが ${MIN_SCREENSHOT_SIZE} バイト以上`);
   }
 
   return { passed, errors, warning: false };
@@ -365,9 +398,6 @@ function checkGate5(projectPath) {
   if (passed) {
     console.log('✅ Gate 5 PASSED');
     console.log('   品質ゲートを通過しました');
-    if (browserResult.warning) {
-      console.log('   (ブラウザテスト検証はスキップされました)');
-    }
     console.log('');
     process.exit(0);
   } else {

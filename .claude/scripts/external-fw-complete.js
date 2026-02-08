@@ -11,7 +11,7 @@
  *   node .claude/scripts/external-fw-complete.js Task-DEV-001
  */
 
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -146,6 +146,46 @@ function verifyNickqDevTdd(outputPath) {
     } catch (e) {
       console.log(`  ⚠ .test-quality-metrics.json の読み込みに失敗: ${e.message}`);
     }
+  }
+
+  // パイプラインフェーズの完全性チェック（警告のみ）
+  const expectedPhaseKeywords = ['development', 'integration', 'system'];
+  const completedPhaseNames = completedPhases.map(p =>
+    (p.name || p.id || '').toLowerCase()
+  );
+
+  const missingKeywords = expectedPhaseKeywords.filter(
+    keyword => !completedPhaseNames.some(name => name.includes(keyword))
+  );
+
+  if (missingKeywords.length > 0) {
+    console.log(`  ⚠ 以下のパイプラインフェーズが完了していない可能性: ${missingKeywords.join(', ')}`);
+    // 警告に留め、FAIL にはしない（phases のネーミングは NickQ-dev の設定次第）
+  }
+
+  // mandatory-screenshots の存在確認（警告のみ）
+  const possibleScreenshotDirs = [
+    join(outputPath, 'mandatory-screenshots'),
+    join(outputPath, '3_システムテスト', 'evidence', 'mandatory-screenshots'),
+    join(outputPath, 'テスト結果', 'システムテスト', 'evidence', 'mandatory-screenshots'),
+  ];
+
+  let screenshotCount = 0;
+  for (const dir of possibleScreenshotDirs) {
+    if (existsSync(dir)) {
+      const files = readdirSync(dir).filter(f => /\.(png|jpg|jpeg)$/i.test(f));
+      screenshotCount = files.length;
+      if (screenshotCount >= 3) {
+        console.log(`  ✓ mandatory-screenshots: ${screenshotCount} 枚確認 (${dir})`);
+        break;
+      }
+    }
+  }
+
+  if (screenshotCount === 0) {
+    console.log('  ⚠ mandatory-screenshots が見つかりません（Playwright テスト未実行の可能性）');
+  } else if (screenshotCount < 3) {
+    console.log(`  ⚠ mandatory-screenshots が不足（${screenshotCount}/3 枚）`);
   }
 
   return {

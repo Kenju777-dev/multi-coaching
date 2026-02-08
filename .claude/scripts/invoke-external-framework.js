@@ -84,29 +84,60 @@ function validateFramework(config, frameworkName) {
   return framework;
 }
 
+/**
+ * localPath から環境変数プレースホルダーを除去してフレームワークのディレクトリ名を取得
+ * 例: "$NICKQ_PROJECTS_DIR/NickQ-dev" → "NickQ-dev"
+ */
+function extractFrameworkDirName(localPath) {
+  return path.basename(localPath.replace(/\$\{?\w+\}?\/?/g, ''));
+}
+
 function resolveFrameworkPath(framework, config) {
-  const source = { ...framework.source, localPath: expandEnv(framework.source.localPath) };
+  const expandedLocalPath = expandEnv(framework.source.localPath);
+  const source = { ...framework.source, localPath: expandedLocalPath };
   const policy = config.repositoryPolicy?.policy || 'auto';
 
   log('INFO', `リポジトリポリシー: ${policy}`);
 
+  // 環境変数が未展開（$VAR がそのまま残っている）かどうかチェック
+  const isUnexpanded = /\$\{?\w+\}?/.test(source.localPath);
+  if (isUnexpanded) {
+    log('WARN', `localPath に未展開の環境変数が含まれています: ${source.localPath}`);
+  }
+
   // ローカルパスを確認（環境変数は展開済み）
-  const localExists = source.localPath && fs.existsSync(source.localPath);
+  let localExists = !isUnexpanded && source.localPath && fs.existsSync(source.localPath);
+
+  // 未展開の場合、兄弟ディレクトリからフレームワーク名で直接探索する
+  let resolvedPath = source.localPath;
+  if (!localExists) {
+    const projectRoot = path.resolve(__dirname, '..', '..');
+    const parentDir = path.dirname(projectRoot);
+    // framework.source.localPath の末尾ディレクトリ名を取得（例: "NickQ-dev"）
+    const fwDirName = extractFrameworkDirName(framework.source.localPath);
+    const siblingPath = path.join(parentDir, fwDirName);
+
+    if (fwDirName && fs.existsSync(siblingPath)) {
+      log('INFO', `兄弟ディレクトリで検出: ${siblingPath}`);
+      localExists = true;
+      resolvedPath = siblingPath;
+    }
+  }
 
   if (policy === 'never') {
     // never: ローカル必須
     if (!localExists) {
       throw new Error(`ローカルパスが存在しません: ${source.localPath}\nポリシーが 'never' のため、Clone は実行しません。`);
     }
-    log('INFO', `ローカルリポジトリを使用: ${source.localPath}`);
-    return source.localPath;
+    log('INFO', `ローカルリポジトリを使用: ${resolvedPath}`);
+    return resolvedPath;
   }
 
   if (policy === 'auto') {
     // auto: ローカルあれば使用、なければ Clone
     if (localExists) {
-      log('INFO', `ローカルリポジトリを使用: ${source.localPath}`);
-      return source.localPath;
+      log('INFO', `ローカルリポジトリを使用: ${resolvedPath}`);
+      return resolvedPath;
     }
 
     // ローカルがない場合、GitHub から Clone
@@ -117,8 +148,18 @@ function resolveFrameworkPath(framework, config) {
     log('INFO', `ローカルリポジトリが見つかりません: ${source.localPath}`);
     log('INFO', `GitHub から Clone します: ${source.githubUrl}`);
 
-    // localPath にクローン
-    const cloneDir = source.localPath;
+    // clone先: 環境変数が未展開の場合は NickQ-system の兄弟ディレクトリにclone
+    let cloneDir;
+    if (isUnexpanded) {
+      const projectRoot = path.resolve(__dirname, '..', '..');
+      const parentDir = path.dirname(projectRoot);
+      const fwDirName = extractFrameworkDirName(framework.source.localPath);
+      cloneDir = path.join(parentDir, fwDirName);
+      log('INFO', `環境変数が未設定のため、兄弟ディレクトリに Clone します: ${cloneDir}`);
+    } else {
+      cloneDir = source.localPath;
+    }
+
     fs.mkdirSync(path.dirname(cloneDir), { recursive: true });
     execSync(`git clone --branch ${source.branch || 'main'} "${source.githubUrl}" "${cloneDir}"`, {
       stdio: 'inherit'
@@ -130,17 +171,17 @@ function resolveFrameworkPath(framework, config) {
   if (policy === 'always') {
     // always: 毎回 Pull（最新取得）
     if (localExists) {
-      log('INFO', `既存リポジトリを更新中: ${source.localPath}`);
+      log('INFO', `既存リポジトリを更新中: ${resolvedPath}`);
       try {
-        execSync(`git -C "${source.localPath}" pull origin ${source.branch || 'main'}`, {
+        execSync(`git -C "${resolvedPath}" pull origin ${source.branch || 'main'}`, {
           stdio: 'inherit'
         });
-        log('SUCCESS', `Pull 完了: ${source.localPath}`);
+        log('SUCCESS', `Pull 完了: ${resolvedPath}`);
       } catch (e) {
         log('WARN', `Pull に失敗しました（ローカル変更がある可能性）: ${e.message}`);
         log('INFO', `既存のローカルリポジトリをそのまま使用します`);
       }
-      return source.localPath;
+      return resolvedPath;
     }
 
     // ローカルがない場合、Clone
@@ -149,7 +190,17 @@ function resolveFrameworkPath(framework, config) {
     }
 
     log('INFO', `GitHub から Clone します: ${source.githubUrl}`);
-    const cloneDir = source.localPath;
+    let cloneDir;
+    if (isUnexpanded) {
+      const projectRoot = path.resolve(__dirname, '..', '..');
+      const parentDir = path.dirname(projectRoot);
+      const fwDirName = extractFrameworkDirName(framework.source.localPath);
+      cloneDir = path.join(parentDir, fwDirName);
+      log('INFO', `環境変数が未設定のため、兄弟ディレクトリに Clone します: ${cloneDir}`);
+    } else {
+      cloneDir = source.localPath;
+    }
+
     fs.mkdirSync(path.dirname(cloneDir), { recursive: true });
     execSync(`git clone --branch ${source.branch || 'main'} "${source.githubUrl}" "${cloneDir}"`, {
       stdio: 'inherit'
@@ -320,8 +371,6 @@ function invokeClaudeCli(frameworkPath, prompt, timeout, options = {}) {
       } else {
         scriptFile = path.join(frameworkPath, `.run-claude-task-${projectName}-${fwName}-${taskId}.ps1`);
       }
-      // claude CLI のフルパスを解決
-      const claudePath = resolveClaudePath();
       const scriptContent = `
 $ErrorActionPreference = 'Continue'
 Set-Location "${frameworkPath}"
@@ -332,9 +381,16 @@ Write-Host "  Task: ${options.taskPath || 'unknown'}"
 Write-Host "========================================"
 Write-Host ""
 
-$claudePath = "${claudePath}"
-if (-not (Get-Command $claudePath -ErrorAction SilentlyContinue)) {
-    Write-Host "[ERROR] Claude CLI が見つかりません: $claudePath" -ForegroundColor Red
+# Claude CLI のパスを PowerShell 内で動的に解決（日本語パスの文字化け対策）
+$claudeCmd = Get-Command claude -ErrorAction SilentlyContinue
+if ($claudeCmd) {
+    $claudePath = $claudeCmd.Source
+} else {
+    # Get-Command で見つからない場合、where.exe でフォールバック
+    $claudePath = (where.exe claude 2>$null | Select-Object -First 1)
+}
+if (-not $claudePath) {
+    Write-Host "[ERROR] Claude CLI が見つかりません" -ForegroundColor Red
     Write-Host "PATH に claude が含まれているか確認してください。" -ForegroundColor Red
     Read-Host "Press Enter to close"
     exit 1
@@ -489,6 +545,70 @@ Read-Host
   });
 }
 
+/**
+ * NickQ-dev の結果 JSON 完全性チェック
+ *
+ * NickQ-dev の output-result.js が出力するフィールドに基づいて検証。
+ * フルパイプライン（Step 1-7）が実行されていない兆候を検出する。
+ */
+function validateNickqDevResult(result, frameworkName) {
+  if (frameworkName !== 'NickQ-dev') return { errors: [], warnings: [] };
+
+  const warnings = [];
+  const errors = [];
+
+  // 1. testResults の存在・内容チェック
+  if (!result.testResults) {
+    errors.push('testResults セクションが存在しません');
+  } else if (result.testResults.totalTests === 0) {
+    errors.push('テストが実行されていません（totalTests = 0）');
+  }
+
+  // 2. qualityGate の存在・完全性チェック
+  if (!result.qualityGate) {
+    errors.push('qualityGate セクションが存在しません（品質ゲート未実行の可能性）');
+  } else {
+    // completed なのに qualityGate.passed === false は異常
+    if (result.status === 'completed' && !result.qualityGate.passed) {
+      errors.push('qualityGate が FAIL ですが status が completed になっています');
+    }
+    // checks の数で簡易的にパイプライン完全性を判定
+    // NickQ-dev フルパイプライン: gate1-gate8 の 8 項目
+    // Step 2-3 で停止した場合: gate1, gate2 の 2 項目程度
+    const checks = result.qualityGate.checks || {};
+    const checkCount = Object.keys(checks).length;
+    if (checkCount <= 3) {
+      warnings.push(
+        `qualityGate.checks が ${checkCount} 項目のみです（フルパイプラインでは gate1-gate8 の 8 項目が期待されます）。` +
+        `Step 2-3 で停止した可能性があります。`
+      );
+    }
+  }
+
+  // 3. coverage の存在チェック
+  if (!result.coverage) {
+    warnings.push('coverage セクションが存在しません');
+  }
+
+  // エラーがある場合、status を "partial" に降格
+  if (errors.length > 0 && result.status === 'completed') {
+    log('WARN', '========================================');
+    log('WARN', '  NickQ-dev 結果の完全性チェックでエラーを検出');
+    log('WARN', '  status を "completed" → "partial" に降格します');
+    log('WARN', '========================================');
+    errors.forEach(e => log('WARN', `  - ${e}`));
+    result.status = 'partial';
+    result.warnings = [...(result.warnings || []), ...warnings];
+    result.errors = [...(result.errors || []), ...errors];
+  } else if (warnings.length > 0) {
+    log('WARN', 'NickQ-dev 結果の完全性チェックで警告を検出:');
+    warnings.forEach(w => log('WARN', `  - ${w}`));
+    result.warnings = [...(result.warnings || []), ...warnings];
+  }
+
+  return { errors, warnings };
+}
+
 function collectResults(frameworkPath, taskId, config, projectSlug) {
   let resultFile;
   if (projectSlug) {
@@ -637,9 +757,12 @@ async function main() {
     process.exit(0);
   }
 
-  // 環境変数チェック
-  if (!checkRequiredEnvVars()) {
-    process.exit(1);
+  // 環境変数チェック（ハードゲートではなく警告に変更）
+  // autoDetectProjectsDir() で自動検出済みのため、通常はここを通過する。
+  // 自動検出でも見つからない場合、GitHub clone の可能性があるため続行する。
+  const envVarsOk = checkRequiredEnvVars();
+  if (!envVarsOk) {
+    log('WARN', '環境変数が未設定ですが、GitHub clone 等の可能性があるため続行します');
   }
 
   // 引数パース
@@ -760,6 +883,9 @@ async function main() {
         process.exit(1);
       }
 
+      // NickQ-dev 結果の完全性チェック
+      validateNickqDevResult(result, frameworkName);
+
       // 追加検証: テスト実行情報の確認
       if (result.testExecution) {
         if (!result.testExecution.executed) {
@@ -861,6 +987,9 @@ async function main() {
     // 9. 結果収集
     log('INFO', '結果収集中...');
     const result = collectResults(frameworkPath, taskId, config, projectSlug);
+
+    // 9.0.5 NickQ-dev 結果の完全性チェック
+    validateNickqDevResult(result, frameworkName);
 
     // 9.1 status=unknown のチェック（output-result.js が実行されなかった場合）
     if (result.status === 'unknown') {
