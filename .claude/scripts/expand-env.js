@@ -50,8 +50,39 @@ function loadDotEnv() {
   }
 }
 
+/**
+ * NICKQ_PROJECTS_DIR が未設定の場合、NickQ-system の親ディレクトリを基点に
+ * 兄弟ディレクトリから NickQ-dev / NickQ-prototype を探索して自動設定する。
+ *
+ * 想定ディレクトリ構成:
+ *   ~/Desktop/claude/          ← この親ディレクトリを NICKQ_PROJECTS_DIR に設定
+ *     ├── NickQ-system/        ← 本プロジェクト
+ *     ├── NickQ-dev/           ← 外部FW（開発）
+ *     └── NickQ-prototype/     ← 外部FW（プロトタイプ）
+ */
+function autoDetectProjectsDir() {
+  // すでに設定されていれば何もしない
+  if (process.env.NICKQ_PROJECTS_DIR) return;
+
+  const projectRoot = path.resolve(__dirname, '..', '..');
+  const parentDir = path.dirname(projectRoot);
+
+  // 兄弟ディレクトリに NickQ-dev または NickQ-prototype があるか確認
+  const targets = ['NickQ-dev', 'NickQ-prototype'];
+  const found = targets.filter(name => {
+    const candidate = path.join(parentDir, name);
+    return fs.existsSync(candidate);
+  });
+
+  if (found.length > 0) {
+    process.env.NICKQ_PROJECTS_DIR = parentDir;
+    console.log(`[auto-detect] NICKQ_PROJECTS_DIR = ${parentDir} (検出: ${found.join(', ')})`);
+  }
+}
+
 // require 時に自動実行
 loadDotEnv();
+autoDetectProjectsDir();
 
 /**
  * 文字列中の $VAR / ${VAR} を process.env で展開する
@@ -108,15 +139,12 @@ function checkRequiredEnvVars() {
   console.error('────────────────────────────────────────────────────────────');
   console.error('  設定方法:');
   console.error('');
-  console.error('  方法1: セットアップスクリプト（推奨）');
-  console.error('');
-  console.error('    cd /path/to/NickQ-system');
-  console.error('    node setup.js');
-  console.error('');
-  console.error('  方法2: 手動で .env を作成');
-  console.error('');
   console.error('    cp .env.example .env');
   console.error('    # .env を編集して値を設定');
+  console.error('');
+  console.error('  ※ 通常は自動検出されるため、手動設定が必要になることは稀です。');
+  console.error('    NickQ-dev / NickQ-prototype を NickQ-system と同じ');
+  console.error('    親ディレクトリに配置すれば自動検出されます。');
   console.error('');
   console.error('════════════════════════════════════════════════════════════');
   console.error('');
@@ -124,4 +152,4 @@ function checkRequiredEnvVars() {
   return false;
 }
 
-module.exports = { expandEnv, checkRequiredEnvVars, loadDotEnv };
+module.exports = { expandEnv, checkRequiredEnvVars, loadDotEnv, autoDetectProjectsDir };

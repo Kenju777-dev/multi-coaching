@@ -91,7 +91,8 @@ function checkExternalFw(taskType) {
     return {
       useExternalFramework: false,
       reason: `リポジトリが利用できません（local: ${localPath}, github: ${githubUrl || 'なし'}）`,
-      fallbackSkill: settings.fallbackSkill
+      fallbackSkill: settings.fallbackSkill,
+      isError: true  // 設定エラー（意図的なフォールバックではない）
     };
   }
 
@@ -129,9 +130,12 @@ function main() {
     process.exit(0);
   }
 
-  // 環境変数チェック
-  if (!checkRequiredEnvVars()) {
-    process.exit(1);
+  // 環境変数チェック（ハードゲートではなく警告に変更）
+  // autoDetectProjectsDir() で自動検出済みのため、通常はここを通過する。
+  // 自動検出でも見つからない場合、GitHub clone の可能性があるため続行する。
+  const envVarsOk = checkRequiredEnvVars();
+  if (!envVarsOk) {
+    console.log('[WARN] 環境変数が未設定ですが、GitHub clone 等の可能性があるため判定を続行します');
   }
 
   // 引数パース
@@ -195,8 +199,17 @@ function main() {
     console.log('');
   }
 
-  // 終了コード: 外部FW使用=0, 従来Skills=1
-  process.exit(result.useExternalFramework ? 0 : 1);
+  // 終了コード:
+  //   0 = 外部フレームワークを使用する
+  //   1 = 意図的にフォールバック（設定で useExternalFramework: false 等）
+  //   2 = 設定エラー（環境変数未設定、リポジトリ未検出など）— 修正が必要
+  if (result.useExternalFramework) {
+    process.exit(0);
+  } else if (result.isError) {
+    process.exit(2);
+  } else {
+    process.exit(1);
+  }
 }
 
 main();

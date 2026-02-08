@@ -24,7 +24,9 @@
       "WebFetch(domain:raw.githubusercontent.com)",
       "Bash(ls -la \"C:\\\\Users\\\\吉沢耕太\\\\Desktop\\\\claude\\\\NickQ-system\\\\.claude\\\\templates\"\" 2>/dev/null || echo \"No templates directory \")",
       "Bash(node:*)",
-      "Bash(claude:*)"
+      "Bash(claude:*)",
+      "Bash(git fetch:*)",
+      "Bash(git pull:*)"
     ]
   }
 }
