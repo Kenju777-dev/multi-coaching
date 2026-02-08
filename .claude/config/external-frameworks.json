@@ -53,7 +53,8 @@
           "07_API基本仕様書.md"
         ]
       },
-      "outputDir": "プロトタイプ",
+      "projectsDir": "projects",
+      "projectSlugField": "projectSlug",
       "requiredFiles": [
         ".claude/rules/task-receiver.md",
         ".claude/scripts/output-result.js"
@@ -113,8 +114,7 @@
     "description": "--poll オプション使用時のデフォルト間隔（ミリ秒）"
   },
   "directories": {
-    "taskHandoff": ".task-handoff",
-    "taskResults": ".task-results"
+    "taskHandoff": ".task-handoff"
   },
   "fallback": {
     "enabled": true,

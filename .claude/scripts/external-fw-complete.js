@@ -223,8 +223,10 @@ function verifyNickqPrototype(outputPath, taskId) {
     results.templatesCheck = { passed: false, details: { error: 'src/templates/ ディレクトリが見つかりません' } };
   }
 
-  // 3. .task-results/Task-XXX.json の確認
-  const resultFile = join(outputPath, '.task-results', `${taskId}.json`);
+  // 3. 結果JSONの確認（新方式を先に試し、なければレガシー方式にフォールバック）
+  const newResultFile = join(outputPath, '.tasks', taskId, 'result.json');
+  const legacyResultFile = join(outputPath, '.task-results', `${taskId}.json`);
+  const resultFile = existsSync(newResultFile) ? newResultFile : legacyResultFile;
   if (existsSync(resultFile)) {
     try {
       const result = JSON.parse(readFileSync(resultFile, 'utf-8'));

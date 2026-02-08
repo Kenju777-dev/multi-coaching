@@ -30,6 +30,27 @@ function getProjectName() {
   return dirName.replace(/[<>:"/\\|?*\s]/g, '-').replace(/-+/g, '-');
 }
 
+/**
+ * プロジェクト名からプロジェクトスラッグ（kebab-case）を生成
+ * 日本語名はローマ字に変換せず、先頭文字で略称化
+ */
+function generateProjectSlug(projectName) {
+  if (!projectName) return 'unknown-project';
+
+  // 既にkebab-caseっぽい場合はそのまま
+  if (/^[a-z0-9]+(-[a-z0-9]+)*$/.test(projectName)) {
+    return projectName;
+  }
+
+  // スペース/アンダースコアをハイフンに、小文字化
+  return projectName
+    .toLowerCase()
+    .replace(/[\s_]+/g, '-')
+    .replace(/[^a-z0-9\-]/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '') || 'unknown-project';
+}
+
 // =============================================================================
 // ヘルパー関数
 // =============================================================================
@@ -163,6 +184,18 @@ function extractTaskId(taskContent) {
   return match ? match[1] : `Task-EXT-${Date.now()}`;
 }
 
+function extractProjectSlug(taskContent) {
+  // タスク指示書からプロジェクトスラッグを抽出
+  const match = taskContent.match(/プロジェクトスラッグ:\s*(\S+)/);
+  if (match) return match[1];
+
+  // プロジェクト名からスラッグを生成（フォールバック）
+  const nameMatch = taskContent.match(/プロジェクト名:\s*(.+?)[\r\n]/);
+  if (nameMatch) return generateProjectSlug(nameMatch[1].trim());
+
+  return null;
+}
+
 function resolveClaudePath() {
   try {
     const cmd = process.platform === 'win32' ? 'where claude' : 'which claude';
@@ -180,7 +213,14 @@ function resolveClaudePath() {
   return 'claude';
 }
 
-function buildPrompt(taskContent, frameworkPath, taskId) {
+function buildPrompt(taskContent, frameworkPath, taskId, projectSlug) {
+  const completeCmd = projectSlug
+    ? `node .claude/scripts/complete-task.js --task-id ${taskId} --project-dir projects/${projectSlug}`
+    : `node .claude/scripts/complete-task.js --task-id ${taskId}`;
+  const resultPath = projectSlug
+    ? `projects/${projectSlug}/.tasks/${taskId}/result.json`
+    : `.task-results/${taskId}.json`;
+
   return `
 あなたはタスク受信モードで動作しています。
 
@@ -207,7 +247,7 @@ ${taskContent}
 ┃                                                                              ┃
 ┃  以下のコマンドを実行しないと、タスクは【未完了】扱いになります              ┃
 ┃                                                                              ┃
-┃  node .claude/scripts/complete-task.js --task-id ${taskId}
+┃  ${completeCmd}
 ┃                                                                              ┃
 ┃  このコマンドを実行せずにタスクを終了することは禁止されています             ┃
 ┃                                                                              ┃
@@ -218,7 +258,7 @@ ${taskContent}
 1. ゲート3検証（画面数=Template数 + npm run test）
 2. 画面ID対応検証（各画面にTemplateが存在するか）
 3. 成果物の自動収集
-4. 結果JSONの出力（.task-results/${taskId}.json）
+4. 結果JSONの出力
 
 ## 実行結果
 
@@ -229,12 +269,12 @@ ${taskContent}
 
 1. エラーメッセージを確認
 2. 不足しているTemplateを作成、またはテストを修正
-3. 再度実行: node .claude/scripts/complete-task.js --task-id ${taskId}
+3. 再度実行: ${completeCmd}
 
 ////////////////////////////////////////////////////////////////////////////////
 //                                                                            //
 //  【警告】結果ファイルが存在しない場合、タスクは失敗として扱われます         //
-//  確認: .task-results/${taskId}.json が生成されていること
+//  確認: ${resultPath} が生成されていること
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
 ================================================================================
@@ -243,7 +283,7 @@ ${taskContent}
 }
 
 function invokeClaudeCli(frameworkPath, prompt, timeout, options = {}) {
-  const { newWindow = false, waitForWindow = false, taskId = 'unknown' } = options;
+  const { newWindow = false, waitForWindow = false, taskId = 'unknown', projectSlug = null } = options;
   const projectName = getProjectName();
 
   return new Promise((resolve, reject) => {
@@ -258,14 +298,28 @@ function invokeClaudeCli(frameworkPath, prompt, timeout, options = {}) {
     // プロンプトをファイルに保存（コマンドラインが長すぎる問題を回避）
     // ファイル名にプロジェクト名、フレームワーク名、タスクIDを含めて同時呼び出しの競合を防止
     const fwName = options.frameworkName || 'unknown';
-    const promptFile = path.join(frameworkPath, `.task-prompt-${projectName}-${fwName}-${taskId}.txt`);
+    let promptFile, scriptFile, promptFileName;
+    if (projectSlug) {
+      const taskDir = path.join(frameworkPath, 'projects', projectSlug, '.tasks', taskId);
+      if (!fs.existsSync(taskDir)) {
+        fs.mkdirSync(taskDir, { recursive: true });
+      }
+      promptFile = path.join(taskDir, 'prompt.txt');
+      promptFileName = path.join('projects', projectSlug, '.tasks', taskId, 'prompt.txt').replace(/\\/g, '/');
+    } else {
+      promptFile = path.join(frameworkPath, `.task-prompt-${projectName}-${fwName}-${taskId}.txt`);
+      promptFileName = `.task-prompt-${projectName}-${fwName}-${taskId}.txt`;
+    }
     fs.writeFileSync(promptFile, prompt, 'utf-8');
 
     if (newWindow) {
       // 別ウィンドウで実行 - PowerShell スクリプトを作成して実行
-      // ファイル名にプロジェクト名、フレームワーク名、タスクIDを含めて同時呼び出しの競合を防止
-      const scriptFile = path.join(frameworkPath, `.run-claude-task-${projectName}-${fwName}-${taskId}.ps1`);
-      const promptFileName = `.task-prompt-${projectName}-${fwName}-${taskId}.txt`;
+      if (projectSlug) {
+        const taskDir = path.join(frameworkPath, 'projects', projectSlug, '.tasks', taskId);
+        scriptFile = path.join(taskDir, 'run.ps1');
+      } else {
+        scriptFile = path.join(frameworkPath, `.run-claude-task-${projectName}-${fwName}-${taskId}.ps1`);
+      }
       // claude CLI のフルパスを解決
       const claudePath = resolveClaudePath();
       const scriptContent = `
@@ -295,7 +349,7 @@ $prompt = Get-Content -Path "${promptFileName}" -Raw -Encoding UTF8
 # ===== Post-completion processing =====
 $taskId = "${taskId}"
 $promptFile = "${promptFileName}"
-$resultFile = ".task-results/$($taskId).json"
+$resultFile = "${projectSlug ? `projects/${projectSlug}/.tasks/${taskId}/result.json` : `.task-results/${taskId}.json`}"
 
 Write-Host ""
 Write-Host "========================================"
@@ -435,9 +489,16 @@ Read-Host
   });
 }
 
-function collectResults(frameworkPath, taskId, config) {
-  const resultsDir = path.join(frameworkPath, config.directories.taskResults);
-  const resultFile = path.join(resultsDir, `${taskId}.json`);
+function collectResults(frameworkPath, taskId, config, projectSlug) {
+  let resultFile;
+  if (projectSlug) {
+    // 新方式: projects/{slug}/.tasks/{task-id}/result.json
+    resultFile = path.join(frameworkPath, 'projects', projectSlug, '.tasks', taskId, 'result.json');
+  } else {
+    // レガシー方式: .task-results/{task-id}.json
+    const resultsDir = path.join(frameworkPath, config.directories?.taskResults || '.task-results');
+    resultFile = path.join(resultsDir, `${taskId}.json`);
+  }
 
   if (fs.existsSync(resultFile)) {
     const result = JSON.parse(fs.readFileSync(resultFile, 'utf-8'));
@@ -458,9 +519,14 @@ function collectResults(frameworkPath, taskId, config) {
 }
 
 async function pollForResult(frameworkPath, taskId, config, options = {}) {
-  const { interval = 10000, timeout = 600000 } = options;
-  const resultsDir = path.join(frameworkPath, config.directories.taskResults);
-  const resultFile = path.join(resultsDir, `${taskId}.json`);
+  const { interval = 10000, timeout = 600000, projectSlug = null } = options;
+  let resultFile;
+  if (projectSlug) {
+    resultFile = path.join(frameworkPath, 'projects', projectSlug, '.tasks', taskId, 'result.json');
+  } else {
+    const resultsDir = path.join(frameworkPath, config.directories?.taskResults || '.task-results');
+    resultFile = path.join(resultsDir, `${taskId}.json`);
+  }
   const startTime = Date.now();
 
   log('INFO', `ポーリング開始: ${resultFile}`);
@@ -509,7 +575,7 @@ async function pollForResult(frameworkPath, taskId, config, options = {}) {
 }
 
 function copyResultToLocal(result, taskId, config) {
-  const localResultsDir = path.join(process.cwd(), config.directories.taskResults);
+  const localResultsDir = path.join(process.cwd(), config.directories?.taskResults || '.task-results');
   if (!fs.existsSync(localResultsDir)) {
     fs.mkdirSync(localResultsDir, { recursive: true });
   }
@@ -631,10 +697,14 @@ async function main() {
     log('INFO', `タスク指示書読み込み中: ${taskPath}`);
     const taskContent = readTaskFile(taskPath);
     const taskId = extractTaskId(taskContent);
+    const projectSlug = extractProjectSlug(taskContent);
     log('INFO', `タスクID: ${taskId}`);
+    if (projectSlug) {
+      log('INFO', `プロジェクトスラッグ: ${projectSlug}`);
+    }
 
     // 6. プロンプト生成
-    const prompt = buildPrompt(taskContent, frameworkPath, taskId);
+    const prompt = buildPrompt(taskContent, frameworkPath, taskId, projectSlug);
 
     // 6.5. endpoint-spec.json をフレームワークの .task-handoff/ に配置（NickQ-dev 向け）
     if (frameworkName === 'NickQ-dev') {
@@ -682,7 +752,7 @@ async function main() {
     // 7. 結果確認のみモード
     if (checkResultOnly) {
       log('INFO', '=== 結果確認モード ===');
-      const result = collectResults(frameworkPath, taskId, config);
+      const result = collectResults(frameworkPath, taskId, config, projectSlug);
 
       if (result.status === 'unknown') {
         log('WARN', 'まだ結果ファイルが生成されていません');
@@ -740,7 +810,8 @@ async function main() {
       waitForWindow,
       taskPath,
       taskId,
-      frameworkName
+      frameworkName,
+      projectSlug
     });
 
     // バックグラウンド実行の場合
@@ -757,7 +828,8 @@ async function main() {
         const pollTimeout = parseInt(timeoutArg) || framework.timeout || DEFAULT_TIMEOUT;
         const pollResult = await pollForResult(frameworkPath, taskId, config, {
           interval: pollInterval,
-          timeout: pollTimeout
+          timeout: pollTimeout,
+          projectSlug
         });
 
         if (!pollResult) {
@@ -788,7 +860,7 @@ async function main() {
 
     // 9. 結果収集
     log('INFO', '結果収集中...');
-    const result = collectResults(frameworkPath, taskId, config);
+    const result = collectResults(frameworkPath, taskId, config, projectSlug);
 
     // 9.1 status=unknown のチェック（output-result.js が実行されなかった場合）
     if (result.status === 'unknown') {

@@ -19,6 +19,8 @@ const path = require('path');
 // 定数
 // =============================================================================
 
+// Legacy: result is now stored at projects/{slug}/.tasks/{task-id}/result.json
+// This script is a template; actual path is controlled by --project-dir
 const RESULTS_DIR = '.task-results';
 
 // =============================================================================
