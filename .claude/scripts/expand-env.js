@@ -139,7 +139,7 @@ function checkRequiredEnvVars() {
   console.error('────────────────────────────────────────────────────────────');
   console.error('  設定方法:');
   console.error('');
-  console.error('    cp .env.example .env');
+  console.error('    cp .claude/docs/env.example .env');
   console.error('    # .env を編集して値を設定');
   console.error('');
   console.error('  ※ 通常は自動検出されるため、手動設定が必要になることは稀です。');
