@@ -21,3 +21,6 @@ Thumbs.db
 
 # Sync state (generated at runtime)
 .claude/sync-state.json
+
+# Analysis reports (local working documents)
+テスト品質横断分析レポート*.md
