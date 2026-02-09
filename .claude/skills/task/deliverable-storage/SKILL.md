@@ -522,7 +522,7 @@ phase5-開発テスト/3_Work in progress/
 │   ├── システムテスト結果報告書.md
 │   ├── バグ一覧.md                   ← システムテスト不具合
 │   └── evidence/
-│       ├── mandatory-screenshots/    ← Gate 5-B検証対象
+│       ├── mandatory-screenshots/    ← Gate 5B検証対象
 │       │   ├── root.png
 │       │   ├── login-page.png
 │       │   └── after-login.png

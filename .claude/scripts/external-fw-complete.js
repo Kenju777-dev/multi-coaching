@@ -11,7 +11,7 @@
  *   node .claude/scripts/external-fw-complete.js Task-DEV-001
  */
 
-import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, unlinkSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -19,6 +19,21 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 const STATE_FILE = join(__dirname, '..', 'external-fw-state.json');
+
+// v7: E-17 — 排他制御（簡易ロック）
+function acquireLock(stateFilePath) {
+  const lockPath = stateFilePath + '.lock';
+  if (existsSync(lockPath)) {
+    const lockAge = Date.now() - statSync(lockPath).mtimeMs;
+    if (lockAge < 60000) { // 1分以内のロックは有効
+      throw new Error(`external-fw-state.json はロック中です（${Math.round(lockAge / 1000)}秒前に取得）`);
+    }
+    // 古いロックは除去
+    unlinkSync(lockPath);
+  }
+  writeFileSync(lockPath, JSON.stringify({ pid: process.pid, time: new Date().toISOString() }));
+  return () => { try { unlinkSync(lockPath); } catch (e) { /* ignore */ } };
+}
 
 function loadState() {
   if (!existsSync(STATE_FILE)) {
@@ -325,11 +340,11 @@ function verifyNickqPrototype(outputPath, taskId) {
  * フレームワーク別の TDD 証跡確認
  */
 function verifyTddEvidence(framework, outputPath, taskId) {
-  switch (framework) {
+  const fw = framework.toLowerCase();
+  switch (fw) {
     case 'nickq-dev':
       return verifyNickqDevTdd(outputPath);
     case 'nickq-prototype':
-    case 'NickQ-prototype':
       return verifyNickqPrototype(outputPath, taskId);
     default:
       return {
@@ -354,7 +369,15 @@ function main() {
 
   const [taskId] = args;
 
-  const state = loadState();
+  // v7: E-17 — ロック取得
+  const releaseLock = acquireLock(STATE_FILE);
+  let state;
+  try {
+    state = loadState();
+  } catch (e) {
+    releaseLock();
+    throw e;
+  }
 
   // アクティブな連携を検索
   const linkIndex = state.activeLinks.findIndex(l => l.taskId === taskId);
@@ -433,6 +456,7 @@ function main() {
   state.completedLinks.push(link);
 
   saveState(state);
+  releaseLock(); // v7: E-17 — ロック解放
 
   console.log('────────────────────────────────────────────────────────────');
   console.log('  ✓ 証跡を確認しました');
@@ -440,7 +464,8 @@ function main() {
   console.log('');
 
   // フレームワーク別の表示
-  if (link.framework === 'nickq-dev') {
+  const fwLower = link.framework.toLowerCase();
+  if (fwLower === 'nickq-dev') {
     console.log(`  Phases:  ${verification.completedPhases}/${verification.totalPhases} completed`);
     console.log(`  Tasks:   ${verification.tasksCompleted}/${verification.tasksTotal} completed`);
     console.log(`  Tests:   ${verification.testsPassed} passed, ${verification.testsSkipped} skipped`);
@@ -454,7 +479,7 @@ function main() {
         console.log(`  Mocks:   ${qg.metrics.mockViolations} violations`);
       }
     }
-  } else if (link.framework === 'nickq-prototype' || link.framework === 'NickQ-prototype') {
+  } else if (fwLower === 'nickq-prototype') {
     console.log(`  Screens:    ${verification.screenCount} defined`);
     console.log(`  Templates:  ${verification.templateCount} created`);
     console.log(`  Match:      ${verification.countMatch ? '✓' : '✗'} (screen count = template count)`);

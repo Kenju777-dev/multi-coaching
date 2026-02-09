@@ -4,10 +4,16 @@
  *
  * 検証内容:
  * - レビュー報告書が存在するか
+ * - 最低文字数チェック（空に近いファイル防止）
  * - 「形式レビュー」「内容レビュー」両方の記載があるか
+ * - PASS/FAIL判定の記載があるか
+ * - チェックリストテーブルの存在
+ * - 指摘サマリーの存在（WARNING）
+ * - レビュー対象ファイルの実在チェック（v4: A-05対応）
  */
 
 import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 
 function checkGate4(reviewFilePath) {
   let passed = true;
@@ -29,7 +35,16 @@ function checkGate4(reviewFilePath) {
 
   const content = readFileSync(reviewFilePath, 'utf-8');
 
-  // Check 2: 形式レビューの記載があるか
+  // Check 2: 最低文字数チェック（空に近いファイル防止）
+  const MIN_REVIEW_LENGTH = 200;
+  if (content.length >= MIN_REVIEW_LENGTH) {
+    console.log(`✓ レビュー報告書の文字数: ${content.length}文字（最低${MIN_REVIEW_LENGTH}文字: OK）`);
+  } else {
+    console.log(`❌ レビュー報告書の文字数が不足しています: ${content.length}文字（最低${MIN_REVIEW_LENGTH}文字必要）`);
+    passed = false;
+  }
+
+  // Check 3: 形式レビューの記載があるか
   if (content.includes('形式レビュー') || content.includes('第1層')) {
     console.log('✓ 「形式レビュー」の記載あり');
   } else {
@@ -37,7 +52,7 @@ function checkGate4(reviewFilePath) {
     passed = false;
   }
 
-  // Check 3: 内容レビューの記載があるか
+  // Check 4: 内容レビューの記載があるか
   if (content.includes('内容レビュー') || content.includes('第2層')) {
     console.log('✓ 「内容レビュー」の記載あり');
   } else {
@@ -45,11 +60,93 @@ function checkGate4(reviewFilePath) {
     passed = false;
   }
 
-  // Check 4: PASS/FAIL判定の記載があるか
+  // Check 5: PASS/FAIL判定の記載があるか（FAILに昇格）
   if (content.includes('PASS') || content.includes('FAIL')) {
     console.log('✓ 判定結果の記載あり');
   } else {
-    console.log('⚠ 判定結果（PASS/FAIL）の記載がありません');
+    console.log('❌ 判定結果（PASS/FAIL）の記載がありません');
+    passed = false;
+  }
+
+  // Check 6: チェックリストテーブルの存在（構造的レビューの証跡）
+  const hasChecklist = /\|.*チェック.*\|/i.test(content) || /\|.*確認.*\|.*結果.*\|/i.test(content) || /- \[[ x]\]/i.test(content);
+  if (hasChecklist) {
+    console.log('✓ チェックリストの記載あり');
+  } else {
+    console.log('❌ チェックリスト（テーブルまたはチェックボックス）がありません');
+    console.log('   レビュー報告書にはチェック項目と結果を含むテーブルが必要です');
+    passed = false;
+  }
+
+  // Check 7: 指摘サマリーの存在
+  const hasSummary = /指摘.*サマリー|指摘.*件|Critical.*\d|Major.*\d/i.test(content);
+  if (hasSummary) {
+    console.log('✓ 指摘サマリーの記載あり');
+  } else {
+    console.log('⚠ 指摘サマリー（Critical/Major件数等）がありません');
+  }
+
+  // Check 8: レビュー対象ファイルの実在チェック（v4: A-05対応）
+  console.log('\n--- レビュー対象ファイル実在チェック ---');
+  // レビュー報告書からファイルパスパターンを抽出
+  const filePathPatterns = [
+    /(?:src|lib|app|pages|components|utils|hooks|services|routes|models)\/[\w/.-]+\.\w+/g,   // src/xxx.ts 等
+    /`([^`]+\.\w{2,4})`/g,   // バッククォート内のファイル名
+  ];
+
+  const referencedFiles = new Set();
+  for (const pattern of filePathPatterns) {
+    const matches = content.matchAll(pattern);
+    for (const match of matches) {
+      const filePath = match[1] || match[0];
+      // テスト結果やテンプレートパスを除外
+      if (!/template|example|サンプル/i.test(filePath)) {
+        referencedFiles.add(filePath);
+      }
+    }
+  }
+
+  if (referencedFiles.size > 0) {
+    // レビューファイルのディレクトリからプロジェクトルートを推定（E-25/F-09改善）
+    let projectRoot = dirname(reviewFilePath);
+    let projectRootFound = false;
+    // reviews/ ディレクトリの親を探す（.project-config.json、package.json、src の順で探索）
+    for (let i = 0; i < 5; i++) {
+      if (existsSync(join(projectRoot, '.project-config.json'))) {
+        projectRootFound = true;
+        break;
+      }
+      if (existsSync(join(projectRoot, 'package.json')) || existsSync(join(projectRoot, 'src'))) {
+        projectRootFound = true;
+        break;
+      }
+      projectRoot = dirname(projectRoot);
+    }
+
+    if (!projectRootFound) {
+      console.log(`⚠ プロジェクトルートの推定に失敗しました（WARNING: ${projectRoot}）`);
+      console.log('   .project-config.json / package.json / src が見つかりませんでした');
+      // WARNING扱いにしてFAILにはしない（推定失敗はファイル実在チェックをスキップ）
+    } else {
+      let foundCount = 0;
+      let checkedCount = 0;
+      for (const fp of referencedFiles) {
+        const fullPath = join(projectRoot, fp);
+        if (existsSync(fullPath)) foundCount++;
+        checkedCount++;
+        if (checkedCount >= 10) break; // 最大10件チェック
+      }
+
+      if (foundCount > 0) {
+        console.log(`✓ レビュー対象ファイル実在: ${foundCount}/${checkedCount}件（参照総数: ${referencedFiles.size}件, ルート: ${projectRoot}）`);
+      } else {
+        console.log(`❌ レビュー対象ファイルが1件も実在しません（参照: ${referencedFiles.size}件, ルート: ${projectRoot}）`);
+        console.log('   レビュー報告書が実際のソースコードを参照しているか確認してください');
+        passed = false;
+      }
+    }
+  } else {
+    console.log('⚠ レビュー報告書にファイルパスの参照がありません（WARNING）');
   }
 
   // 結果

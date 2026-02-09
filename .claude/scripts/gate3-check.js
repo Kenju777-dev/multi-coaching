@@ -244,9 +244,30 @@ async function main() {
       }
     }
 
-    // deliverables/ だがタスクIDなし、または連携情報なし
-    // コード以外のファイル（mdなど）は許可
+    // F-05(v7): verified済みタスクフォルダ内のファイル修正は許可
+    // completedLinks を確認し、書き込み先パスが completedLinks 内のタスクフォルダに属する場合は許可
     const normalizedPath = normalizePath(filePath);
+    for (const completed of state.completedLinks) {
+      if (completed.status === 'verified' && completed.outputPath) {
+        const completedOutputPath = normalizePath(completed.outputPath);
+        // deliverables/Task-XXX_YYY/ のパスが completedLinks の outputPath に含まれるか
+        if (normalizedPath.includes(completedOutputPath) || normalizedPath.includes(`/deliverables/${completed.taskId.toLowerCase()}`)) {
+          allow(`Gate 3 PASSED: verified済みタスクフォルダ内のファイル修正 (${completed.taskId})`);
+        }
+      }
+    }
+
+    // v7: E-18 — deliverables/ 内の非ソースファイルは常に許可
+    // ドキュメント、設定、ログ、画像等はTDD証跡なしでも書き込み可能
+    const nonSourceExtensions = ['.md', '.json', '.log', '.txt', '.csv', '.png', '.jpg', '.jpeg', '.gif', '.svg', '.pdf', '.html', '.css'];
+    const isNonSource = nonSourceExtensions.some(ext => normalizedPath.endsWith(ext));
+
+    if (isNonSource) {
+      allow('Gate 3 PASSED: deliverables/ 内の非ソースファイル（v7: E-18）');
+    }
+
+    // deliverables/ だがタスクIDなし、または連携情報なし
+    // ソースコードは外部FW連携の検証が必要
     const codeExtensions = ['.ts', '.tsx', '.js', '.jsx', '.vue', '.svelte'];
     const isCodeFile = codeExtensions.some(ext => normalizedPath.endsWith(ext));
 

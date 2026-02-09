@@ -9,7 +9,7 @@
  *   node .claude/scripts/external-fw-start.js Task-DEV-001 nickq-dev "C:/path/to/outputs/Task-DEV-001_UserAuth"
  */
 
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, statSync, unlinkSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -17,6 +17,21 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 const STATE_FILE = join(__dirname, '..', 'external-fw-state.json');
+
+// v7: E-17 — 排他制御（簡易ロック）
+function acquireLock(stateFilePath) {
+  const lockPath = stateFilePath + '.lock';
+  if (existsSync(lockPath)) {
+    const lockAge = Date.now() - statSync(lockPath).mtimeMs;
+    if (lockAge < 60000) { // 1分以内のロックは有効
+      throw new Error(`external-fw-state.json はロック中です（${Math.round(lockAge / 1000)}秒前に取得）`);
+    }
+    // 古いロックは除去
+    unlinkSync(lockPath);
+  }
+  writeFileSync(lockPath, JSON.stringify({ pid: process.pid, time: new Date().toISOString() }));
+  return () => { try { unlinkSync(lockPath); } catch (e) { /* ignore */ } };
+}
 
 function loadState() {
   if (!existsSync(STATE_FILE)) {
@@ -47,7 +62,15 @@ function main() {
   // パスを正規化（Windows対応）
   const normalizedPath = outputPath.replace(/\\/g, '/');
 
-  const state = loadState();
+  // v7: E-17 — ロック取得
+  const releaseLock = acquireLock(STATE_FILE);
+  let state;
+  try {
+    state = loadState();
+  } catch (e) {
+    releaseLock();
+    throw e;
+  }
 
   // 既存のアクティブ連携をチェック
   const existing = state.activeLinks.find(l => l.taskId === taskId);
@@ -75,6 +98,7 @@ function main() {
 
   state.activeLinks.push(newLink);
   saveState(state);
+  releaseLock(); // v7: E-17 — ロック解放
 
   console.log('');
   console.log('════════════════════════════════════════════════════════════');

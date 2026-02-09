@@ -2,17 +2,41 @@
 /**
  * Gate 5: 品質ゲート（Phase 5専用）
  *
+ * TODO(E-13): このファイルは1,500行超。Gate 5B を gate5-browser.js、Gate 5E を gate5-implementation.js に分離すべき。
+ *
  * 検証内容:
- * - Gate 5-A: 基本品質チェック
+ * - Gate 5A: 基本品質チェック
  *   - ソースコードが存在するか
  *   - .mesh/フォルダが存在するか（The Mesh使用証跡）
  *   - ビルドが成功するか
  *   - テストが通るか
+ *   - テスト件数が1件以上あるか（テスト0件PASS防止）
  *
- * - Gate 5-B: ブラウザテスト検証（統合）
+ * - Gate 5B: ブラウザテスト検証（統合）
  *   - mandatory-screenshots/フォルダ存在
- *   - 必須スクリーンショット存在
- *   - テスト結果報告書にPlaywrightキーワード存在
+ *   - 必須スクリーンショット存在（root, login, after-login）
+ *   - PNGヘッダー検証 + 多様性チェック
+ *   - テスト結果報告書にPlaywrightキーワード + MCPコマンド名存在
+ *   - リロード検証スクリーンショット（after-reload*.png）
+ *   - 破壊テスト実施証跡（destructive-test*.png）
+ *   - テスト結果報告書のBLOCKEDチェック
+ *   - CUD操作テストのAPI検証結果記載確認
+ *   - tool-usage-log.json 検証（specifiedTool/actualTool突合、Playwright MCPコマンド記録）
+ *
+ * - Gate 5E: 実装完全性チェック
+ *   - フロントエンドCUD関数のAPI呼び出し確認
+ *   - プロトタイプコード残存チェック
+ *
+ * - Gate 5F: テスト品質メトリクス検証
+ *   - .test-quality-metrics.json のメトリクス検証
+ *
+ * - Gate 5G: テストケースID突合検証
+ *   - テスト仕様書と結果報告書のテストケースID照合
+ *
+ * - Gate 5H: IT実行証跡の独立検証（v4: A-02対応）
+ *   - 結合テスト結果報告書にHTTPステータスコード存在
+ *   - ITエビデンスディレクトリに実ファイル存在
+ *   - テスト環境情報の記載確認
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -72,11 +96,18 @@ function findMandatoryScreenshotsDir(projectPath) {
   return findDir(projectPath);
 }
 
+/**
+ * Gate 5B: ブラウザテスト検証（統合版）
+ *
+ * 注意: gate5-browser-test.js にも同等のチェックがスタンドアロン版として存在する（ESM）。
+ * 統合版（この関数）を正とし、gate5-browser-test.js は単独実行時の互換用。
+ * 新しいチェックを追加する際は、両方を同時に更新すること。
+ */
 function checkGate5Browser(projectPath) {
   const errors = [];
   let passed = true;
 
-  console.log('\n--- Gate 5-B: ブラウザテスト検証 ---');
+  console.log('\n--- Gate 5B: ブラウザテスト検証 ---');
 
   const mandatoryDir = findMandatoryScreenshotsDir(projectPath);
 
@@ -163,7 +194,354 @@ function checkGate5Browser(projectPath) {
     console.log(`✓ 全スクリーンショットが ${MIN_SCREENSHOT_SIZE} バイト以上`);
   }
 
+  // PNGヘッダー検証（テキストファイルのリネーム検知）
+  const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+  const invalidPngFiles = [];
+
+  const tinyPngFiles = []; // v8: H-08 IHDRチャンク検証用
+  const MIN_PNG_DIM = 100; // 最小100x100px
+
+  for (const file of pngFiles) {
+    const filePath = join(mandatoryDir, file);
+    try {
+      const fd = require('node:fs').openSync(filePath, 'r');
+      const header = Buffer.alloc(24); // 8(sig) + 4(len) + 4(IHDR) + 4(w) + 4(h)
+      require('node:fs').readSync(fd, header, 0, 24, 0);
+      require('node:fs').closeSync(fd);
+      if (!header.subarray(0, 8).equals(PNG_SIGNATURE)) {
+        invalidPngFiles.push(file);
+      } else {
+        // v8: H-08 IHDRチャンク検証 — 幅・高さが100px以上か
+        const chunkType = header.toString('ascii', 12, 16);
+        if (chunkType === 'IHDR') {
+          const width = header.readUInt32BE(16);
+          const height = header.readUInt32BE(20);
+          if (width < MIN_PNG_DIM || height < MIN_PNG_DIM) {
+            tinyPngFiles.push(`${file}(${width}x${height})`);
+          }
+        }
+      }
+    } catch (e) {
+      invalidPngFiles.push(file);
+    }
+  }
+
+  if (invalidPngFiles.length > 0) {
+    for (const f of invalidPngFiles) {
+      console.log(`❌ "${f}" は有効なPNGファイルではありません（PNGヘッダーが不正）`);
+      passed = false;
+      errors.push(`"${f}" は有効なPNGファイルではありません。Playwrightで撮影した実際のスクリーンショットを保存してください。`);
+    }
+  } else if (pngFiles.length > 0) {
+    console.log(`✓ 全PNGファイルのヘッダーが有効`);
+  }
+
+  if (tinyPngFiles.length > 0) {
+    console.log(`❌ 極小PNG検出（${MIN_PNG_DIM}x${MIN_PNG_DIM}未満）: ${tinyPngFiles.join(', ')}`);
+    passed = false;
+    errors.push(`極小スクリーンショット検出: ${tinyPngFiles.join(', ')}。Playwrightで撮影した画面キャプチャは${MIN_PNG_DIM}x${MIN_PNG_DIM}px以上であるべきです。`);
+  }
+
+  // G-20(v7): スクリーンショット作成日時の鮮度チェック
+  // テスト実行時に撮影されたSSであることを確認（作成から24時間以内）
+  const now = Date.now();
+  const MAX_SS_AGE_MS = 24 * 60 * 60 * 1000; // 24時間
+  const staleSS = [];
+  for (const file of pngFiles) {
+    try {
+      const ssPath = join(mandatoryDir, file);
+      const ssStat = statSync(ssPath);
+      const age = now - ssStat.mtimeMs;
+      if (age > MAX_SS_AGE_MS) {
+        staleSS.push(`${file}(${Math.round(age / 3600000)}h前)`);
+      }
+    } catch (e) {}
+  }
+  if (staleSS.length > 0) {
+    console.log(`❌ SS鮮度チェック: 古いSS ${staleSS.length}件: ${staleSS.slice(0, 3).join(', ')}（再利用の疑い）`);
+    passed = false;
+    errors.push(`スクリーンショット${staleSS.length}件が24時間以上前に作成（再利用の疑い）: ${staleSS.slice(0, 3).join(', ')}`);
+  } else if (pngFiles.length > 0) {
+    console.log('✓ 全スクリーンショットが24時間以内に作成');
+  }
+
+  // TODO(E-09): 画像真正性の強化案:
+  // 1. 画像ハッシュ比較（同一画像の再利用検出）
+  // 2. EXIF/メタデータ検証（Playwright生成画像の特徴チェック）
+  // 3. OCRによる画面内容の整合性チェック
+  // 現在はPNGヘッダー + ファイルサイズ多様性 + 作成日時のみ。
+
+  // スクリーンショットの多様性チェック（同一ファイルのコピー検知）
+  if (pngFiles.length >= 3) {
+    const fileSizes = new Set();
+    for (const file of pngFiles) {
+      const filePath = join(mandatoryDir, file);
+      try {
+        const stats = statSync(filePath);
+        fileSizes.add(stats.size);
+      } catch (e) {}
+    }
+
+    if (fileSizes.size >= 2) {
+      console.log(`✓ スクリーンショットに多様性あり（${fileSizes.size}種類のファイルサイズ）`);
+    } else {
+      console.log(`❌ 全スクリーンショットが同一サイズです`);
+      passed = false;
+      errors.push('全スクリーンショットが同一サイズです。異なる画面のスクリーンショットを撮影してください。');
+    }
+  }
+
+  // Check 4: テスト結果報告書の Playwright キーワード + MCPコマンド証跡
+  console.log('\n--- テスト結果報告書確認 ---');
+  const reportPath = findTestResultReport(projectPath);
+  let reportContent = null;
+
+  if (reportPath && existsSync(reportPath)) {
+    console.log(`✓ テスト結果報告書存在: ${reportPath}`);
+
+    try {
+      reportContent = readFileSync(reportPath, 'utf-8');
+      const hasPlaywright = /playwright/i.test(reportContent);
+
+      if (hasPlaywright) {
+        console.log('✓ Playwright キーワード存在');
+      } else {
+        console.log('❌ Playwright キーワードが見つかりません');
+        passed = false;
+        errors.push('テスト結果報告書に Playwright キーワードがありません。Playwright MCP によるブラウザテストを実行してください。');
+      }
+
+      // Playwright MCP コマンド名チェック
+      console.log('\n--- Playwright MCPコマンド証跡確認 ---');
+      const playwrightCommands = [
+        'browser_navigate', 'browser_click', 'browser_snapshot',
+        'browser_take_screenshot', 'browser_type', 'browser_fill_form',
+        'browser_select_option', 'browser_hover', 'browser_press_key',
+        'browser_evaluate', 'mcp__playwright',
+      ];
+      const foundCommands = playwrightCommands.filter(cmd => reportContent.includes(cmd));
+
+      if (foundCommands.length >= 1) {
+        console.log(`✓ Playwright MCPコマンド証跡存在: ${foundCommands.join(', ')}`);
+      } else {
+        console.log('❌ Playwright MCPコマンド名が見つかりません');
+        console.log('   報告書に browser_navigate, browser_click 等のコマンド名が必要です');
+        passed = false;
+        errors.push('テスト結果報告書に Playwright MCPコマンド名（browser_navigate, browser_click等）がありません。');
+      }
+
+      // G-21(v7): tool-usage-log.json との Playwright コマンドクロスチェック
+      const toolLogCandidates = [
+        join(projectPath, 'テスト結果', 'システムテスト', 'evidence', 'tool-usage-log.json'),
+        join(projectPath, 'evidence', 'tool-usage-log.json'),
+      ];
+      const toolLogPath = toolLogCandidates.find(p => existsSync(p));
+      if (toolLogPath) {
+        try {
+          const toolLog = JSON.parse(readFileSync(toolLogPath, 'utf-8'));
+          const playwrightCases = (toolLog.testCases || []).filter(tc =>
+            tc.specifiedTool && /playwright/i.test(tc.specifiedTool)
+          );
+          const casesWithCommands = playwrightCases.filter(tc =>
+            tc.commands && Array.isArray(tc.commands) && tc.commands.length > 0
+          );
+          if (playwrightCases.length > 0 && casesWithCommands.length === 0) {
+            console.log('❌ tool-usage-log Playwright証跡: tool-usage-log.json にPlaywright MCPコマンド記録なし');
+            passed = false;
+            errors.push('tool-usage-log.json にPlaywright MCPコマンド記録なし');
+          } else if (playwrightCases.length > 0) {
+            console.log(`✓ tool-usage-log Playwright証跡: ${casesWithCommands.length}/${playwrightCases.length}ケースにコマンド記録あり`);
+          }
+        } catch (e) {
+          console.log(`⚠ tool-usage-log Playwright証跡: tool-usage-log.json パースエラー: ${e.message}`);
+        }
+      }
+    } catch (e) {
+      console.log('⚠ テスト結果報告書の読み込みに失敗');
+    }
+  } else {
+    console.log('⚠ テスト結果報告書が見つかりません');
+  }
+
+  // Check 5: リロード検証スクリーンショット
+  if (mandatoryDir && existsSync(mandatoryDir)) {
+    console.log('\n--- リロード検証スクリーンショット確認 ---');
+
+    const reloadScreenshots = pngFiles.filter(f => /after[-_]?reload/i.test(f));
+
+    if (reloadScreenshots.length >= 1) {
+      console.log(`✓ リロード検証スクリーンショット存在: ${reloadScreenshots.length}件`);
+    } else {
+      console.log('❌ リロード検証スクリーンショットが見つかりません');
+      console.log('   mandatory-screenshots/ に after-reload*.png を保存してください');
+      passed = false;
+      errors.push('リロード検証スクリーンショット（after-reload*.png）がありません。リロード後のデータ永続化を確認してください。');
+    }
+  }
+
+  // Check 6: 破壊テスト実施証跡
+  if (mandatoryDir && existsSync(mandatoryDir)) {
+    console.log('\n--- 破壊テスト実施証跡確認 ---');
+
+    const destructiveScreenshots = pngFiles.filter(f => /destructive[-_]?test/i.test(f));
+
+    if (destructiveScreenshots.length >= 1) {
+      console.log(`✓ 破壊テストスクリーンショット存在: ${destructiveScreenshots.length}件`);
+    } else {
+      console.log('❌ 破壊テストスクリーンショットが見つかりません');
+      console.log('   mandatory-screenshots/ に destructive-test*.png を保存してください');
+      passed = false;
+      errors.push('破壊テストスクリーンショット（destructive-test*.png）がありません。破壊テストを実施してください。');
+    }
+  }
+
+  // Check 7: テスト結果報告書の BLOCKED チェック
+  console.log('\n--- BLOCKEDテスト確認 ---');
+  if (reportContent !== null) {
+    const blockedPattern = /BLOCKED/i;
+    if (blockedPattern.test(reportContent)) {
+      const zeroBlockedPattern = /BLOCKED\s*[:：]\s*0|BLOCKEDテスト\s*[:：]\s*0\s*件/i;
+      if (zeroBlockedPattern.test(reportContent)) {
+        console.log('✓ BLOCKEDテスト: 0件');
+      } else {
+        console.log('❌ BLOCKEDテストが存在します');
+        passed = false;
+        errors.push('テスト結果報告書にBLOCKEDテストが存在します。全てのBLOCKEDテストを解消してください。');
+      }
+    } else {
+      console.log('✓ BLOCKEDキーワードなし');
+    }
+  } else {
+    console.log('⚠ テスト結果報告書が見つからないためスキップ');
+  }
+
+  // Check 8: CUD操作テストの API 検証結果記載
+  console.log('\n--- CUD操作テストのAPI検証結果記載確認 ---');
+  if (reportContent !== null) {
+    const apiVerificationKeywords = [
+      'API検証', 'APIリクエスト', 'HTTPリクエスト',
+      'リロード検証', 'ステータスコード', 'レスポンス',
+    ];
+    const foundKeywords = apiVerificationKeywords.filter(kw => reportContent.includes(kw));
+
+    if (foundKeywords.length > 0) {
+      console.log(`✓ API検証関連キーワード存在: ${foundKeywords.join(', ')}`);
+    } else {
+      console.log('⚠ CUD操作テストのAPI検証結果が記載されていない可能性があります（WARNING）');
+    }
+  } else {
+    console.log('⚠ テスト結果報告書が見つからないためスキップ');
+  }
+
+  // Check 9: tool-usage-log.json 検証（テスト実行証跡の機械的確認）
+  console.log('\n--- tool-usage-log.json 検証 ---');
+  const toolUsageLogResult = checkToolUsageLog(projectPath);
+  if (!toolUsageLogResult.passed) {
+    passed = false;
+    errors.push(...toolUsageLogResult.errors);
+  }
+
   return { passed, errors, warning: false };
+}
+
+/**
+ * tool-usage-log.json の検証
+ * NickQ-dev の test-executor が生成する実行証跡を機械的に確認する。
+ * - specifiedTool と actualTool の一致チェック
+ * - Playwright MCP コマンドの記録確認
+ */
+function checkToolUsageLog(projectPath) {
+  const errors = [];
+  let passed = true;
+
+  // tool-usage-log.json を探す
+  const findToolUsageLog = (dir, depth = 0) => {
+    if (depth > 5) return null;
+    try {
+      const entries = readdirSync(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
+        const fullPath = join(dir, entry.name);
+        if (entry.isFile() && entry.name === 'tool-usage-log.json') return fullPath;
+        if (entry.isDirectory()) {
+          const found = findToolUsageLog(fullPath, depth + 1);
+          if (found) return found;
+        }
+      }
+    } catch (e) {}
+    return null;
+  };
+
+  const candidatePaths = [
+    join(projectPath, 'evidence', 'tool-usage-log.json'),
+    join(projectPath, 'テスト結果', 'システムテスト', 'evidence', 'tool-usage-log.json'),
+  ];
+  let logPath = candidatePaths.find(p => existsSync(p));
+  if (!logPath) logPath = findToolUsageLog(projectPath);
+
+  if (!logPath || !existsSync(logPath)) {
+    console.log('❌ tool-usage-log.json が見つかりません');
+    console.log('   NickQ-dev の test-executor が evidence/tool-usage-log.json を生成する必要があります');
+    console.log('   ツール使用検証にはこのファイルが必須です（v4: A-01修正）');
+    return { passed: false, errors: ['tool-usage-log.json が存在しません。test-executor がテスト実行時に evidence/tool-usage-log.json を生成する必要があります。'] };
+  }
+
+  console.log(`✓ tool-usage-log.json 存在: ${logPath}`);
+
+  let toolLog;
+  try {
+    toolLog = JSON.parse(readFileSync(logPath, 'utf-8'));
+  } catch (e) {
+    console.log('❌ tool-usage-log.json の JSON 解析に失敗しました');
+    return { passed: false, errors: ['tool-usage-log.json の JSON 形式が不正です。ファイルを再生成してください。'] };
+  }
+
+  if (!toolLog.testCases || !Array.isArray(toolLog.testCases) || toolLog.testCases.length === 0) {
+    console.log('❌ tool-usage-log.json の testCases が空または未定義です');
+    return { passed: false, errors: ['tool-usage-log.json の testCases が空です。テスト実行証跡を記録してください。'] };
+  }
+
+  // specifiedTool vs actualTool の不一致チェック
+  const mismatches = toolLog.testCases.filter(tc => tc.specifiedTool && tc.actualTool && tc.specifiedTool !== tc.actualTool);
+  if (mismatches.length > 0) {
+    const displayItems = mismatches.slice(0, 3);
+    console.log(`❌ ツール不一致: ${mismatches.length}件`);
+    displayItems.forEach(m => console.log(`    ${m.id}: 仕様=${m.specifiedTool}, 実際=${m.actualTool}`));
+    if (mismatches.length > 3) console.log(`    ... 他 ${mismatches.length - 3}件`);
+    passed = false;
+    errors.push(`tool-usage-log.json で ${mismatches.length}件のツール不一致。テスト仕様書で指定されたツールを使用してください。`);
+  } else {
+    console.log(`✓ 全テストケースでツール一致（${toolLog.testCases.length}件）`);
+  }
+
+  // Playwright MCP コマンドの記録確認
+  const playwrightEntries = toolLog.testCases.filter(tc =>
+    tc.commands && Array.isArray(tc.commands) && tc.commands.some(cmd => /^(browser_|mcp__playwright)/.test(cmd))
+  );
+  if (playwrightEntries.length >= 1) {
+    console.log(`✓ Playwright MCPコマンド記録あり（${playwrightEntries.length}件のテストケース）`);
+  } else {
+    console.log('❌ tool-usage-log.json に Playwright MCPコマンドの記録がありません');
+    passed = false;
+    errors.push('tool-usage-log.json に Playwright MCPコマンド（browser_navigate, browser_click等）の記録がありません。');
+  }
+
+  // pageUrl の記録確認（v4: A-04対応 → v8: H-07でFAIL昇格）
+  const entriesWithUrl = toolLog.testCases.filter(tc => tc.pageUrl && /^https?:\/\//.test(tc.pageUrl));
+  if (entriesWithUrl.length > 0) {
+    console.log(`✓ pageUrl記録あり（${entriesWithUrl.length}/${toolLog.testCases.length}件）`);
+    // localhost / 127.0.0.1 以外のURLがないか警告
+    const externalUrls = entriesWithUrl.filter(tc => !/localhost|127\.0\.0\.1|0\.0\.0\.0/.test(tc.pageUrl));
+    if (externalUrls.length > 0) {
+      console.log(`⚠ 外部URLのテストケースがあります: ${externalUrls.slice(0, 3).map(tc => `${tc.id}:${tc.pageUrl}`).join(', ')}`);
+    }
+  } else {
+    console.log('❌ pageUrl未記録: tool-usage-log.json の各テストケースに pageUrl（テスト対象URL）を記録してください');
+    passed = false;
+    errors.push('tool-usage-log.json に pageUrl が記録されていません。各テストケースにテスト対象のURLを記録してください。');
+  }
+
+  return { passed, errors };
 }
 
 function scanTestFilesForMockViolations(dir) {
@@ -208,7 +586,7 @@ function scanTestFilesForMockViolations(dir) {
 }
 
 function checkGate5C(projectPath) {
-  console.log('\n--- Gate 5-C: モック禁止チェック ---');
+  console.log('\n--- Gate 5C: モック禁止チェック ---');
 
   const testDirs = [
     join(projectPath, 'tests'),
@@ -246,7 +624,7 @@ function checkGate5C(projectPath) {
 }
 
 function checkGate5D(projectPath) {
-  console.log('\n--- Gate 5-D: エンドポイント完全性チェック ---');
+  console.log('\n--- Gate 5D: エンドポイント完全性チェック ---');
 
   // .test-quality-metrics.json から NickQ-dev のチェック結果を読み取る
   const metricsFile = join(projectPath, '.test-quality-metrics.json');
@@ -283,6 +661,733 @@ function checkGate5D(projectPath) {
   return { passed: true, errors: [], warning: true };
 }
 
+function findFrontendDirs(projectPath) {
+  const candidates = [
+    join(projectPath, 'public', 'js'),
+    join(projectPath, 'src', 'frontend'),
+    join(projectPath, 'src', 'components'),
+    join(projectPath, 'src', 'pages'),
+    join(projectPath, 'src', 'app'),
+  ];
+  return candidates.filter(d => existsSync(d));
+}
+
+function findFrontendFiles(dir) {
+  const extensions = ['.js', '.ts', '.jsx', '.tsx'];
+  const files = [];
+  try {
+    const entries = readdirSync(dir, { withFileTypes: true });
+    for (const entry of entries) {
+      const fullPath = join(dir, entry.name);
+      if (entry.isDirectory() && !entry.name.startsWith('.') && entry.name !== 'node_modules' && entry.name !== 'dist') {
+        files.push(...findFrontendFiles(fullPath));
+      } else if (entry.isFile() && extensions.some(ext => entry.name.endsWith(ext))) {
+        // テストファイルを除外
+        if (!/\.(test|spec)\.(js|ts|jsx|tsx)$/.test(entry.name)) {
+          files.push(fullPath);
+        }
+      }
+    }
+  } catch (e) {
+    // ディレクトリが存在しない場合は空配列
+  }
+  return files;
+}
+
+function extractFunctionBodies(content) {
+  // CUD系関数名パターン
+  const cudPatterns = /\b(save|create|update|delete|remove|submit)\w*/i;
+  const results = [];
+
+  // 関数定義パターン: function xxx(...) { ... }, const xxx = (...) => { ... }, async function xxx, etc.
+  const funcPatterns = [
+    // function declaration: function saveTodo(...) {
+    /(?:async\s+)?function\s+((?:save|create|update|delete|remove|submit)\w*)\s*\([^)]*\)\s*\{/gi,
+    // arrow / expression: const saveTodo = (...) => {  or  const saveTodo = async (...) => {
+    /(?:const|let|var)\s+((?:save|create|update|delete|remove|submit)\w*)\s*=\s*(?:async\s+)?\(?[^)]*\)?\s*=>\s*\{?/gi,
+    // method shorthand: saveTodo(...) {   (inside object/class)
+    /^\s+(?:async\s+)?((?:save|create|update|delete|remove|submit)\w*)\s*\([^)]*\)\s*\{/gim,
+  ];
+
+  for (const pattern of funcPatterns) {
+    let match;
+    while ((match = pattern.exec(content)) !== null) {
+      const funcName = match[1];
+      const startIndex = match.index;
+
+      // 関数本体を波括弧のネストで追跡して抽出
+      let braceCount = 0;
+      let bodyStart = -1;
+      let bodyEnd = -1;
+      let inString = false;
+      let stringChar = '';
+
+      for (let i = startIndex; i < content.length; i++) {
+        const ch = content[i];
+
+        // 文字列リテラル内のスキップ
+        if (inString) {
+          if (ch === stringChar && content[i - 1] !== '\\') {
+            inString = false;
+          }
+          continue;
+        }
+        if (ch === '"' || ch === "'" || ch === '`') {
+          inString = true;
+          stringChar = ch;
+          continue;
+        }
+
+        if (ch === '{') {
+          if (bodyStart === -1) bodyStart = i;
+          braceCount++;
+        } else if (ch === '}') {
+          braceCount--;
+          if (braceCount === 0 && bodyStart !== -1) {
+            bodyEnd = i;
+            break;
+          }
+        }
+      }
+
+      if (bodyStart !== -1 && bodyEnd !== -1) {
+        const body = content.substring(bodyStart, bodyEnd + 1);
+        results.push({ funcName, body, startIndex });
+      }
+    }
+  }
+
+  // 重複除去（同じ関数名・位置のものを除く）
+  const unique = [];
+  const seen = new Set();
+  for (const r of results) {
+    const key = `${r.funcName}:${r.startIndex}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(r);
+    }
+  }
+
+  return unique;
+}
+
+function checkGate5E(projectPath) {
+  console.log('\n--- Gate 5E: 実装完全性チェック ---');
+
+  const frontendDirs = findFrontendDirs(projectPath);
+  if (frontendDirs.length === 0) {
+    console.log('⚠ フロントエンドディレクトリが見つかりません（Gate 5Eスキップ）');
+    console.log('  ※ FEが存在するプロジェクトでこのメッセージが出る場合、ディレクトリ構造を確認してください');
+    return { passed: true, errors: [], skipped: true };
+  }
+
+  let allFiles = [];
+  for (const dir of frontendDirs) {
+    allFiles = allFiles.concat(findFrontendFiles(dir));
+  }
+
+  if (allFiles.length === 0) {
+    console.log('⚠ フロントエンドソースファイルが見つかりません（Gate 5Eスキップ）');
+    console.log('  ※ ソースコードが存在するのにスキップされた場合、拡張子やディレクトリ名を確認してください');
+    return { passed: true, errors: [], skipped: true };
+  }
+
+  console.log(`  スキャン対象: ${allFiles.length} ファイル`);
+
+  const apiCallPatterns = /fetch\s*\(|api\.|axios\.|\.ajax\s*\(|XMLHttpRequest|useMutation|useSWRMutation/;
+  const localStorageSetPattern = /localStorage\.setItem/;
+
+  const violations = []; // API呼び出しなしのCUD関数
+  const warnings = [];   // localStorageのみで完結の可能性
+
+  for (const filePath of allFiles) {
+    try {
+      const content = readFileSync(filePath, 'utf-8');
+      const functions = extractFunctionBodies(content);
+
+      for (const func of functions) {
+        const hasApiCall = apiCallPatterns.test(func.body);
+        const hasLocalStorageSet = localStorageSetPattern.test(func.body);
+
+        if (hasLocalStorageSet && !hasApiCall) {
+          // localStorageのみでAPI呼び出しなし → 違反
+          violations.push({
+            file: filePath,
+            funcName: func.funcName,
+            reason: 'localStorage.setItem のみでAPI呼び出しなし',
+          });
+        }
+      }
+    } catch (e) {
+      // ファイル読み込み失敗は無視
+    }
+  }
+
+  // プロトタイプコード残存チェック
+  console.log('\n  --- プロトタイプコード残存チェック ---');
+  let prototypeWarnings = 0;
+
+  for (const filePath of allFiles) {
+    try {
+      const content = readFileSync(filePath, 'utf-8');
+      const functions = extractFunctionBodies(content);
+
+      for (const func of functions) {
+        const hasLocalStorageSet = localStorageSetPattern.test(func.body);
+        const hasApiCall = /fetch|api\.|axios/.test(func.body);
+
+        if (hasLocalStorageSet && !hasApiCall) {
+          prototypeWarnings++;
+          warnings.push({
+            file: filePath,
+            funcName: func.funcName,
+          });
+        }
+      }
+    } catch (e) {
+      // ファイル読み込み失敗は無視
+    }
+  }
+
+  // 結果表示
+  let passed = true;
+  const errors = [];
+
+  if (violations.length > 0) {
+    console.log(`\n  ❌ API呼び出しなしのCUD関数: ${violations.length}件`);
+    for (const v of violations.slice(0, 10)) {
+      console.log(`    ${v.funcName}() — ${v.file}`);
+      console.log(`      理由: ${v.reason}`);
+    }
+    if (violations.length > 10) {
+      console.log(`    ... 他 ${violations.length - 10}件`);
+    }
+    passed = false;
+    errors.push(`API呼び出しなしのCUD関数が ${violations.length}件検出されました。localStorage.setItem のみではなく、API呼び出しを実装してください。`);
+  } else {
+    console.log('  ✓ CUD関数のAPI呼び出し確認OK');
+  }
+
+  if (prototypeWarnings >= 3) {
+    console.log(`\n  ❌ プロトタイプコード残存: ${prototypeWarnings}件（3件以上で FAIL）`);
+    for (const w of warnings.slice(0, 10)) {
+      console.log(`    ${w.funcName}() — ${w.file}`);
+    }
+    if (warnings.length > 10) {
+      console.log(`    ... 他 ${warnings.length - 10}件`);
+    }
+    passed = false;
+    errors.push(`プロトタイプコードが ${prototypeWarnings}件残存しています（3件以上で FAIL）。API呼び出しを実装してください。`);
+  } else if (prototypeWarnings > 0) {
+    console.log(`\n  ⚠ プロトタイプコード残存: ${prototypeWarnings}件（WARNING）`);
+    for (const w of warnings) {
+      console.log(`    ${w.funcName}() — ${w.file}`);
+    }
+  } else {
+    console.log('  ✓ プロトタイプコード残存なし');
+  }
+
+  return { passed, errors };
+}
+
+/**
+ * テスト結果報告書からBLOCKED件数を独自集計する（v4: A-03対応）
+ * inspectorの自己申告ではなく、テーブル行をパースして機械的にカウント。
+ */
+function countBlockedFromReports(projectPath) {
+  let totalBlocked = 0;
+  const reportPaths = [
+    findTestResultReport(projectPath),   // システムテスト
+    findITResultReport(projectPath),     // 結合テスト
+  ].filter(p => p && existsSync(p));
+
+  for (const rp of reportPaths) {
+    try {
+      const content = readFileSync(rp, 'utf-8');
+      const lines = content.split('\n').filter(l => l.includes('|') && !l.match(/^\s*\|[-:]+/));
+      for (const line of lines) {
+        const cells = line.split('|').map(c => c.trim()).filter(c => c.length > 0);
+        const hasTestId = cells.some(c => /^(IT|ST|UT)-/.test(c));
+        if (!hasTestId) continue;
+        if (cells.some(c => /BLOCKED|未実行|スキップ|実行不可|延期|保留|見送り|対象外|スコープ外|後日|pending|deferred|code.?review.?only|手動確認.?必要|手動.?実施|時間.?不足|環境.?未.?構築|incomplete|not.?executed|skipped/i.test(c))) {
+          totalBlocked++;
+        }
+      }
+    } catch (e) {}
+  }
+  return totalBlocked;
+}
+
+/**
+ * テスト結果報告書から「コードベース検証のみ」のテストケースを独自検出する（v4: A-03対応）
+ * 禁止フレーズがPASS判定の根拠として使われていないかチェック。
+ */
+function countCodeReviewOnlyFromReports(projectPath) {
+  let count = 0;
+  const forbiddenPhrases = [
+    /コードレビューの結果.*(?:PASS|正しい|問題な)/i,
+    /ソースコードを確認.*(?:PASS|正しい|問題な)/i,
+    /コードを読んで.*(?:PASS|正しい|確認)/i,
+    /実装を確認.*(?:通り|正しい|問題な)/i,
+    /コードベース検証.*(?:PASS|合格)/i,
+    /静的解析で.*(?:PASS|正しい|問題な|確認)/i,
+    /レビューにより.*(?:PASS|正しい|問題な|確認)/i,
+    /推定.*(?:PASS|正しい|問題な)/i,
+  ];
+
+  const reportPaths = [
+    findTestResultReport(projectPath),
+    findITResultReport(projectPath),
+  ].filter(p => p && existsSync(p));
+
+  for (const rp of reportPaths) {
+    try {
+      const content = readFileSync(rp, 'utf-8');
+      for (const phrase of forbiddenPhrases) {
+        const matches = content.match(new RegExp(phrase.source, 'gi'));
+        if (matches) count += matches.length;
+      }
+    } catch (e) {}
+  }
+  return count;
+}
+
+function checkGate5F(projectPath) {
+  console.log('\n--- Gate 5F: テスト品質メトリクス検証 ---');
+
+  const metricsFile = join(projectPath, '.test-quality-metrics.json');
+  if (!existsSync(metricsFile)) {
+    console.log('❌ .test-quality-metrics.json が見つかりません');
+    console.log('   NickQ-dev の inspector エージェントがメトリクスファイルを生成する必要があります');
+    return {
+      passed: false,
+      errors: ['.test-quality-metrics.json が存在しません。NickQ-dev の inspector エージェントでメトリクスを生成してください。'],
+    };
+  }
+
+  let metrics;
+  try {
+    metrics = JSON.parse(readFileSync(metricsFile, 'utf-8'));
+  } catch (e) {
+    console.log('❌ .test-quality-metrics.json の読み込みに失敗しました（JSON不正）');
+    return {
+      passed: false,
+      errors: ['.test-quality-metrics.json の JSON が不正です。ファイルを再生成してください。'],
+    };
+  }
+
+  let passed = true;
+  const errors = [];
+
+  // blocked: 独自集計 + inspector申告のクロスチェック（v4: A-03対応）
+  console.log('\n  --- BLOCKED独自集計（v4: A-03） ---');
+  const independentBlocked = countBlockedFromReports(projectPath);
+  const inspectorBlocked = metrics.blocked ?? 0;
+  const effectiveBlocked = Math.max(independentBlocked, inspectorBlocked);
+
+  console.log(`  独自集計BLOCKED: ${independentBlocked}件, inspector申告: ${inspectorBlocked}件`);
+
+  if (effectiveBlocked > 0) {
+    console.log(`❌ blocked テスト: ${effectiveBlocked}件（0件であること）`);
+    passed = false;
+    errors.push(`blocked テストが ${effectiveBlocked}件あります（独自集計:${independentBlocked}, inspector:${inspectorBlocked}）。全て解消してください。`);
+  } else {
+    console.log('✓ blocked テスト: 0件（独自集計+inspector申告一致）');
+  }
+
+  // codeReviewOnlyTests: 独自検出 + inspector申告のクロスチェック（v4: A-03対応）
+  console.log('\n  --- コードベース検証禁止の独自検出（v4: A-03） ---');
+  const independentCodeReview = countCodeReviewOnlyFromReports(projectPath);
+  const inspectorCodeReview = metrics.codeReviewOnlyTests ?? 0;
+  const effectiveCodeReview = Math.max(independentCodeReview, inspectorCodeReview);
+
+  console.log(`  独自検出: ${independentCodeReview}件, inspector申告: ${inspectorCodeReview}件`);
+
+  if (effectiveCodeReview > 0) {
+    console.log(`❌ codeReviewOnlyTests: ${effectiveCodeReview}件（コードベース検証禁止）`);
+    passed = false;
+    errors.push(`codeReviewOnlyTests が ${effectiveCodeReview}件あります（独自検出:${independentCodeReview}, inspector:${inspectorCodeReview}）。実際のテスト実行に変更してください。`);
+  } else {
+    console.log('✓ codeReviewOnlyTests: 0件（独自検出+inspector申告一致）');
+  }
+
+  // cudOperationsWithApiVerification === false → FAIL
+  if (metrics.cudOperationsWithApiVerification === false) {
+    console.log('❌ cudOperationsWithApiVerification: false（CUD操作のAPI検証が必要）');
+    passed = false;
+    errors.push('CUD操作のAPI検証が実施されていません。API呼び出しを検証するテストを追加してください。');
+  } else {
+    console.log('✓ cudOperationsWithApiVerification: OK');
+  }
+
+  // cudOperationsWithReloadVerification === false → FAIL
+  if (metrics.cudOperationsWithReloadVerification === false) {
+    console.log('❌ cudOperationsWithReloadVerification: false（CUD操作のリロード検証が必要）');
+    passed = false;
+    errors.push('CUD操作のリロード検証が実施されていません。リロード後のデータ永続化を検証するテストを追加してください。');
+  } else {
+    console.log('✓ cudOperationsWithReloadVerification: OK');
+  }
+
+  // destructiveTestsExecuted < 1 → FAIL
+  if (metrics.destructiveTestsExecuted !== undefined && metrics.destructiveTestsExecuted < 1) {
+    console.log(`❌ destructiveTestsExecuted: ${metrics.destructiveTestsExecuted}件（最低1件必要）`);
+    passed = false;
+    errors.push('破壊テストが実施されていません。最低1件の破壊テストを実行してください。');
+  } else {
+    console.log(`✓ destructiveTestsExecuted: ${metrics.destructiveTestsExecuted ?? 'N/A'}件`);
+  }
+
+  return { passed, errors };
+}
+
+function findTestResultReport(projectPath) {
+  const possiblePaths = [
+    join(projectPath, 'テスト結果', 'システムテスト', 'システムテスト結果報告書.md'),
+    join(projectPath, 'phase5-開発テスト', '3_Work in progress', 'テスト結果', 'システムテスト', 'システムテスト結果報告書.md'),
+    join(projectPath, 'プロジェクト', 'phase5-開発テスト', '3_Work in progress', 'テスト結果', 'システムテスト', 'システムテスト結果報告書.md'),
+  ];
+
+  for (const p of possiblePaths) {
+    if (existsSync(p)) return p;
+  }
+
+  const findReport = (dir, depth = 0) => {
+    if (depth > 5) return null;
+    try {
+      const entries = readdirSync(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
+        const fullPath = join(dir, entry.name);
+        if (entry.isFile() && entry.name.includes('システムテスト結果報告書')) return fullPath;
+        if (entry.isDirectory()) {
+          const found = findReport(fullPath, depth + 1);
+          if (found) return found;
+        }
+      }
+    } catch (e) {}
+    return null;
+  };
+  return findReport(projectPath);
+}
+
+function findSpecFiles(projectPath) {
+  const specFiles = [];
+  const search = (dir, depth = 0) => {
+    if (depth > 5) return;
+    try {
+      const entries = readdirSync(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
+        const fullPath = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          search(fullPath, depth + 1);
+        } else if (entry.isFile()) {
+          if (/テスト仕様/i.test(entry.name) || /-spec\.md$/i.test(entry.name) || /test.*spec/i.test(entry.name)) {
+            specFiles.push(fullPath);
+          }
+        }
+      }
+    } catch (e) {}
+  };
+  search(projectPath);
+  return specFiles;
+}
+
+function findITResultReport(projectPath) {
+  const possiblePaths = [
+    join(projectPath, 'テスト結果', '結合テスト', '結合テスト結果報告書.md'),
+    join(projectPath, 'phase5-開発テスト', '3_Work in progress', 'テスト結果', '結合テスト', '結合テスト結果報告書.md'),
+    join(projectPath, 'プロジェクト', 'phase5-開発テスト', '3_Work in progress', 'テスト結果', '結合テスト', '結合テスト結果報告書.md'),
+  ];
+
+  for (const p of possiblePaths) {
+    if (existsSync(p)) return p;
+  }
+
+  const findReport = (dir, depth = 0) => {
+    if (depth > 5) return null;
+    try {
+      const entries = readdirSync(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
+        const fullPath = join(dir, entry.name);
+        if (entry.isFile() && entry.name.includes('結合テスト結果報告書')) return fullPath;
+        if (entry.isDirectory()) {
+          const found = findReport(fullPath, depth + 1);
+          if (found) return found;
+        }
+      }
+    } catch (e) {}
+    return null;
+  };
+  return findReport(projectPath);
+}
+
+function checkGate5G(projectPath) {
+  console.log('\n--- Gate 5G: テストケースID突合検証 ---');
+
+  const specFiles = findSpecFiles(projectPath);
+  if (specFiles.length === 0) {
+    console.log('⚠ テスト仕様書が見つかりません（Gate 5Gスキップ）');
+    console.log('  ※ テスト仕様書が存在するのにスキップされた場合、ファイル名に「仕様書」「spec」が含まれているか確認してください');
+    return { passed: true, errors: [], skipped: true };
+  }
+
+  const testCaseIdPattern = /(IT|ST)-[A-Z]+-\d+/g;
+
+  // テスト仕様書からIDを抽出し、IT/STで分離
+  const stSpecIds = new Set();
+  const itSpecIds = new Set();
+  for (const specFile of specFiles) {
+    try {
+      const content = readFileSync(specFile, 'utf-8');
+      const matches = content.match(testCaseIdPattern);
+      if (matches) {
+        matches.forEach(id => {
+          if (id.startsWith('ST-')) stSpecIds.add(id);
+          else if (id.startsWith('IT-')) itSpecIds.add(id);
+        });
+      }
+    } catch (e) {}
+  }
+
+  if (stSpecIds.size === 0 && itSpecIds.size === 0) {
+    console.log('⚠ テスト仕様書にテストケースID（IT-XXX-YYY, ST-XXX-YYY）がありません（Gate 5Gスキップ）');
+    console.log('  ※ 仕様書のIDフォーマットが IT-[A-Z]+-[0-9]+ / ST-[A-Z]+-[0-9]+ に準拠しているか確認してください');
+    return { passed: true, errors: [], skipped: true };
+  }
+
+  let passed = true;
+  const errors = [];
+
+  // ST ID の突合（システムテスト結果報告書）
+  if (stSpecIds.size > 0) {
+    console.log('\n  --- ST ID 突合（システムテスト） ---');
+    const stReportPath = findTestResultReport(projectPath);
+    if (!stReportPath || !existsSync(stReportPath)) {
+      console.log(`  ⚠ システムテスト結果報告書が見つかりません（ST ${stSpecIds.size}件のID突合スキップ）`);
+      console.log('    ※ 仕様書にST-IDが存在するのに報告書がない場合、テスト未実行の可能性があります');
+    } else {
+      const stReportContent = readFileSync(stReportPath, 'utf-8');
+      const stResultIds = new Set();
+      const stResultMatches = stReportContent.match(testCaseIdPattern);
+      if (stResultMatches) stResultMatches.forEach(id => { if (id.startsWith('ST-')) stResultIds.add(id); });
+
+      const stMissing = [];
+      for (const id of stSpecIds) {
+        if (!stResultIds.has(id)) stMissing.push(id);
+      }
+
+      console.log(`  テスト仕様書のST-ID数: ${stSpecIds.size}件`);
+      console.log(`  結果報告書のST-ID数: ${stResultIds.size}件`);
+
+      if (stMissing.length === 0) {
+        console.log(`  ✓ ST ID突合OK（全${stSpecIds.size}件が結果報告書に存在）`);
+      } else {
+        const displayIds = stMissing.slice(0, 5);
+        console.log(`  ❌ ST ID不足: ${stMissing.length}件`);
+        displayIds.forEach(id => console.log(`      未実行: ${id}`));
+        if (stMissing.length > 5) console.log(`      ... 他 ${stMissing.length - 5}件`);
+        passed = false;
+        errors.push(`ST ID不足: ${stMissing.length}件（${displayIds.join(', ')}${stMissing.length > 5 ? ' ...' : ''}）が未実行です。`);
+      }
+
+      // E-07: ST ID-結果紐づけ検証（IDがある行にPASS/FAILが同一行に存在するか）
+      const stResultLines = stReportContent.split('\n');
+      const stIdsWithoutVerdict = [];
+      const stIdsInResult = [...stSpecIds].filter(id => stResultIds.has(id));
+      for (const id of stIdsInResult) {
+        const idLine = stResultLines.find(l => l.includes(id) && l.includes('|'));
+        if (idLine && !/PASS|FAIL/i.test(idLine)) {
+          stIdsWithoutVerdict.push(id);
+        }
+      }
+      if (stIdsWithoutVerdict.length > 0) {
+        console.log(`  ❌ ST ID-結果紐づけ不備: ${stIdsWithoutVerdict.length}件のIDにPASS/FAIL判定なし（${stIdsWithoutVerdict.slice(0, 5).join(', ')}）`);
+        passed = false;
+        errors.push(`ST ID-結果紐づけ不備: ${stIdsWithoutVerdict.length}件のIDにPASS/FAIL判定がありません（${stIdsWithoutVerdict.slice(0, 5).join(', ')}${stIdsWithoutVerdict.length > 5 ? ' ...' : ''}）。各テストケースIDの行にPASS/FAIL判定を記載してください。`);
+      }
+    }
+  }
+
+  // IT ID の突合（結合テスト結果報告書）
+  if (itSpecIds.size > 0) {
+    console.log('\n  --- IT ID 突合（結合テスト） ---');
+    const itReportPath = findITResultReport(projectPath);
+    if (!itReportPath || !existsSync(itReportPath)) {
+      console.log(`  ⚠ 結合テスト結果報告書が見つかりません（IT ${itSpecIds.size}件のID突合スキップ）`);
+      console.log('    ※ 仕様書にIT-IDが存在するのに報告書がない場合、テスト未実行の可能性があります');
+    } else {
+      const itReportContent = readFileSync(itReportPath, 'utf-8');
+      const itResultIds = new Set();
+      const itResultMatches = itReportContent.match(testCaseIdPattern);
+      if (itResultMatches) itResultMatches.forEach(id => { if (id.startsWith('IT-')) itResultIds.add(id); });
+
+      const itMissing = [];
+      for (const id of itSpecIds) {
+        if (!itResultIds.has(id)) itMissing.push(id);
+      }
+
+      console.log(`  テスト仕様書のIT-ID数: ${itSpecIds.size}件`);
+      console.log(`  結果報告書のIT-ID数: ${itResultIds.size}件`);
+
+      if (itMissing.length === 0) {
+        console.log(`  ✓ IT ID突合OK（全${itSpecIds.size}件が結果報告書に存在）`);
+      } else {
+        const displayIds = itMissing.slice(0, 5);
+        console.log(`  ❌ IT ID不足: ${itMissing.length}件`);
+        displayIds.forEach(id => console.log(`      未実行: ${id}`));
+        if (itMissing.length > 5) console.log(`      ... 他 ${itMissing.length - 5}件`);
+        passed = false;
+        errors.push(`IT ID不足: ${itMissing.length}件（${displayIds.join(', ')}${itMissing.length > 5 ? ' ...' : ''}）が未実行です。`);
+      }
+
+      // E-07: IT ID-結果紐づけ検証（IDがある行にPASS/FAILが同一行に存在するか）
+      const itResultLines = itReportContent.split('\n');
+      const itIdsWithoutVerdict = [];
+      const itIdsInResult = [...itSpecIds].filter(id => itResultIds.has(id));
+      for (const id of itIdsInResult) {
+        const idLine = itResultLines.find(l => l.includes(id) && l.includes('|'));
+        if (idLine && !/PASS|FAIL/i.test(idLine)) {
+          itIdsWithoutVerdict.push(id);
+        }
+      }
+      if (itIdsWithoutVerdict.length > 0) {
+        console.log(`  ❌ IT ID-結果紐づけ不備: ${itIdsWithoutVerdict.length}件のIDにPASS/FAIL判定なし（${itIdsWithoutVerdict.slice(0, 5).join(', ')}）`);
+        passed = false;
+        errors.push(`IT ID-結果紐づけ不備: ${itIdsWithoutVerdict.length}件のIDにPASS/FAIL判定がありません（${itIdsWithoutVerdict.slice(0, 5).join(', ')}${itIdsWithoutVerdict.length > 5 ? ' ...' : ''}）。各テストケースIDの行にPASS/FAIL判定を記載してください。`);
+      }
+    }
+  }
+
+  return { passed, errors };
+}
+
+function findITEvidenceDir(projectPath) {
+  const possiblePaths = [
+    join(projectPath, 'テスト結果', '結合テスト', 'evidence'),
+    join(projectPath, 'phase5-開発テスト', '3_Work in progress', 'テスト結果', '結合テスト', 'evidence'),
+    join(projectPath, 'プロジェクト', 'phase5-開発テスト', '3_Work in progress', 'テスト結果', '結合テスト', 'evidence'),
+  ];
+  for (const p of possiblePaths) {
+    if (existsSync(p)) return p;
+  }
+  // 再帰探索
+  const findDir = (dir, depth = 0) => {
+    if (depth > 5) return null;
+    try {
+      const entries = readdirSync(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
+        const fullPath = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (entry.name === 'evidence') {
+            // 結合テスト配下のevidenceかどうか確認
+            if (dir.includes('結合テスト') || dir.includes('IT') || dir.includes('integration')) {
+              return fullPath;
+            }
+          }
+          const found = findDir(fullPath, depth + 1);
+          if (found) return found;
+        }
+      }
+    } catch (e) {}
+    return null;
+  };
+  return findDir(projectPath);
+}
+
+/**
+ * Gate 5H: IT実行証跡の独立検証（v4: A-02対応）
+ *
+ * ITテストが実際に実行されたことを、報告書のテキストだけでなく
+ * エビデンスファイルの実在とHTTPステータスコードの存在で検証する。
+ */
+function checkGate5H(projectPath) {
+  console.log('\n--- Gate 5H: IT実行証跡の独立検証 ---');
+
+  // IT結果報告書の存在確認
+  const itReportPath = findITResultReport(projectPath);
+  if (!itReportPath || !existsSync(itReportPath)) {
+    console.log('⚠ 結合テスト結果報告書が見つかりません（スキップ）');
+    return { passed: true, errors: [], skipped: true };
+  }
+
+  const content = readFileSync(itReportPath, 'utf-8');
+  let passed = true;
+  const errors = [];
+
+  // Check 1: HTTPステータスコードの存在（実際のAPI呼び出しの証跡）
+  console.log('\n  --- HTTPステータスコード証跡確認 ---');
+  const httpStatusPattern = /(?:ステータスコード|status(?:\s*code)?|HTTP)\s*[:：]?\s*(?:200|201|204|400|401|403|404|409|500)/i;
+  const httpStatusInTable = /\|\s*(?:200|201|204|400|401|403|404|409|500)\s*\|/;
+  const hasHttpStatus = httpStatusPattern.test(content) || httpStatusInTable.test(content);
+
+  if (hasHttpStatus) {
+    console.log('  ✓ HTTPステータスコード証跡あり');
+  } else {
+    console.log('  ❌ HTTPステータスコード記載なし');
+    console.log('    結合テスト結果にHTTPステータスコード（200, 201, 400等）が必要です');
+    passed = false;
+    errors.push('結合テスト結果報告書にHTTPステータスコードの記載がありません。実際のAPI呼び出し証跡を記録してください。');
+  }
+
+  // Check 2: ITエビデンスディレクトリの実在と中身
+  console.log('\n  --- ITエビデンスディレクトリ確認 ---');
+  const itEvidenceDir = findITEvidenceDir(projectPath);
+
+  if (itEvidenceDir && existsSync(itEvidenceDir)) {
+    // エビデンスファイルをスキャン
+    let evidenceFileCount = 0;
+    const scanEvidence = (dir, depth = 0) => {
+      if (depth > 3) return;
+      try {
+        const entries = readdirSync(dir, { withFileTypes: true });
+        for (const entry of entries) {
+          const fullPath = join(dir, entry.name);
+          if (entry.isDirectory()) {
+            scanEvidence(fullPath, depth + 1);
+          } else if (entry.isFile()) {
+            const ext = entry.name.toLowerCase();
+            if (ext.endsWith('.json') || ext.endsWith('.txt') || ext.endsWith('.log') || ext.endsWith('.png')) {
+              try {
+                const s = statSync(fullPath);
+                if (s.size > 0) evidenceFileCount++;
+              } catch (e) {}
+            }
+          }
+        }
+      } catch (e) {}
+    };
+    scanEvidence(itEvidenceDir);
+
+    if (evidenceFileCount > 0) {
+      console.log(`  ✓ ITエビデンスファイル存在: ${evidenceFileCount}件`);
+    } else {
+      console.log('  ❌ ITエビデンスディレクトリにファイルがありません');
+      passed = false;
+      errors.push('ITエビデンスディレクトリにファイルがありません。テスト実行ログやレスポンスJSONを保存してください。');
+    }
+  } else {
+    console.log('  ❌ ITエビデンスディレクトリが見つかりません');
+    passed = false;
+    errors.push('ITエビデンスディレクトリが存在しません。結合テストのエビデンスを保存してください。');
+  }
+
+  // Check 3: テスト環境情報の存在
+  console.log('\n  --- テスト環境情報確認 ---');
+  const envInfoPattern = /(?:テスト環境|実行環境|エンドポイント|base\s*url|localhost|127\.0\.0\.1|http:\/\/|https:\/\/)/i;
+  if (envInfoPattern.test(content)) {
+    console.log('  ✓ テスト環境情報の記載あり');
+  } else {
+    console.log('  ⚠ テスト環境情報の記載がありません（WARNING）');
+    // WARNING のみ（段階的導入）
+  }
+
+  return { passed, errors };
+}
+
 function checkGate5(projectPath) {
   let passed = true;
   const errors = [];
@@ -290,12 +1395,16 @@ function checkGate5(projectPath) {
   console.log(`\n========================================`);
   console.log(`  Gate 5: 品質ゲート (Phase 5)`);
   console.log(`========================================`);
-  console.log(`  - Gate 5-A: 基本品質チェック`);
-  console.log(`  - Gate 5-B: ブラウザテスト検証`);
-  console.log(`  - Gate 5-C: モック禁止チェック`);
-  console.log(`  - Gate 5-D: エンドポイント完全性チェック`);
+  console.log(`  - Gate 5A: 基本品質チェック`);
+  console.log(`  - Gate 5B: ブラウザテスト検証`);
+  console.log(`  - Gate 5C: モック禁止チェック`);
+  console.log(`  - Gate 5D: エンドポイント完全性チェック`);
+  console.log(`  - Gate 5E: 実装完全性チェック`);
+  console.log(`  - Gate 5F: テスト品質メトリクス検証`);
+  console.log(`  - Gate 5G: テストケースID突合検証`);
+  console.log(`  - Gate 5H: IT実行証跡の独立検証`);
   console.log(`========================================\n`);
-  console.log('--- Gate 5-A: 基本品質チェック ---');
+  console.log('--- Gate 5A: 基本品質チェック ---');
 
   // Check 1: ソースコードが存在するか
   const srcPath = join(projectPath, 'src');
@@ -354,7 +1463,7 @@ function checkGate5(projectPath) {
     }
   }
 
-  // Check 5: テストが通るか
+  // Check 5: テストが通るか + テスト件数検証
   if (existsSync(packageJsonPath)) {
     console.log('\n--- テストチェック ---');
     try {
@@ -365,23 +1474,93 @@ function checkGate5(projectPath) {
       passed = false;
       errors.push('テストエラーを修正してください');
     }
+
+    // テスト件数検証: numTotalTests >= 1 を必須化
+    console.log('\n--- テスト件数検証 ---');
+    let testCount = null;
+
+    // 1. .test-results.json（NickQ-dev が生成）を確認
+    const testResultsPath = join(projectPath, '.test-results.json');
+    const evidenceResultsPath = join(projectPath, 'evidence', 'test-results.json');
+
+    for (const resultPath of [testResultsPath, evidenceResultsPath]) {
+      if (existsSync(resultPath)) {
+        try {
+          const results = JSON.parse(readFileSync(resultPath, 'utf-8'));
+          if (results.numTotalTests !== undefined) {
+            testCount = results.numTotalTests;
+            console.log(`  テスト結果ファイル検出: ${resultPath}`);
+            break;
+          }
+        } catch (e) {
+          // JSON パース失敗は無視
+        }
+      }
+    }
+
+    // 2. JSONレポーターで結果を取得（Vitest → Jest フォールバック）
+    if (testCount === null) {
+      const jsonOutputPath = join(projectPath, '.test-results.json');
+      // Vitest
+      try {
+        execSync(`npx vitest run --reporter=json --outputFile=${JSON.stringify(jsonOutputPath)}`, {
+          cwd: projectPath, stdio: 'pipe', timeout: 120000,
+        });
+        if (existsSync(jsonOutputPath)) {
+          const results = JSON.parse(readFileSync(jsonOutputPath, 'utf-8'));
+          testCount = results.numTotalTests ?? 0;
+          console.log(`  Vitest JSON レポーターでテスト件数取得`);
+        }
+      } catch (e) {
+        // Vitest がない場合は Jest を試す
+        try {
+          execSync(`npx jest --json --outputFile=${JSON.stringify(jsonOutputPath)}`, {
+            cwd: projectPath, stdio: 'pipe', timeout: 120000,
+          });
+          if (existsSync(jsonOutputPath)) {
+            const results = JSON.parse(readFileSync(jsonOutputPath, 'utf-8'));
+            testCount = results.numTotalTests ?? 0;
+            console.log(`  Jest JSON レポーターでテスト件数取得`);
+          }
+        } catch (e2) {
+          // Jest も失敗 → stdout パースにフォールバック
+        }
+      }
+    }
+
+    // stdout パースは偽造可能なため廃止（B-6）。JSON レポーター結果のみを信頼する。
+
+    // テスト件数の判定
+    if (testCount !== null) {
+      if (testCount >= 1) {
+        console.log(`✓ テスト件数: ${testCount}件（最低1件: OK）`);
+      } else {
+        console.log(`❌ テスト件数: ${testCount}件（最低1件必要）`);
+        passed = false;
+        errors.push('テストが0件です。最低1件のテストを作成してください。');
+      }
+    } else {
+      console.log('❌ テスト件数の取得に失敗しました');
+      passed = false;
+      errors.push('テスト結果が取得できません。.test-results.json を生成するか、Vitest/Jest を使用してください。');
+    }
   }
 
-  // Gate 5-B: ブラウザテスト検証
+  // Gate 5B: ブラウザテスト検証
   const browserResult = checkGate5Browser(projectPath);
   if (!browserResult.passed) {
     passed = false;
     errors.push(...browserResult.errors);
   }
 
-  // Gate 5-C: モック禁止チェック
+  // Gate 5C: モック禁止チェック
   const mockResult = checkGate5C(projectPath);
   if (!mockResult.passed) {
     passed = false;
     errors.push(...mockResult.errors);
   }
 
-  // Gate 5-D: エンドポイント完全性チェック（Gate 5-C が FAIL なら SKIP）
+  // Gate 5D: エンドポイント完全性チェック（Gate 5C が FAIL なら SKIP）
   if (mockResult.passed) {
     const endpointResult = checkGate5D(projectPath);
     if (!endpointResult.passed) {
@@ -389,14 +1568,58 @@ function checkGate5(projectPath) {
       errors.push(...endpointResult.errors);
     }
   } else {
-    console.log('\n--- Gate 5-D: エンドポイント完全性チェック ---');
-    console.log('⚠ Gate 5-C が FAIL のためスキップ（モック修正後に再実行してください）');
+    console.log('\n--- Gate 5D: エンドポイント完全性チェック ---');
+    console.log('⚠ Gate 5C が FAIL のためスキップ（モック修正後に再実行してください）');
+  }
+
+  // Gate 5E: 実装完全性チェック
+  const implResult = checkGate5E(projectPath);
+  if (!implResult.passed) {
+    passed = false;
+    errors.push(...implResult.errors);
+  }
+
+  // Gate 5F: テスト品質メトリクス検証
+  const metricsResult = checkGate5F(projectPath);
+  if (!metricsResult.passed) {
+    passed = false;
+    errors.push(...metricsResult.errors);
+  }
+
+  // Gate 5G: テストケースID突合検証
+  const idMatchResult = checkGate5G(projectPath);
+  if (!idMatchResult.passed) {
+    passed = false;
+    errors.push(...idMatchResult.errors);
+  }
+
+  // Gate 5H: IT実行証跡の独立検証（v4: A-02対応）
+  const itEvidenceResult = checkGate5H(projectPath);
+  if (!itEvidenceResult.passed) {
+    passed = false;
+    errors.push(...itEvidenceResult.errors);
+  }
+
+  // スキップ集計（v4: A-07/A-08対応）
+  const skipResults = [
+    { name: '5E', result: implResult },
+    { name: '5G', result: idMatchResult },
+    { name: '5H', result: itEvidenceResult },
+  ];
+  const skippedGates = skipResults.filter(s => s.result.skipped);
+  if (skippedGates.length >= 2) {
+    console.log(`\n⚠ 複数のサブゲートがスキップされています（${skippedGates.map(s => 'Gate ' + s.name).join(', ')}）`);
+    console.log('  プロジェクト構造やテスト仕様書が正しく配置されているか確認してください');
+    console.log('  全サブゲートがスキップされた場合、品質検証が実質的に行われていない可能性があります');
   }
 
   // 結果
   console.log('\n========================================');
   if (passed) {
     console.log('✅ Gate 5 PASSED');
+    if (skippedGates.length > 0) {
+      console.log(`   ※ ${skippedGates.length}件のサブゲートがスキップされました（${skippedGates.map(s => s.name).join(', ')}）`);
+    }
     console.log('   品質ゲートを通過しました');
     console.log('');
     process.exit(0);

@@ -279,10 +279,13 @@ function buildPrompt(taskContent, frameworkPath, taskId, projectSlug) {
 1. タスク指示書の「プロジェクト固有」技術スタック ← 最優先
 2. タスク指示書の「デフォルト」技術スタック
 3. 本フレームワークの標準定義（prototype-rules.md / TECH-STACK.md）
-※ 参考資料（HTMLモックアップ等）の技術は使用禁止。指定された技術スタックで再実装すること。
-※ 参考資料のclassName, CSSクラス, HTMLタグ構造をそのままコピーしないこと。
+※ プロトタイプ（HTMLモックアップ等）はフロントエンドとして直接流用すること（流用必須）。
+※ タスク指示書で「プロトタイプ流用」が指定されている場合、プロトタイプの技術スタック（Vanilla HTML/CSS/JS等）をそのまま本番フロントエンドとする。
+※ プロトタイプの技術と異なるフレームワーク（React/Next.js/MUI等）で作り直すことは禁止。
 
 以下のタスク指示書に従って作業を実行してください。
+
+**重要: 全ステップ完了後、必ず \`node .claude/scripts/complete-task.js\` を実行すること。このスクリプトを実行しないと NickQ-system 側で成果物を認識できない。**
 
 ---
 ${taskContent}

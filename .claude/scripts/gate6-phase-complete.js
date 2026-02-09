@@ -51,18 +51,58 @@ function checkGate6(phaseNumber) {
   const phaseName = PHASE_NAMES[phaseNumber];
   const phasePath = join(projectRoot, phaseName);
 
-  // Check 1: WBSの全タスクが完了しているか
+  // Check 1: WBSの全タスクが完了しているか（テーブル行解析）
   const wbsPath = join(phasePath, '1_プロジェクト管理', 'wbs.md');
   if (existsSync(wbsPath)) {
     const wbsContent = readFileSync(wbsPath, 'utf-8');
+    const tableLines = wbsContent.split('\n').filter(line => line.trim().startsWith('|'));
 
-    // ステータスをカウント
-    const completedCount = (wbsContent.match(/ステータス.*完了/gi) || []).length;
-    const inProgressCount = (wbsContent.match(/ステータス.*進行中/gi) || []).length;
-    const pendingCount = (wbsContent.match(/ステータス.*未着手/gi) || []).length;
+    // ステータスカラムの位置を特定
+    const headerLine = tableLines.find(line => /ステータス/i.test(line));
+    let completedCount = 0;
+    let inProgressCount = 0;
+    let pendingCount = 0;
+
+    if (headerLine) {
+      const headerCells = headerLine.split('|').map(c => c.trim());
+      const statusColIndex = headerCells.findIndex(c => /ステータス/i.test(c));
+
+      if (statusColIndex >= 0) {
+        const headerIdx = tableLines.indexOf(headerLine);
+        // ヘッダー + セパレーター行の後をデータ行とする
+        const dataLines = tableLines.slice(headerIdx + 2);
+
+        for (const line of dataLines) {
+          const cells = line.split('|').map(c => c.trim());
+          const status = (cells[statusColIndex] || '').trim();
+          if (/完了/.test(status)) completedCount++;
+          else if (/進行中|作業中/.test(status)) inProgressCount++;
+          else if (/未着手|未開始/.test(status)) pendingCount++;
+        }
+
+        console.log(`  WBSステータス集計: 完了=${completedCount}, 進行中=${inProgressCount}, 未着手=${pendingCount}`);
+      } else {
+        // フォールバック: カラム位置特定失敗時はregexで検索
+        completedCount = (wbsContent.match(/完了/gi) || []).length;
+        inProgressCount = (wbsContent.match(/進行中/gi) || []).length;
+        pendingCount = (wbsContent.match(/未着手/gi) || []).length;
+        console.log('  ⚠ ステータスカラム位置の特定に失敗（regex フォールバック）');
+      }
+    } else {
+      // フォールバック: ヘッダー行なしの場合はregexで検索
+      completedCount = (wbsContent.match(/完了/gi) || []).length;
+      inProgressCount = (wbsContent.match(/進行中/gi) || []).length;
+      pendingCount = (wbsContent.match(/未着手/gi) || []).length;
+      console.log('  ⚠ WBSテーブルヘッダーが見つかりません（regex フォールバック）');
+    }
 
     if (inProgressCount === 0 && pendingCount === 0 && completedCount > 0) {
       console.log(`✓ WBS: 全タスク完了 (${completedCount}件)`);
+    } else if (completedCount === 0 && inProgressCount === 0 && pendingCount === 0) {
+      console.log('❌ WBS: タスクのステータスが検出できません');
+      console.log('   WBSテーブルに「ステータス」カラムを追加し、各タスクの状態を記載してください');
+      passed = false;
+      errors.push('WBSにステータスが記載されていません');
     } else {
       console.log(`❌ WBS: 未完了タスクあり (進行中: ${inProgressCount}, 未着手: ${pendingCount})`);
       passed = false;

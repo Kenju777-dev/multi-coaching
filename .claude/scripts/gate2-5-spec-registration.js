@@ -43,6 +43,18 @@ function loadManifest(projectRoot, phaseNumber) {
 
   try {
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf-8'));
+
+    // v7: E-19 — マニフェスト基本バリデーション
+    if (!manifest || typeof manifest !== 'object') {
+      return { exists: false, error: 'マニフェストが空またはオブジェクトではありません', path: manifestPath };
+    }
+    if (!manifest.files || !Array.isArray(manifest.files) || manifest.files.length === 0) {
+      return { exists: false, error: 'マニフェストにファイルリスト（files）がありません', path: manifestPath };
+    }
+    if (!manifest.status) {
+      return { exists: false, error: 'マニフェストにステータス（status）がありません', path: manifestPath };
+    }
+
     return { exists: true, manifest, path: manifestPath };
   } catch (e) {
     return { exists: false, error: e.message, path: manifestPath };

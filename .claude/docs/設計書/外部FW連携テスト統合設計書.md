@@ -44,7 +44,7 @@ NickQ-system（品質管理）          NickQ-dev（開発・テスト実行）
 │                    │           │    （仕様書に従う）  │
 │                    │           │                    │
 │ 10. エビデンス検証  │    ←──   │ 11. 成果物出力     │
-│     （Gate 5-B）    │           │                    │
+│     （Gate 5B）    │           │                    │
 │                    │           │                    │
 │ 12. deliverables/  │           │                    │
 │     へコピー        │           │                    │
@@ -98,7 +98,7 @@ NickQ-devが出力する成果物：
 │   └── システムテスト/
 │       ├── システムテスト結果報告書.md
 │       ├── evidence/
-│       │   ├── mandatory-screenshots/  ← Gate 5-B検証対象
+│       │   ├── mandatory-screenshots/  ← Gate 5B検証対象
 │       │   │   ├── root.png
 │       │   │   ├── login-page.png
 │       │   │   └── after-login.png
@@ -328,7 +328,7 @@ FAIL → 修正に戻る
 |------|------|
 | テスト仕様書の独自作成 | 品質基準の不一致を防ぐ |
 | Playwright指定のステップでcurl使用 | 画面テストの証跡が取れない |
-| mandatory-screenshotsの省略 | Gate 5-Bでブロックされる |
+| mandatory-screenshotsの省略 | Gate 5Bでブロックされる |
 | バグ検出を無視して完了報告 | 品質ゲート違反 |
 ```
 
@@ -465,7 +465,7 @@ globs:
 
 ## 概要
 
-NickQ-systemのGate 5-Bで機械的に検証されるスクリーンショット。
+NickQ-systemのGate 5Bで機械的に検証されるスクリーンショット。
 これらがないとNickQ-systemでブロックされる。
 
 ## 必須ファイル
@@ -726,8 +726,8 @@ Step 10: deliverables/ へコピー
     - エビデンス（mandatory-screenshots含む）
     ↓
 Step 11: Gate 5実行
-    - Gate 5-A: 基本品質チェック
-    - Gate 5-B: mandatory-screenshots検証
+    - Gate 5A: 基本品質チェック
+    - Gate 5B: mandatory-screenshots検証
     ↓
 Phase 5 完了
 ```
@@ -770,7 +770,7 @@ Phase 5 完了
 | 3 | バグ検出→修正→再テストループ動作 | バグ一覧.mdのステータス遷移が正しい |
 | 4 | mandatory-screenshots出力 | 3ファイル以上、正しいパス |
 | 5 | 拡張結果JSON生成 | testResults, qualityGate含む |
-| 6 | Gate 5-Bで検証PASS | mandatory-screenshotsチェックPASS |
+| 6 | Gate 5Bで検証PASS | mandatory-screenshotsチェックPASS |
 | 7 | 品質ゲート違反時にブロック | Critical/Major > 0でタスク完了拒否 |
 
 ---

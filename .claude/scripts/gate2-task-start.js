@@ -63,19 +63,52 @@ function checkGate2(phaseNumber) {
     process.exit(1);
   }
 
-  // Check 2: WBSに「使用スキル」欄があるか
+  // Check 2: WBSに「使用スキル」がテーブルカラムとして存在するか
   const wbsContent = readFileSync(wbsPath, 'utf-8');
-  if (wbsContent.includes('使用スキル')) {
-    console.log('✓ WBSに「使用スキル」欄あり');
+  const tableLines = wbsContent.split('\n').filter(line => line.trim().startsWith('|'));
+  const skillHeaderLine = tableLines.find(line => /使用スキル/i.test(line));
+
+  if (skillHeaderLine) {
+    console.log('✓ WBSテーブルに「使用スキル」カラムあり');
+
+    // ヘッダー行のカラム位置を特定
+    const headerCells = skillHeaderLine.split('|').map(c => c.trim());
+    const skillColIndex = headerCells.findIndex(c => /使用スキル/i.test(c));
+
+    // テーブルデータ行（ヘッダーとセパレーター行を除く）でスキル記載を確認
+    const headerIdx = tableLines.indexOf(skillHeaderLine);
+    const dataLines = tableLines.slice(headerIdx + 2); // header + separator をスキップ
+    const filledSkillRows = dataLines.filter(line => {
+      const cells = line.split('|').map(c => c.trim());
+      const skillCell = cells[skillColIndex] || '';
+      return skillCell.length > 0 && skillCell !== '-' && !/^-+$/.test(skillCell);
+    });
+
+    if (filledSkillRows.length > 0) {
+      console.log(`✓ 使用スキル記載あり（${filledSkillRows.length}タスク）`);
+    } else {
+      console.log('❌ WBSテーブルの「使用スキル」カラムにスキル名が記載されていません');
+      passed = false;
+    }
+  } else if (wbsContent.includes('使用スキル')) {
+    console.log('⚠ 「使用スキル」は存在しますが、テーブルカラムとして検出できません');
+    console.log('   WBSテーブルのヘッダー行に | 使用スキル | を含めてください');
+    passed = false;
   } else {
     console.log('❌ WBSに「使用スキル」欄がありません');
     passed = false;
   }
 
-  // Check 3: Phase 5の場合、system-developmentが記載されているか
+  // Check 3: Phase 5の場合、system-developmentがWBSテーブル内に記載されているか
   if (phaseNumber === 5) {
-    if (wbsContent.includes('system-development')) {
-      console.log('✓ WBSに「system-development」記載あり');
+    // テーブル行内での system-development 存在を確認（本文中のコメント等を除外）
+    const hasSystemDev = tableLines.some(line => line.includes('system-development'));
+    if (hasSystemDev) {
+      console.log('✓ WBSテーブルに「system-development」記載あり');
+    } else if (wbsContent.includes('system-development')) {
+      console.log('⚠ 「system-development」はWBS内に存在しますが、テーブル行にありません');
+      console.log('   使用スキル欄に system-development を記載してください');
+      passed = false;
     } else {
       console.log('❌ Phase 5: WBSに「system-development」が記載されていません');
       passed = false;
