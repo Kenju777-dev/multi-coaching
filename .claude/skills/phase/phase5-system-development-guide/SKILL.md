@@ -304,6 +304,25 @@ TDDサイクル（DESIGN → TEST(RED) → IMPLEMENT(GREEN) → REFACTOR）を3�
 
 - **出力**: 各フェーズの実装コード、ユニットテスト結果
 
+#### ヘルプリンク実装ノート
+
+フロントエンドにヘッダー「ヘルプ」リンクを実装する場合：
+
+| 項目 | 内容 |
+|------|------|
+| 環境変数 | `VITE_DOCS_URL`（Vite用プレフィックス付き。`.env` に設定） |
+| 未設定時 | ヘルプリンクを非表示（フォールバック） |
+| リンク先 | `apps/docs/` の VitePress サイト（Azure Static Web Apps） |
+
+```tsx
+// 実装例（React）
+const docsUrl = import.meta.env.VITE_DOCS_URL
+// docsUrl が未設定の場合はヘルプリンクを非表示にする
+{docsUrl && <a href={docsUrl} target="_blank" rel="noopener noreferrer">ヘルプ</a>}
+```
+
+> **注意**: `.env` に `VITE_DOCS_URL=https://{docs-site}.azurestaticapps.net` を設定。未設定時はリンク自体を描画しない。
+
 ### Step 4｜コードレビュー
 
 #### 4-1. コードレビュー実施

@@ -152,11 +152,16 @@ mesh test skip/defer/unskip "<file>" "<test>"
 ```
 my-project/
 ├── .mesh/
-├── docs/                # 仕様書
-├── apps/api/, apps/web/
+├── docs/                # 仕様書（The Mesh 管理）
+├── apps/
+│   ├── api/             # バックエンドAPI
+│   ├── web/             # フロントエンドSPA
+│   └── docs/            # ユーザーマニュアル（VitePress）
 ├── packages/db/, packages/spec/
 └── tests/api/, tests/web/
 ```
+
+> **注意**: `docs/` は The Mesh が仕様書管理に使用。`apps/docs/` はエンドユーザー向けマニュアル（VitePress）用。混同しないこと。
 
 ## プロトタイプからの連携（Phase 5開始時）
 

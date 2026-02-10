@@ -23,6 +23,7 @@
 #      - AZURE_SUBSCRIPTION_ID
 #      - DEMO_DATABASE_URL   (demo 環境の DB 接続文字列)
 #      - PROD_DATABASE_URL   (prod 環境の DB 接続文字列)
+#      - DOCS_SWA_DEPLOYMENT_TOKEN (Azure Static Web Apps デプロイトークン)
 #   3. GitHub Environments で "demo" と "production" を作成済み
 #      - "production" には Required reviewers を設定
 #   4. .mesh/config.json がリポジトリルートに存在すること
@@ -328,3 +329,60 @@ jobs:
             echo "Attempt $i: status=$STATUS, retrying in 10s..." && sleep 10
           done
           echo "::error::Web health check failed" && exit 1
+
+  # ==========================================================
+  # 4. ドキュメントサイトデプロイ（VitePress → Azure Static Web Apps）
+  #
+  #    apps/docs/.vitepress が存在するプロジェクトのみ実行。
+  #    非対象プロジェクトでは自動スキップされる。
+  #
+  #    ■ 追加セットアップ
+  #      1. Azure Portal で Static Web Apps リソースを作成
+  #      2. デプロイトークンを取得し DOCS_SWA_DEPLOYMENT_TOKEN に設定
+  # ==========================================================
+  deploy-docs:
+    name: Deploy Docs
+    needs: build
+    runs-on: ubuntu-latest
+    if: >
+      (github.event_name == 'push' && (github.ref_name == 'develop' || github.ref_name == 'main')) ||
+      github.event_name == 'workflow_dispatch'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check if docs site exists
+        id: check
+        run: |
+          if [ -d "apps/docs/.vitepress" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::apps/docs/.vitepress not found — skipping docs deploy"
+          fi
+
+      - name: Setup Node.js
+        if: steps.check.outputs.exists == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        if: steps.check.outputs.exists == 'true'
+        run: npm ci
+
+      - name: Build VitePress
+        if: steps.check.outputs.exists == 'true'
+        run: npx vitepress build apps/docs
+
+      - name: Deploy to Azure Static Web Apps
+        if: steps.check.outputs.exists == 'true'
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.DOCS_SWA_DEPLOYMENT_TOKEN }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          action: 'upload'
+          app_location: 'apps/docs/.vitepress/dist'
+          skip_app_build: true
