@@ -316,10 +316,12 @@ phase2-要件定義/2_参考ドキュメント/既存データ/
 
 ※ データ移行方針は既存データがある場合のみ作成
 
-**UIデザインフォルダ構造（複数パターン必須）**
+**UIデザインフォルダ構造**
 
 > **対象画面**: 業務のコア画面のみ（ログイン画面等の単純な画面は除外）
+> **重要**: パターン選択完了後、不採用パターンは削除し `selected/` のみ残す。最終成果物に不採用パターンを含めない。
 
+**パターン作成中（選択前）:**
 ```
 phase2-要件定義/3_Work in progress/UIデザイン/
 ├── design-direction.md          # デザイン方針書（11_UIデザイン方針書.mdと同内容）
@@ -336,12 +338,23 @@ phase2-要件定義/3_Work in progress/UIデザイン/
 │   ├── concept.md
 │   ├── design-tokens.css
 │   └── mockup/
-├── pattern-C/                   # パターンC（必要に応じて）
-│   └── ...
-└── selected/                    # ユーザー選択後の確定版
+└── pattern-C/                   # パターンC（必要に応じて）
+    └── ...
+```
+
+**パターン選択後（最終成果物の状態）:**
+```
+phase2-要件定義/3_Work in progress/UIデザイン/
+├── design-direction.md          # デザイン方針書
+└── selected/                    # ユーザー選択済みの確定版のみ
     ├── concept.md
     ├── design-tokens.css
     └── mockup/
+        ├── index.html
+        ├── dashboard.html
+        ├── list.html
+        ├── detail.html
+        └── workflow.html
 ```
 
 **除外する画面**: ログイン、パスワードリセット、エラーページ、設定画面（単純すぎて要件確認の価値が低い）

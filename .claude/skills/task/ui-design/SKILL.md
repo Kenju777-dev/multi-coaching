@@ -344,16 +344,24 @@ PROJECT_STATUS.mdの「システム種別」を確認
 
 ### 格納構造
 
+> **参照**: Step 4「モックアップ格納構造」セクションの構造に従う。
+
 ```
-プロジェクト/phase2-要件定義/3_Work in progress/
-└── mockups/
-    ├── index.html                    # モックアップ一覧・パターン比較表
-    ├── pattern-a/
-    │   ├── dashboard.html            # パターンA ダッシュボード
-    │   └── employee-list.html        # パターンA 主要一覧
-    └── pattern-b/
-        ├── dashboard.html            # パターンB ダッシュボード
-        └── employee-list.html        # パターンB 主要一覧
+プロジェクト/phase2-要件定義/3_Work in progress/UIデザイン/
+├── design-direction.md               # デザイン方針書
+├── pattern-A/
+│   ├── concept.md                    # コンセプト説明
+│   ├── design-tokens.css             # デザイントークン
+│   └── mockup/
+│       ├── index.html                # 画面一覧（★ブラウザで開く）
+│       ├── dashboard.html            # ダッシュボード
+│       └── list.html                 # 主要一覧
+└── pattern-B/
+    ├── concept.md
+    ├── design-tokens.css
+    └── mockup/
+        ├── index.html
+        └── ...
 ```
 
 ### 禁止行動
@@ -364,12 +372,18 @@ PROJECT_STATUS.mdの「システム種別」を確認
 | × ユーザーに「モックアップ」の形式を確認せずに作業を開始する | HTML必須の認識共有が必要 |
 | × HTMLモックアップなしでパターン選定をユーザーに依頼する | 判断材料が不十分 |
 
-### 完了条件
+### 完了条件（パターン作成時）
 
-- [ ] `mockups/index.html` が存在する
-- [ ] 全パターン（A/B/C）のフォルダが存在する
+- [ ] 各パターンに `mockup/index.html` が存在する
+- [ ] 全パターン（A/B等）のフォルダが存在する
 - [ ] 各パターンに最低2画面のHTMLファイルが存在する
 - [ ] ブラウザで開いて表示を確認済み
+
+### 完了条件（パターン選択後）
+
+- [ ] `UIデザイン/selected/` に選択パターンがコピーされている
+- [ ] 不採用パターン（pattern-A/, B/, C/）が削除されている
+- [ ] `UIデザイン/selected/mockup/index.html` がブラウザで開ける
 
 ---
 
@@ -440,20 +454,26 @@ Step 2: デザインシステム選定
     ↓
 Step 3: 対象画面の選定（業務のコア画面を3〜5画面）
     ↓
-Step 4: 複数パターン作成（2〜3パターン）
+Step 4: 複数パターン作成（2〜3パターン）※HTMLモックアップ必須
     ↓
-Step 5: ユーザー確認フォルダに格納
+Step 5: 4_ユーザ確認フォルダにコピー（全パターン）
     ↓
-Step 6: ユーザーにパターン選択を依頼
+Step 6: ブラウザでHTMLモックアップを開き、ユーザーにパターン選択を依頼
     ↓
 Step 7: モックアップを見て追加要件・修正要件がないか確認
     ↓
 Step 8: 追加要件があれば機能要求・画面要求に反映
     ↓
-Step 9: 選択パターンをベースに全画面展開
+Step 9: 選択パターンをselected/にコピーし、不採用パターンを削除
+    ↓
+Step 10: 選択パターンをベースに全画面展開
 ```
 
+> **Step 9 の重要ポイント**: パターン選択完了後、3_Work in progress/UIデザイン/ には `selected/` と `design-direction.md` のみが残る状態にする。不採用パターン（pattern-A/, B/, C/）は削除する。これにより、Phase 2 最終成果物に選択済みモックアップのみが含まれる。
+
 ### 4.3 モックアップ格納構造
+
+**パターン作成中（Step 4完了時）:**
 
 ```
 プロジェクト/phase2-要件定義/3_Work in progress/UIデザイン/
@@ -472,10 +492,26 @@ Step 9: 選択パターンをベースに全画面展開
 │   ├── design-tokens.css
 │   └── mockup/
 │       └── ...
-├── pattern-C/                   # パターンC（必要に応じて）
-│   └── ...
-└── selected/                    # 選択後の確定版
+└── pattern-C/                   # パターンC（必要に応じて）
     └── ...
+```
+
+**パターン選択後（Step 9完了時 = 最終成果物の状態）:**
+
+> 選択パターンを `selected/` にコピーし、不採用パターンを削除する。最終成果物にはこの状態で格納される。
+
+```
+プロジェクト/phase2-要件定義/3_Work in progress/UIデザイン/
+├── design-direction.md          # デザイン方針書
+└── selected/                    # ユーザー選択済みの確定版のみ
+    ├── concept.md
+    ├── design-tokens.css
+    └── mockup/
+        ├── index.html
+        ├── dashboard.html
+        ├── list.html
+        ├── detail.html
+        └── workflow.html
 ```
 
 > **注意**: ログイン画面など単純な画面は含めない。業務のコア画面のみ作成する。

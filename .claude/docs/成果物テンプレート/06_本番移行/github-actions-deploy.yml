@@ -1,0 +1,330 @@
+# ============================================================
+# Azure App Service デプロイ ワークフロー
+#
+# The Mesh (mesh deploy) と同等の処理を GitHub Actions で自動実行する
+#
+# ■ ブランチ戦略
+#
+#   feature/* ──PR──→ develop ──→ demo 環境に自動デプロイ
+#                        │
+#                       PR（UAT完了後）
+#                        ↓
+#                       main ──→ 本番環境に自動デプロイ
+#
+#   - develop: 開発・テスト用。マージで demo 環境へ自動反映
+#   - main:    本番用。develop からの PR マージで本番へ反映
+#   - feature/*: 機能開発ブランチ。develop へ PR を出す
+#
+# ■ 前提条件
+#   1. Azure AD にアプリ登録 + OIDC フェデレーテッド資格情報を設定済み
+#   2. GitHub リポジトリに以下の Secrets を登録済み:
+#      - AZURE_CLIENT_ID
+#      - AZURE_TENANT_ID
+#      - AZURE_SUBSCRIPTION_ID
+#      - DEMO_DATABASE_URL   (demo 環境の DB 接続文字列)
+#      - PROD_DATABASE_URL   (prod 環境の DB 接続文字列)
+#   3. GitHub Environments で "demo" と "production" を作成済み
+#      - "production" には Required reviewers を設定
+#   4. .mesh/config.json がリポジトリルートに存在すること
+#
+# ■ セットアップ手順（Azure AD OIDC）
+#
+#   # 1. アプリ登録
+#   az ad app create --display-name "github-actions-deploy"
+#
+#   # 2. フェデレーテッド資格情報（develop ブランチ → demo 用）
+#   az ad app federated-credential create --id <APP_ID> --parameters '{
+#     "name": "github-develop",
+#     "issuer": "https://token.actions.githubusercontent.com",
+#     "subject": "repo:<OWNER>/<REPO>:ref:refs/heads/develop",
+#     "audiences": ["api://AzureADTokenExchange"]
+#   }'
+#
+#   # 3. フェデレーテッド資格情報（main ブランチ → prod 用）
+#   az ad app federated-credential create --id <APP_ID> --parameters '{
+#     "name": "github-main",
+#     "issuer": "https://token.actions.githubusercontent.com",
+#     "subject": "repo:<OWNER>/<REPO>:ref:refs/heads/main",
+#     "audiences": ["api://AzureADTokenExchange"]
+#   }'
+#
+#   # 4. フェデレーテッド資格情報（production 環境用 — Environment protection rules 利用時）
+#   az ad app federated-credential create --id <APP_ID> --parameters '{
+#     "name": "github-prod-env",
+#     "issuer": "https://token.actions.githubusercontent.com",
+#     "subject": "repo:<OWNER>/<REPO>:environment:production",
+#     "audiences": ["api://AzureADTokenExchange"]
+#   }'
+#
+#   # 5. サービスプリンシパル + ロール割当
+#   az ad sp create --id <APP_ID>
+#   az role assignment create --assignee <APP_ID> \
+#     --role Contributor \
+#     --scope /subscriptions/<SUBSCRIPTION_ID>
+#
+# ============================================================
+
+name: Deploy to Azure
+
+on:
+  push:
+    branches:
+      - develop   # demo 環境へデプロイ
+      - main      # 本番環境へデプロイ
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deploy target environment'
+        required: true
+        default: 'demo'
+        type: choice
+        options:
+          - demo
+          - prod
+
+permissions:
+  id-token: write
+  contents: read
+
+# ブランチ単位で同時デプロイを防止
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '20'
+
+jobs:
+  # ==========================================================
+  # 1. ビルド & テスト（共通）
+  # ==========================================================
+  build:
+    name: Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Read mesh config
+        id: config
+        run: |
+          CONFIG=".mesh/config.json"
+          if [ ! -f "$CONFIG" ]; then
+            echo "::error::.mesh/config.json not found"
+            exit 1
+          fi
+
+          # プロジェクト名
+          echo "project_name=$(jq -r '.project.name' "$CONFIG")" >> "$GITHUB_OUTPUT"
+
+          # demo 環境設定（.mesh/config.json は demo 環境がデフォルト）
+          echo "demo_api_name=$(jq -r '.azure.api.name // empty' "$CONFIG")" >> "$GITHUB_OUTPUT"
+          echo "demo_web_name=$(jq -r '.azure.web.name // empty' "$CONFIG")" >> "$GITHUB_OUTPUT"
+          echo "demo_rg=$(jq -r '.azure.resourceGroup // empty' "$CONFIG")" >> "$GITHUB_OUTPUT"
+          echo "demo_kv=$(jq -r '.azure.keyVault // empty' "$CONFIG")" >> "$GITHUB_OUTPUT"
+          echo "demo_db_secret=$(jq -r '.azure.postgres.keyVaultSecret // empty' "$CONFIG")" >> "$GITHUB_OUTPUT"
+
+          # パス設定
+          echo "api_path=$(jq -r '.paths.apps.api // "apps/api"' "$CONFIG")" >> "$GITHUB_OUTPUT"
+          echo "web_path=$(jq -r '.paths.apps.web // "apps/web"' "$CONFIG")" >> "$GITHUB_OUTPUT"
+
+      - name: Build (Turborepo)
+        run: npx turbo run build
+
+      - name: Run tests
+        run: npx turbo run test
+
+      - name: Archive API build
+        run: |
+          cd ${{ steps.config.outputs.api_path }}
+          zip -r ../../api-build.zip . -x "node_modules/*" ".git/*" "*.test.*" "__tests__/*"
+
+      - name: Archive Web build
+        run: |
+          cd ${{ steps.config.outputs.web_path }}
+          zip -r ../../web-build.zip . -x "node_modules/*" ".git/*" "*.test.*" "__tests__/*"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-artifacts
+          path: |
+            api-build.zip
+            web-build.zip
+          retention-days: 1
+
+    outputs:
+      project_name: ${{ steps.config.outputs.project_name }}
+      demo_api_name: ${{ steps.config.outputs.demo_api_name }}
+      demo_web_name: ${{ steps.config.outputs.demo_web_name }}
+      demo_rg: ${{ steps.config.outputs.demo_rg }}
+      demo_kv: ${{ steps.config.outputs.demo_kv }}
+      demo_db_secret: ${{ steps.config.outputs.demo_db_secret }}
+
+  # ==========================================================
+  # 2. Demo 環境デプロイ（develop ブランチ push 時）
+  # ==========================================================
+  deploy-demo:
+    name: Deploy to Demo
+    needs: build
+    runs-on: ubuntu-latest
+    if: >
+      (github.event_name == 'push' && github.ref_name == 'develop') ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'demo')
+    environment:
+      name: demo
+      url: https://${{ needs.build.outputs.demo_web_name }}.azurewebsites.net
+
+    steps:
+      - name: Checkout (for migrations)
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies (for Drizzle CLI)
+        run: npm ci
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: deploy-artifacts
+
+      - name: Azure Login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Run Drizzle migrations
+        env:
+          DATABASE_URL: ${{ secrets.DEMO_DATABASE_URL }}
+        run: npx drizzle-kit migrate
+
+      - name: Deploy API
+        run: |
+          az webapp deployment source config-zip \
+            --resource-group "${{ needs.build.outputs.demo_rg }}" \
+            --name "${{ needs.build.outputs.demo_api_name }}" \
+            --src api-build.zip
+
+      - name: Deploy Web
+        run: |
+          az webapp deployment source config-zip \
+            --resource-group "${{ needs.build.outputs.demo_rg }}" \
+            --name "${{ needs.build.outputs.demo_web_name }}" \
+            --src web-build.zip
+
+      - name: Health check (API)
+        run: |
+          URL="https://${{ needs.build.outputs.demo_api_name }}.azurewebsites.net/health"
+          for i in $(seq 1 10); do
+            STATUS=$(curl -s -o /dev/null -w '%{http_code}' "$URL" || true)
+            [ "$STATUS" = "200" ] && echo "API healthy (attempt $i)" && exit 0
+            echo "Attempt $i: status=$STATUS, retrying in 10s..." && sleep 10
+          done
+          echo "::error::API health check failed" && exit 1
+
+      - name: Health check (Web)
+        run: |
+          URL="https://${{ needs.build.outputs.demo_web_name }}.azurewebsites.net"
+          for i in $(seq 1 10); do
+            STATUS=$(curl -s -o /dev/null -w '%{http_code}' "$URL" || true)
+            [ "$STATUS" = "200" ] && echo "Web healthy (attempt $i)" && exit 0
+            echo "Attempt $i: status=$STATUS, retrying in 10s..." && sleep 10
+          done
+          echo "::error::Web health check failed" && exit 1
+
+  # ==========================================================
+  # 3. 本番環境デプロイ（main ブランチ push 時）
+  #
+  #    GitHub Environment "production" に Required reviewers を
+  #    設定することで、デプロイ前に承認を求めることも可能
+  # ==========================================================
+  deploy-prod:
+    name: Deploy to Production
+    needs: build
+    runs-on: ubuntu-latest
+    if: >
+      (github.event_name == 'push' && github.ref_name == 'main') ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'prod')
+    environment:
+      name: production
+      url: https://${{ vars.PROD_WEB_APP_NAME }}.azurewebsites.net
+
+    steps:
+      - name: Checkout (for migrations)
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies (for Drizzle CLI)
+        run: npm ci
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: deploy-artifacts
+
+      - name: Azure Login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Run Drizzle migrations
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+        run: npx drizzle-kit migrate
+
+      - name: Deploy API
+        run: |
+          az webapp deployment source config-zip \
+            --resource-group "${{ vars.PROD_RESOURCE_GROUP }}" \
+            --name "${{ vars.PROD_API_APP_NAME }}" \
+            --src api-build.zip
+
+      - name: Deploy Web
+        run: |
+          az webapp deployment source config-zip \
+            --resource-group "${{ vars.PROD_RESOURCE_GROUP }}" \
+            --name "${{ vars.PROD_WEB_APP_NAME }}" \
+            --src web-build.zip
+
+      - name: Health check (API)
+        run: |
+          URL="https://${{ vars.PROD_API_APP_NAME }}.azurewebsites.net/health"
+          for i in $(seq 1 10); do
+            STATUS=$(curl -s -o /dev/null -w '%{http_code}' "$URL" || true)
+            [ "$STATUS" = "200" ] && echo "API healthy (attempt $i)" && exit 0
+            echo "Attempt $i: status=$STATUS, retrying in 10s..." && sleep 10
+          done
+          echo "::error::API health check failed" && exit 1
+
+      - name: Health check (Web)
+        run: |
+          URL="https://${{ vars.PROD_WEB_APP_NAME }}.azurewebsites.net"
+          for i in $(seq 1 10); do
+            STATUS=$(curl -s -o /dev/null -w '%{http_code}' "$URL" || true)
+            [ "$STATUS" = "200" ] && echo "Web healthy (attempt $i)" && exit 0
+            echo "Attempt $i: status=$STATUS, retrying in 10s..." && sleep 10
+          done
+          echo "::error::Web health check failed" && exit 1
