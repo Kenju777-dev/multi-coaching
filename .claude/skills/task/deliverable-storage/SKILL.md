@@ -329,13 +329,13 @@ AIレビュー → PASS
 | データ要求一覧 | 07_データ要求一覧.md | phase2-要件定義/3_Work in progress/ | - |
 | **データ移行方針（詳細）** | **08_データ移行方針.md** | phase2-要件定義/3_Work in progress/ | - |
 | **データ移行タイムライン（更新版）** | **09_データ移行タイムライン.md** | phase2-要件定義/3_Work in progress/ | - |
-| ユースケース記述 | 09_ユースケース記述.md | phase2-要件定義/3_Work in progress/ | 02_要件定義/ユースケース記述.md |
-| RTM（トレーサビリティ） | 10_RTM.md | phase2-要件定義/3_Work in progress/ | 02_要件定義/RTM（要件トレーサビリティ）.md |
-| UIデザイン方針書 | 11_UIデザイン方針書.md | phase2-要件定義/3_Work in progress/ | - |
+| ユースケース記述 | 10_ユースケース記述.md | phase2-要件定義/3_Work in progress/ | 02_要件定義/ユースケース記述.md |
+| RTM（トレーサビリティ） | 11_RTM.md | phase2-要件定義/3_Work in progress/ | 02_要件定義/RTM（要件トレーサビリティ）.md |
+| UIデザイン方針書 | 12_UIデザイン方針書.md | phase2-要件定義/3_Work in progress/ | - |
 | UIデザインモックアップ | UIデザイン/ | phase2-要件定義/3_Work in progress/ | - |
-| ユーザージャーニーマップ | 12_ユーザージャーニーマップ.md | phase2-要件定義/3_Work in progress/ | 02_要件定義/ユーザージャーニーマップ.md |
-| ユーザーフロー図 | 13_ユーザーフロー図.md | phase2-要件定義/3_Work in progress/ | 02_要件定義/ユーザーフロー図.md |
-| 情報設計書 | 14_情報設計書.md | phase2-要件定義/3_Work in progress/ | 02_要件定義/情報設計書.md |
+| ユーザージャーニーマップ | 13_ユーザージャーニーマップ.md | phase2-要件定義/3_Work in progress/ | 02_要件定義/ユーザージャーニーマップ.md |
+| ユーザーフロー図 | 14_ユーザーフロー図.md | phase2-要件定義/3_Work in progress/ | 02_要件定義/ユーザーフロー図.md |
+| 情報設計書 | 15_情報設計書.md | phase2-要件定義/3_Work in progress/ | 02_要件定義/情報設計書.md |
 
 **既存データソース格納先（ユーザーから取得した場合）:**
 
@@ -403,7 +403,7 @@ phase2-要件定義/3_Work in progress/UIデザイン/
 | アーキテクチャ設計書 | 02_アーキテクチャ設計書.md | phase3-基本設計/3_Work in progress/ | 03_基本設計/アーキテクチャ設計書.md |
 | 画面設計書 | 03_画面設計書.md | phase3-基本設計/3_Work in progress/ | 03_基本設計/画面設計書（UI）.md |
 | 画面遷移図 | 04_画面遷移図.md | phase3-基本設計/3_Work in progress/ | - |
-| API基本仕様書 | 05_API基本仕様書.md | phase3-基本設計/3_Work in progress/ | - |
+| API基本仕様書 | 05_API基本仕様書.md | phase3-基本設計/3_Work in progress/ | 03_基本設計/API・外部IF基本仕様書.md |
 | 信頼性設計書 | 06_信頼性設計書.md | phase3-基本設計/3_Work in progress/ | - |
 | ER論理モデル | 07_ER論理モデル.md | phase3-基本設計/3_Work in progress/ | 03_基本設計/論理ER・データ定義.md |
 | テーブル定義草案 | 08_テーブル定義草案.md | phase3-基本設計/3_Work in progress/ | - |

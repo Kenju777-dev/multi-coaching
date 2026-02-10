@@ -79,6 +79,8 @@ Phase 5再開
 
 ### 1. フェーズフォルダの作成
 
+> **注意**: 本ガイド中の `プロジェクト/` は実際のプロジェクトフォルダ名（例: `PJ001_初期開発/`）のプレースホルダーです。命名規則は `project-rules.md` のワークスペース構造セクションを参照してください。
+
 > **重要**: Phase 5 開始時、フォルダが存在しない場合は作成すること
 
 ```bash
@@ -186,6 +188,13 @@ mkdir -p .task-handoff
 cp .claude/templates/external-framework/task-instruction-development.md .task-handoff/Task-DEV-001.md
 ```
 
+##### A-2.5. 外部FW連携開始
+
+```bash
+# Gate 3 の書き込み許可用に連携を記録
+node .claude/scripts/external-fw-start.js Task-DEV-001 NickQ-dev "PJXXX_プロジェクト名/phase5-開発テスト/3_Work in progress/"
+```
+
 ##### A-3. 外部フレームワーク呼び出し
 
 ```bash
@@ -211,9 +220,29 @@ node .claude/scripts/invoke-external-framework.js \
 ```bash
 # TDD証跡の検証
 node .claude/scripts/external-fw-complete.js Task-DEV-001
+```
 
-# 外部フレームワークの成果物をコピー
-cp -r "[外部FWパス]/outputs/Task-DEV-001/"* "プロジェクト/phase5-開発テスト/3_Work in progress/1_開発/納品物/"
+**NickQ-dev → NickQ-system 成果物マッピング:**
+
+| NickQ-dev 出力先 | NickQ-system 格納先 | 内容 |
+|-----------------|-------------------|------|
+| `src/` | `1_開発/納品物/` | ソースコード一式 |
+| `integration-tests/` | `2_結合テスト/` | 結合テスト結果報告書・evidence |
+| `system-tests/` | `3_システムテスト/` | システムテスト結果報告書・evidence |
+| `.test-quality-metrics.json` | `1_開発/` | 品質メトリクス |
+
+```bash
+# NickQ-dev のプロジェクトパス（invoke-external-framework.js の出力で確認）
+NICKQ_DEV_PROJECT="[NickQ-devパス]/projects/[slug]"
+
+# 開発成果物
+cp -r "$NICKQ_DEV_PROJECT/src/"* "PJXXX_プロジェクト名/phase5-開発テスト/3_Work in progress/1_開発/納品物/"
+
+# 結合テスト成果物
+cp -r "$NICKQ_DEV_PROJECT/integration-tests/"* "PJXXX_プロジェクト名/phase5-開発テスト/3_Work in progress/2_結合テスト/"
+
+# システムテスト成果物（mandatory-screenshots 含む）
+cp -r "$NICKQ_DEV_PROJECT/system-tests/"* "PJXXX_プロジェクト名/phase5-開発テスト/3_Work in progress/3_システムテスト/"
 ```
 
 **Step 4以降へスキップ**（結合テスト準備から継続）
@@ -517,6 +546,8 @@ mkdir -p "プロジェクト/phase5-開発テスト/3_Work in progress/3_シス�
 
 > NickQ-dev に委任。詳細は NickQ-dev SKILL.md Step 6 参照。
 > **画面テスト**: Playwright MCP 必須（`browser_navigate`, `browser_click`, `browser_type`, `browser_take_screenshot` 等を使用）
+> **スクリーンショット保存先**: `browser_take_screenshot` の `filename` にはプロジェクトルートからの相対パスを必ず指定すること。ファイル名のみや省略はワークスペースルート直下に散乱する原因となるため禁止。
+> 例: `filename="{プロジェクト}/phase5-開発テスト/3_Work in progress/3_システムテスト/evidence/mandatory-screenshots/root.png"`
 
 | タスク | エージェント |
 |--------|------------|

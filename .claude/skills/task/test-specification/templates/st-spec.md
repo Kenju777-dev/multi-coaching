@@ -120,6 +120,19 @@
 
 > Playwright MCP 以外での取得は無効。curl等でのショートカット禁止。
 
+> **パス指定ルール**: `browser_take_screenshot` の `filename` には、**プロジェクトルートからの相対パス**を指定すること。
+> 本テンプレート内の `mandatory-screenshots/` や `evidence/` は、システムテストディレクトリからの相対パス表記である。
+> 実際の呼び出し時はプロジェクト構造に合わせてフルパスを組み立てること。
+>
+> ```
+> # 正しい例
+> browser_take_screenshot filename="{プロジェクト}/phase5-開発テスト/3_Work in progress/3_システムテスト/evidence/mandatory-screenshots/root.png"
+>
+> # 禁止（ワークスペースルート直下に保存されてしまう）
+> browser_take_screenshot filename="root.png"
+> browser_take_screenshot  ← filename省略
+> ```
+
 ---
 
 ## 1. テスト概要

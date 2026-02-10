@@ -203,7 +203,18 @@ function checkGate6(phaseNumber) {
     }
   }
 
-  // Check 4: 3_Work in progressが存在するか（まだ承認前）
+  // Check 4: N/A フェーズのチェック（機能追加プロジェクト対応）
+  const statusPath = join(projectRoot, 'PROJECT_STATUS.md');
+  if (existsSync(statusPath)) {
+    const statusContent = readFileSync(statusPath, 'utf-8');
+    const naPattern = new RegExp(`Phase ${phaseNumber}.*N/A`, 'i');
+    if (naPattern.test(statusContent)) {
+      console.log(`⚠ Phase ${phaseNumber} は N/A（このプロジェクト種別ではスキップ対象）`);
+      console.log('  N/A フェーズに対して Gate 6 を実行する必要はありません');
+    }
+  }
+
+  // Check 5: 3_Work in progressが存在するか（まだ承認前）
   const wipPath = join(phasePath, '3_Work in progress');
   const approvedPath = join(phasePath, '3_承認済み成果物');
   if (existsSync(wipPath)) {

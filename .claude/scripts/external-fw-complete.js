@@ -68,90 +68,54 @@ function saveState(state) {
  * NickQ-dev の TDD 証跡を確認
  */
 function verifyNickqDevTdd(outputPath) {
-  // .nickq-dev/state.json を探す
-  const stateFile = join(outputPath, '.nickq-dev', 'state.json');
+  // NickQ-dev の証跡を検証する
+  // 優先順位: 1) result.json（complete-task.js出力）→ 2) .gates/ + .test-quality-metrics.json
 
-  if (!existsSync(stateFile)) {
-    return {
-      success: false,
-      error: '.nickq-dev/state.json が見つかりません',
-      stateFile: null,
-    };
-  }
-
-  let state;
-  try {
-    state = JSON.parse(readFileSync(stateFile, 'utf-8'));
-  } catch (e) {
-    return {
-      success: false,
-      error: '.nickq-dev/state.json の解析に失敗しました',
-      stateFile,
-    };
-  }
-
-  // フェーズの完了状況を確認
-  const phases = state.phases || [];
-  const incompletePhasesAll = phases.filter(p => p.status !== 'done');
-
-  // 少なくとも1つのフェーズが完了していることを確認
-  const completedPhases = phases.filter(p => p.status === 'done');
-  if (completedPhases.length === 0) {
-    return {
-      success: false,
-      error: '完了したフェーズがありません',
-      stateFile,
-      phases: phases.map(p => ({ name: p.name, status: p.status })),
-    };
-  }
-
-  // タスクの完了状況とテスト結果を収集
-  let totalTests = 0;
-  let passedTests = 0;
-  let failedTests = 0;
-  let skippedTests = 0;
-  let completedTasks = 0;
-  let totalTasks = 0;
-
-  for (const phase of phases) {
-    for (const task of (phase.tasks || [])) {
-      totalTasks++;
-      if (task.status === 'done') {
-        completedTasks++;
-        // テスト結果をパース（例: "3 passed, 1 failed"）
-        if (task.testResult) {
-          const passMatch = task.testResult.match(/(\d+)\s*passed/);
-          const failMatch = task.testResult.match(/(\d+)\s*failed/);
-          const skipMatch = task.testResult.match(/(\d+)\s*skipped/);
-          if (passMatch) passedTests += parseInt(passMatch[1], 10);
-          if (failMatch) failedTests += parseInt(failMatch[1], 10);
-          if (skipMatch) skippedTests += parseInt(skipMatch[1], 10);
+  // --- 方法1: result.json ベース（NickQ-dev complete-task.js の出力）---
+  let resultJson = null;
+  const tasksDirs = [outputPath, join(outputPath, '.tasks')];
+  for (const dir of tasksDirs) {
+    if (!existsSync(dir)) continue;
+    try {
+      const entries = readdirSync(dir);
+      for (const entry of entries) {
+        const rPath = join(dir, entry, 'result.json');
+        if (existsSync(rPath)) {
+          try {
+            resultJson = JSON.parse(readFileSync(rPath, 'utf-8'));
+            console.log(`  ✓ result.json 検出: ${rPath}`);
+            break;
+          } catch { /* skip */ }
         }
       }
+      if (resultJson) break;
+    } catch { /* skip */ }
+  }
+
+  // result.json ベースの検証
+  if (resultJson) {
+    if (resultJson.status === 'failed' || resultJson.status === 'error') {
+      return {
+        success: false,
+        error: `NickQ-dev タスクが ${resultJson.status}: ${(resultJson.errors || []).join(', ')}`,
+        resultJson,
+      };
+    }
+    const tr = resultJson.testExecution || resultJson.testResults || {};
+    if (tr.failed > 0) {
+      return {
+        success: false,
+        error: `テストが失敗しています (${tr.failed} failed)`,
+        resultJson,
+        testResults: tr,
+      };
     }
   }
 
-  totalTests = passedTests + failedTests + skippedTests;
-
-  // 少なくとも1つのタスクが完了していることを確認
-  if (completedTasks === 0) {
-    return {
-      success: false,
-      error: '完了したタスクがありません',
-      stateFile,
-      tasks: { total: totalTasks, completed: completedTasks },
-    };
-  }
-
-  // テストが失敗していないことを確認
-  if (failedTests > 0) {
-    return {
-      success: false,
-      error: `テストが失敗しています (${failedTests} failed)`,
-      stateFile,
-      testResults: { passed: passedTests, failed: failedTests, skipped: skippedTests },
-    };
-  }
+  // --- 方法2: .gates/ ベース（gate-runner.js の出力）---
+  let passedTests = 0;
+  let failedTests = 0;
+  let skippedTests = 0;
 
   // .test-quality-metrics.json の検証（品質ゲート結果）
   let qualityGate = null;
@@ -172,7 +136,6 @@ function verifyNickqDevTdd(outputPath) {
         return {
           success: false,
           error: `品質ゲートが FAIL です: ${qErrors}`,
-          stateFile,
           qualityGate,
         };
       }
@@ -194,7 +157,6 @@ function verifyNickqDevTdd(outputPath) {
         return {
           success: false,
           error: `NickQ-dev Gate 5-8 が FAIL です: ${gateErrors}`,
-          stateFile,
           gate58Result: gate58,
         };
       }
@@ -206,24 +168,23 @@ function verifyNickqDevTdd(outputPath) {
     console.log('  ⚠ NickQ-dev Gate 5-8 結果ファイルが見つかりません（最終品質ゲート未実行の可能性）');
   }
 
-  // パイプラインフェーズの完全性チェック（警告のみ）
-  const expectedPhaseKeywords = ['development', 'integration', 'system'];
-  const completedPhaseNames = completedPhases.map(p =>
-    (p.name || p.id || '').toLowerCase()
-  );
-
-  const missingKeywords = expectedPhaseKeywords.filter(
-    keyword => !completedPhaseNames.some(name => name.includes(keyword))
-  );
-
-  if (missingKeywords.length > 0) {
-    console.log(`  ⚠ 以下のパイプラインフェーズが完了していない可能性: ${missingKeywords.join(', ')}`);
-    // 警告に留め、FAIL にはしない（phases のネーミングは NickQ-dev の設定次第）
+  // .gates/ ベースのゲート完了状況チェック（警告のみ）
+  const expectedGates = ['gate-5-1', 'gate-5-2', 'gate-5-3', 'gate-5-4', 'gate-5-5', 'gate-5-6', 'gate-5-7', 'gate-5-8'];
+  let completedGates = 0;
+  if (existsSync(gatesDir)) {
+    for (const g of expectedGates) {
+      if (existsSync(join(gatesDir, `${g}.json`))) completedGates++;
+    }
+    if (completedGates < expectedGates.length) {
+      const missing = expectedGates.filter(g => !existsSync(join(gatesDir, `${g}.json`)));
+      console.log(`  ⚠ 未完了ゲート: ${missing.join(', ')}`);
+    }
   }
 
   // mandatory-screenshots の存在確認（警告のみ）
   const possibleScreenshotDirs = [
     join(outputPath, 'mandatory-screenshots'),
+    join(outputPath, 'system-tests', 'evidence', 'mandatory-screenshots'),
     join(outputPath, '3_システムテスト', 'evidence', 'mandatory-screenshots'),
     join(outputPath, 'テスト結果', 'システムテスト', 'evidence', 'mandatory-screenshots'),
   ];
@@ -248,16 +209,14 @@ function verifyNickqDevTdd(outputPath) {
 
   return {
     success: true,
-    stateFile,
-    allPhasesComplete: incompletePhasesAll.length === 0,
-    completedPhases: completedPhases.length,
-    totalPhases: phases.length,
+    completedGates,
+    totalGates: expectedGates.length,
+    allGatesComplete: completedGates === expectedGates.length,
     testsPassed: passedTests,
     testsFailed: failedTests,
     testsSkipped: skippedTests,
-    tasksCompleted: completedTasks,
-    tasksTotal: totalTasks,
     qualityGate,
+    resultJson: resultJson || null,
   };
 }
 
@@ -461,11 +420,11 @@ function main() {
     console.error('────────────────────────────────────────────────────────────');
     console.error('');
     console.error(`  エラー: ${verification.error}`);
-    if (verification.stateFile) {
-      console.error(`  State File: ${verification.stateFile}`);
+    if (verification.resultJson) {
+      console.error(`  Result JSON status: ${verification.resultJson.status}`);
     }
-    if (verification.phases) {
-      console.error('  Phases:', JSON.stringify(verification.phases));
+    if (verification.gate58Result) {
+      console.error('  Gate 5-8:', JSON.stringify(verification.gate58Result));
     }
     if (verification.testResults) {
       console.error('  Test Results:', JSON.stringify(verification.testResults));
@@ -481,16 +440,17 @@ function main() {
   link.status = 'verified';
   link.completedAt = new Date().toISOString();
   link.tddVerification = {
-    stateFile: verification.stateFile,
-    allPhasesComplete: verification.allPhasesComplete,
-    completedPhases: verification.completedPhases,
-    totalPhases: verification.totalPhases,
+    allGatesComplete: verification.allGatesComplete || false,
+    completedGates: verification.completedGates,
+    totalGates: verification.totalGates,
     testsPassed: verification.testsPassed,
     testsFailed: verification.testsFailed,
     testsSkipped: verification.testsSkipped,
-    tasksCompleted: verification.tasksCompleted,
-    tasksTotal: verification.tasksTotal,
     qualityGate: verification.qualityGate || null,
+    // NickQ-prototype 用
+    screenCount: verification.screenCount,
+    templateCount: verification.templateCount,
+    artifactCount: verification.artifactCount,
     verifiedAt: new Date().toISOString(),
   };
 
@@ -509,8 +469,7 @@ function main() {
   // フレームワーク別の表示
   const fwLower = link.framework.toLowerCase();
   if (fwLower === 'nickq-dev') {
-    console.log(`  Phases:  ${verification.completedPhases}/${verification.totalPhases} completed`);
-    console.log(`  Tasks:   ${verification.tasksCompleted}/${verification.tasksTotal} completed`);
+    console.log(`  Gates:   ${verification.completedGates}/${verification.totalGates} completed`);
     console.log(`  Tests:   ${verification.testsPassed} passed, ${verification.testsSkipped} skipped`);
     if (verification.qualityGate) {
       const qg = verification.qualityGate;

@@ -391,7 +391,62 @@ Gate 1 → スキル読込（system-development必須） → WBS作成 → Gate 
 
 ---
 
-## 5. スキル参照
+## 5. ワークスペース構造
+
+> ワークスペース直下に「プロジェクトフォルダ」「master-specs」「patches」をフラットに配置する。
+> 各プロジェクトは `PJXXX_名前/` の連番命名で、独立した Phase 1-7（または Phase 2-7）を持つ。
+
+```
+ワークスペース/
+├── .claude/                   ← NickQ-system（フレームワーク）
+├── master-specs/              ← 最新仕様書（Single Source of Truth）
+│   ├── phase2-要件定義/
+│   ├── phase3-基本設計/
+│   ├── phase4-詳細設計/
+│   └── spec-changelog.md
+├── PJ001_初期開発/            ← 初期構築プロジェクト（Phase 0-7）
+│   ├── PROJECT_STATUS.md
+│   └── phase0-xxx/ 〜 phase7-xxx/
+├── PJ002_機能名/              ← 機能追加プロジェクト（Phase 2-7）
+│   ├── PROJECT_STATUS.md
+│   └── phase2-xxx/ 〜 phase7-xxx/
+├── patches/                   ← 微修正（バグ修正、文言修正等）
+│   └── PATCH-XXX_概要/
+└── 保守タスク管理台帳.md      ← タスク追跡（全体）
+```
+
+| フォルダ | 命名規則 | 内容 |
+|---------|---------|------|
+| `PJ001_初期開発/` | PJXXX_名前 | 初期構築プロジェクト（Phase 1-7） |
+| `PJ002_機能名/` | PJXXX_名前 | 機能追加プロジェクト（Phase 2-7） |
+| `patches/` | 固定名 | 微修正（バグ修正、文言修正等） |
+| `master-specs/` | 固定名 | 最新仕様書（Single Source of Truth） |
+
+- 各プロジェクトフォルダに PROJECT_STATUS.md を配置
+- ゲートスクリプト実行時は対象プロジェクトフォルダ内で実行（CWD を PJXXX/ に設定）
+- 機能追加プロジェクトは Phase 2 から開始（Phase 1 は N/A）
+- 初期開発時から PJ001_ 構造を適用（後からの移行不要）
+
+---
+
+## 6. 保守状態
+
+Phase 7 完了後、プロジェクトは「保守状態」に移行する。保守は「フェーズ」ではなく「状態」であり、Phase 8 は存在しない。
+
+- 保守ガイド: `.claude/skills/task/maintenance-guide/SKILL.md`
+- 保守タスク管理: `保守タスク管理台帳.md`（ワークスペース直下）
+- マスター仕様書: `master-specs/`（ワークスペース直下）
+
+| 保守タスク | 対応方法 |
+|-----------|---------|
+| 問い合わせ | `master-specs/` を参照して回答 |
+| 微修正（バグ修正、文言修正等） | `patches/PATCH-XXX/` で対応 |
+| 機能追加 | `PJXXX_機能名/` で Phase 2-7 実行 |
+| 新規プロジェクト | `PJXXX_名前/` で Phase 1 から開始 |
+
+---
+
+## 7. スキル参照
 
 詳細手順は各スキルを参照：
 
@@ -405,10 +460,11 @@ Gate 1 → スキル読込（system-development必須） → WBS作成 → Gate 
 | テスト仕様策定 | `.claude/skills/task/test-specification/SKILL.md` |
 | 外部FW連携 | `.claude/skills/task/external-framework/SKILL.md` |
 | プロトタイプ | `.claude/skills/task/prototype-framework/SKILL.md` |
+| 保守ガイド | `.claude/skills/task/maintenance-guide/SKILL.md` |
 
 ---
 
-## 6. ゲート失敗時の対応
+## 8. ゲート失敗時の対応
 
 | Gate | 失敗時の対応 |
 |------|-------------|
@@ -430,6 +486,6 @@ Gate 1 → スキル読込（system-development必須） → WBS作成 → Gate 
 
 ---
 
-## 7. セキュリティルール
+## 9. セキュリティルール
 
 > **参照**: `.claude/rules/security-rules.md`

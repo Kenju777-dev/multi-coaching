@@ -1416,9 +1416,15 @@ function checkGate5F(projectPath) {
 
 function findTestResultReport(projectPath) {
   const possiblePaths = [
+    // NickQ-system 標準パス
     join(projectPath, 'テスト結果', 'システムテスト', 'システムテスト結果報告書.md'),
     join(projectPath, 'phase5-開発テスト', '3_Work in progress', 'テスト結果', 'システムテスト', 'システムテスト結果報告書.md'),
     join(projectPath, 'プロジェクト', 'phase5-開発テスト', '3_Work in progress', 'テスト結果', 'システムテスト', 'システムテスト結果報告書.md'),
+    // NickQ-dev 互換パス（A-5 成果物コピー後の配置先）
+    join(projectPath, '3_システムテスト', 'システムテスト結果報告書.md'),
+    join(projectPath, 'system-tests', 'システムテスト結果報告書.md'),
+    join(projectPath, 'phase5-開発テスト', '3_Work in progress', '3_システムテスト', 'システムテスト結果報告書.md'),
+    join(projectPath, 'phase5-開発テスト', '3_承認済み成果物', '3_システムテスト', 'システムテスト結果報告書.md'),
   ];
 
   for (const p of possiblePaths) {
@@ -1469,9 +1475,15 @@ function findSpecFiles(projectPath) {
 
 function findITResultReport(projectPath) {
   const possiblePaths = [
+    // NickQ-system 標準パス
     join(projectPath, 'テスト結果', '結合テスト', '結合テスト結果報告書.md'),
     join(projectPath, 'phase5-開発テスト', '3_Work in progress', 'テスト結果', '結合テスト', '結合テスト結果報告書.md'),
     join(projectPath, 'プロジェクト', 'phase5-開発テスト', '3_Work in progress', 'テスト結果', '結合テスト', '結合テスト結果報告書.md'),
+    // NickQ-dev 互換パス（A-5 成果物コピー後の配置先）
+    join(projectPath, '2_結合テスト', '結合テスト結果報告書.md'),
+    join(projectPath, 'integration-tests', '結合テスト結果報告書.md'),
+    join(projectPath, 'phase5-開発テスト', '3_Work in progress', '2_結合テスト', '結合テスト結果報告書.md'),
+    join(projectPath, 'phase5-開発テスト', '3_承認済み成果物', '2_結合テスト', '結合テスト結果報告書.md'),
   ];
 
   for (const p of possiblePaths) {

@@ -59,8 +59,19 @@ function checkGate1(phaseNumber) {
   const prevPhase = phaseNumber - 1;
   const prevPhaseName = PHASE_NAMES[prevPhase];
 
-  // Check 1: PROJECT_STATUS.md で前フェーズが完了しているか
+  // Check 0: PROJECT_STATUS.md で前フェーズが N/A（機能追加プロジェクト等でスキップ）かどうか
   const statusPath = join(projectRoot, 'PROJECT_STATUS.md');
+  if (existsSync(statusPath)) {
+    const content = readFileSync(statusPath, 'utf-8');
+    const naPattern = new RegExp(`Phase ${prevPhase}.*N/A`, 'i');
+    if (naPattern.test(content)) {
+      console.log(`✓ Phase ${prevPhase} は N/A（このプロジェクト種別ではスキップ）`);
+      console.log('\n✅ Gate 1 PASSED\n');
+      process.exit(0);
+    }
+  }
+
+  // Check 1: PROJECT_STATUS.md で前フェーズが完了しているか
   if (existsSync(statusPath)) {
     const content = readFileSync(statusPath, 'utf-8');
     const phasePattern = new RegExp(`Phase ${prevPhase}.*完了`, 'i');
