@@ -108,7 +108,7 @@ description: Claude Codeを活用した高速・高品質プロトタイプ開�
 
 ### 2.2 トレーサビリティマトリクス（成果物）
 
-Phase 1完了時に `プロトタイプ/specs/トレーサビリティ.md` を作成：
+Phase 1完了時に `projects/{slug}/specs/トレーサビリティ.md` を作成：
 
 ```markdown
 # 仕様トレーサビリティマトリクス
@@ -364,8 +364,8 @@ Phase 4（動作確認）:
 | UIライブラリ | MUI 5.x (@mui/material) | 豊富なコンポーネント、アクセシビリティ |
 | スタイリング | MUI Theme (sx prop) | 統一されたデザインシステム |
 | アイコン | @mui/icons-material | UI統一 |
-| 状態管理 | Zustand + persist | シンプル、軽量、ローカルストレージ永続化 |
-| フォーム | React Hook Form + Zod | バリデーション統合、型安全 |
+| 状態管理 | React hooks | NickQ-prototype標準（プロトタイプでは軽量に保つ） |
+| フォーム | React Hook Form + Zod（表示のみ） | バリデーション統合、型安全 |
 
 ### 6.2 ディレクトリ構成（Presentational/Container パターン）
 
@@ -373,7 +373,7 @@ Phase 4（動作確認）:
 > Phase 5 連携時は Template層のみ引き継ぎ、ロジック層は本番で再実装する。
 
 ```
-プロトタイプ/
+projects/{slug}/
 │
 ├── design/                    ← 【連携対象】デザイントークン
 │   └── theme.ts               # MUI テーマ設定
@@ -408,7 +408,7 @@ Phase 4（動作確認）:
 │   ├── stores/                ← 【連携しない】状態管理
 │   ├── mocks/                 ← 【連携しない】モックAPI
 │   ├── lib/                   ← 【連携しない】ユーティリティ
-│   └── types/                 ← 【連携しない】型定義
+│   └── types/                 ← 【連携対象】型定義（エンティティ型、API型）
 │
 ├── テスト結果/                # Phase 4 成果物
 │   ├── トレース検証結果.md
@@ -427,6 +427,7 @@ Phase 4（動作確認）:
 | `specs/` | 仕様抽出結果 | ✓ | 実装設計の入力として使用 |
 | `src/templates/` | 全画面のUI構造（propsでデータ受け取り） | ✓ | **レイアウト・見た目を完全に引き継ぐ** |
 | `src/components/` | 共通UIコンポーネント | ✓ | Button, Card等の再利用パーツ |
+| `src/types/` | エンティティ型、API型 | ✓ | 型定義をそのまま使用 |
 | `src/app/` | App Routerページ（ロジック層） | ✗ | 本番で実APIを使って再実装 |
 | `src/hooks/` | カスタムフック | ✗ | 本番で再実装 |
 | `src/stores/` | 状態管理 | ✗ | 本番で再設計 |
@@ -490,7 +491,17 @@ export default function LoginPage() {
 
 **本番での使い方（Phase 5）**: Page層のみ `useMockAuth` → `useAuth`（実API）に差し替え。Template層はそのまま再利用。
 
-### 6.5 Template実装の必須ルール
+### 6.5 スクリーンショット保存ルール
+
+Phase 4（動作確認）で `browser_take_screenshot` を使用する際は、必ずプロジェクトルートからの相対パスを `filename` に指定すること。
+
+| 用途 | 保存先 |
+|------|--------|
+| テスト証跡 | `{プロジェクト}/phase3-基本設計/3_Work in progress/プロトタイプ/テスト結果/{テスト名}.png` |
+
+> **禁止**: `filename` 省略やファイル名のみの指定（例: `screenshot.png`）。ワークスペースルート直下にファイルが散乱する原因となる。
+
+### 6.6 Template実装の必須ルール
 
 1. **全画面はTemplate/Page分離で実装すること**
 2. **Templateファイル命名**: `src/templates/{画面名}Template.tsx`

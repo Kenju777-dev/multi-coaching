@@ -230,6 +230,28 @@ function readTaskFile(taskPath) {
   return fs.readFileSync(taskPath, 'utf-8');
 }
 
+function preValidateTaskInstruction(taskContent, frameworkName) {
+  // NickQ-prototype向けタスク指示書の品質チェック
+  if (frameworkName !== 'NickQ-prototype') return;
+
+  const warnings = [];
+
+  if (!taskContent.includes('グローバルナビゲーション構造')) {
+    warnings.push('[WARN] タスク指示書に「グローバルナビゲーション構造」セクションがありません。画面遷移図のナビ構造を転記してください。');
+  }
+
+  if (!taskContent.includes('URL体系')) {
+    warnings.push('[WARN] タスク指示書に「URL体系」セクションがありません。画面遷移図のURL一覧を転記してください。');
+  }
+
+  if (warnings.length > 0) {
+    log('WARN', '━━━ タスク指示書 品質チェック ━━━');
+    warnings.forEach(w => log('WARN', w));
+    log('WARN', '上記セクションが欠落しています。プロトタイプのナビ構造・URL体系が設計書と乖離するリスクがあります。');
+    log('WARN', '━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  }
+}
+
 function extractTaskId(taskContent) {
   const match = taskContent.match(/タスクID:\s*(Task-[A-Z0-9-]+)/);
   return match ? match[1] : `Task-EXT-${Date.now()}`;
@@ -279,9 +301,16 @@ function buildPrompt(taskContent, frameworkPath, taskId, projectSlug, frameworkN
 1. タスク指示書の「プロジェクト固有」技術スタック ← 最優先
 2. タスク指示書の「デフォルト」技術スタック
 3. 本フレームワークの標準定義（prototype-rules.md / TECH-STACK.md）
-※ プロトタイプ（HTMLモックアップ等）はフロントエンドとして直接流用すること（流用必須）。
-※ タスク指示書で「プロトタイプ流用」が指定されている場合、プロトタイプの技術スタック（Vanilla HTML/CSS/JS等）をそのまま本番フロントエンドとする。
-※ プロトタイプの技術と異なるフレームワーク（React/Next.js/MUI等）で作り直すことは禁止。
+${frameworkName === 'NickQ-dev' ? '※ タスク指示書で「プロトタイプ流用」が指定されている場合、プロトタイプの技術スタック（Vanilla HTML/CSS/JS等）をそのまま本番フロントエンドとする。\n※ プロトタイプの技術と異なるフレームワーク（React/Next.js/MUI等）で作り直すことは禁止。' : ''}
+
+【コンテンツの優先順位 - 厳守】
+タスク指示書の内容とコンテキストファイル（設計書原典）が矛盾する場合、以下のルールに従うこと:
+- SCR-ID体系（画面ID） → コンテキストファイル（画面仕様書）が正
+- URL体系 → コンテキストファイル（画面遷移図）が正
+- サイドバーメニュー構成 → コンテキストファイル（画面遷移図）が正
+- 各画面のUI構成 → コンテキストファイル（画面仕様書）が正
+- 作成対象画面リスト → タスク指示書が正
+矛盾を検出した場合は specs/矛盾検出レポート.md に記録すること。
 
 以下のタスク指示書に従って作業を実行してください。
 
@@ -309,8 +338,8 @@ ${taskContent}
 
 ## このコマンドが行うこと
 
-1. ${frameworkName === 'NickQ-dev' ? 'Gate 5-8 検証（品質ゲート全項目）' : 'ゲート3-3検証（画面数=Template数 + npm run test）'}
-2. ${frameworkName === 'NickQ-dev' ? 'テスト結果・カバレッジ検証' : '画面ID対応検証（各画面にTemplateが存在するか）'}
+1. フレームワーク固有の品質ゲート検証（テスト実行含む）
+2. 成果物の整合性検証（画面対応・カバレッジ等）
 3. 成果物の自動収集
 4. 結果JSONの出力
 
@@ -828,6 +857,9 @@ async function main() {
     if (projectSlug) {
       log('INFO', `プロジェクトスラッグ: ${projectSlug}`);
     }
+
+    // 5.5. タスク指示書の事前品質チェック
+    preValidateTaskInstruction(taskContent, frameworkName);
 
     // 6. プロンプト生成
     const prompt = buildPrompt(taskContent, frameworkPath, taskId, projectSlug, frameworkName);
