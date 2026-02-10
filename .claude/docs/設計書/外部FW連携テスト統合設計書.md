@@ -683,7 +683,7 @@ Step 1: check-external-fw.js --type development
     └─ 終了コード 1 → 従来スキル使用（本設計外）
     ↓
 Step 2: NickQ-systemでテスト仕様書作成
-    - test-case-writerエージェントが作成
+    - test-writerエージェントが作成
     - 結合テスト仕様書.md（詳細テンプレート使用）
     - システムテスト仕様書.md（詳細テンプレート使用）
     ↓
@@ -803,9 +803,9 @@ Phase 5 完了
 
 | # | 機能 | ファイル | 理由 |
 |---|------|---------|------|
-| 1 | 結合テスト仕様書作成 | test-case-writer.md | 品質基準はNickQ-systemで管理 |
-| 2 | システムテスト仕様書作成 | test-case-writer.md | 同上 |
-| 3 | テストデータ設計 | test-case-writer.md | 同上 |
+| 1 | 結合テスト仕様書作成 | test-writer.md | 品質基準はNickQ-systemで管理 |
+| 2 | システムテスト仕様書作成 | test-writer.md | 同上 |
+| 3 | テストデータ設計 | test-writer.md | 同上 |
 | 4 | Gate 5（品質ゲート検証） | gate5-*.js | エビデンス検証はNickQ-system |
 | 5 | テンプレート一式 | 成果物テンプレート/05_開発テスト/ | テンプレートは変更なし |
 
