@@ -120,4 +120,4 @@ Phase 3「02_方式設計書.md」の「技術スタック」セクションか�
 1. コンテキストファイルの仕様に忠実に従うこと
 2. UIデザイン方針のガイドラインを遵守すること
 3. モックデータは `src/mocks/` に配置すること
-4. 完了後は必ず `node .claude/scripts/output-result.js` を実行すること
+4. 完了後は必ず `node .claude/scripts/complete-task.js` を実行すること

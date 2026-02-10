@@ -31,7 +31,7 @@ mesh plan create → plan review → plan --sync
     ↓
 mesh phase --start <name>
     ↓
-DESIGN: 型/IF/stub作成 → design-reviewer
+DESIGN: 型/IF/stub作成 → code-reviewer
     ↓
 TEST: test-writer → test-reviewer（RED状態）
     ↓
@@ -43,10 +43,10 @@ REVIEW: code-reviewer → mesh phase --done
 ## TDDサイクル
 
 ### DESIGN
-仕様書を読み、型/IF/stubを作成。design-reviewerでPASS。
+仕様書を読み、型/IF/stubを作成。code-reviewerでPASS。
 
 ### TEST (RED)
-test-writer-fe/beでテスト作成。テストはRED状態で正常。
+test-writerでテスト作成。テストはRED状態で正常。
 
 ### IMPLEMENT (GREEN)
 テストをGREENにする最小実装を書く。
@@ -77,9 +77,9 @@ mesh test skip/defer/unskip "<file>" "<test>"
 
 | エージェント | 役割 |
 |-------------|------|
-| design-reviewer | 設計成果物レビュー |
-| test-writer-fe/be | テスト作成 |
-| test-reviewer-fe/be | テストレビュー |
+| code-reviewer | 設計成果物レビュー（Design + Code統合） |
+| test-writer | テスト作成 |
+| test-reviewer | テストレビュー |
 | code-reviewer | コード全体レビュー |
 | frontend-reviewer | UI/UXレビュー |
 

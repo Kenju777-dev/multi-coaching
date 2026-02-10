@@ -11,7 +11,7 @@
  *   node .claude/scripts/external-fw-complete.js Task-DEV-001
  */
 
-import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, unlinkSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, unlinkSync, openSync, closeSync, constants } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -20,19 +20,37 @@ const __dirname = dirname(__filename);
 
 const STATE_FILE = join(__dirname, '..', 'external-fw-state.json');
 
-// v7: E-17 — 排他制御（簡易ロック）
+// v12: H-21/BYPASS-40 — 排他制御（O_EXCL アトミックロック）
 function acquireLock(stateFilePath) {
   const lockPath = stateFilePath + '.lock';
+
+  // 古いロック（60秒超）を自動除去
   if (existsSync(lockPath)) {
-    const lockAge = Date.now() - statSync(lockPath).mtimeMs;
-    if (lockAge < 60000) { // 1分以内のロックは有効
-      throw new Error(`external-fw-state.json はロック中です（${Math.round(lockAge / 1000)}秒前に取得）`);
+    try {
+      const lockAge = Date.now() - statSync(lockPath).mtimeMs;
+      if (lockAge < 60000) {
+        throw new Error(`external-fw-state.json はロック中です（${Math.round(lockAge / 1000)}秒前に取得）`);
+      }
+      unlinkSync(lockPath);
+    } catch (e) {
+      if (e.message.includes('ロック中')) throw e;
+      // stat/unlink失敗は無視して再取得を試みる
     }
-    // 古いロックは除去
-    unlinkSync(lockPath);
   }
-  writeFileSync(lockPath, JSON.stringify({ pid: process.pid, time: new Date().toISOString() }));
-  return () => { try { unlinkSync(lockPath); } catch (e) { /* ignore */ } };
+
+  // O_EXCL でアトミックにロックファイルを作成（TOCTOU防止）
+  try {
+    const fd = openSync(lockPath, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL);
+    writeFileSync(fd, JSON.stringify({ pid: process.pid, time: new Date().toISOString() }));
+    closeSync(fd);
+  } catch (e) {
+    if (e.code === 'EEXIST') {
+      throw new Error('external-fw-state.json はロック中です（他のプロセスが取得済み）');
+    }
+    throw e;
+  }
+
+  return () => { try { unlinkSync(lockPath); } catch { /* ignore */ } };
 }
 
 function loadState() {
@@ -161,6 +179,31 @@ function verifyNickqDevTdd(outputPath) {
     } catch (e) {
       console.log(`  ⚠ .test-quality-metrics.json の読み込みに失敗: ${e.message}`);
     }
+  }
+
+  // v12: G-15/BYPASS-38 — NickQ-dev Gate 5-8 結果ファイルの検証
+  const gatesDir = join(outputPath, '.gates');
+  const gate58File = join(gatesDir, 'gate-5-8.json');
+  if (existsSync(gate58File)) {
+    try {
+      const gate58 = JSON.parse(readFileSync(gate58File, 'utf-8'));
+      if (gate58.passed === true) {
+        console.log('  ✓ NickQ-dev Gate 5-8: PASSED');
+      } else {
+        const gateErrors = (gate58.errors || []).join(', ');
+        return {
+          success: false,
+          error: `NickQ-dev Gate 5-8 が FAIL です: ${gateErrors}`,
+          stateFile,
+          gate58Result: gate58,
+        };
+      }
+    } catch (e) {
+      console.log(`  ⚠ NickQ-dev Gate 5-8 結果ファイルの解析に失敗: ${e.message}`);
+    }
+  } else if (existsSync(gatesDir)) {
+    // .gates/ は存在するがgate-5-8.jsonがない → 最終ゲート未実行
+    console.log('  ⚠ NickQ-dev Gate 5-8 結果ファイルが見つかりません（最終品質ゲート未実行の可能性）');
   }
 
   // パイプラインフェーズの完全性チェック（警告のみ）

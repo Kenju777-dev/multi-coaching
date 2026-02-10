@@ -543,7 +543,7 @@ export const stubUserRepository: UserRepository = {
  * Testing Helpers
  *
  * canon-design.md に基づいた共通テストヘルパー。
- * test-writer-fe/be / test-reviewer-fe/be subagent が使用する。
+ * test-writer / test-reviewer subagent が使用する。
  */
 
 export * from './boundary.js';

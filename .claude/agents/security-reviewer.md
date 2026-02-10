@@ -12,28 +12,8 @@
 |------|-----|
 | 委譲先フレームワーク | NickQ-dev |
 | 対応エージェント | security-reviewer |
-| 対応スキル | security-review |
-| 対応ルール | nickq-dev-test-execution.md |
-
----
-
-## 役割の変更
-
-### 変更前（全フェーズでNickQ-system担当）
-
-```
-設計時セキュリティレビュー → テスト時セキュリティレビュー
-           ↑                           ↑
-      NickQ-system                 NickQ-system
-```
-
-### 変更後（テスト実行はNickQ-devに委譲）
-
-```
-設計時セキュリティレビュー → テスト時セキュリティレビュー
-           ↑                           ↑
-      NickQ-system                  NickQ-dev
-```
+| 対応スキル | phase5-dev-framework |
+| 対応ルール | phase5-rules.md |
 
 ---
 
@@ -58,39 +38,13 @@ P=主担当、S=支援
 
 ### セキュリティテスト仕様書の作成
 
-システムテスト仕様書に以下を含める：
-
-```markdown
-## セキュリティテスト（ST-SEC-XXX）
-
-### ST-SEC-001: 認証テスト
-| 項目 | 内容 |
-|------|------|
-| 目的 | 認証機能のセキュリティ検証 |
-| 前提条件 | テストユーザー作成済み |
-| 手順 | 1. 未認証でAPIアクセス → 2. 無効トークンでアクセス → ... |
-| 期待結果 | 401 Unauthorized |
-| 使用ツール | Playwright MCP |
-
-### ST-SEC-002: 認可テスト
-...
-
-### ST-SEC-003: 入力検証テスト
-...
-
-### ST-SEC-004: npm audit
-...
-
-### ST-SEC-005: OWASP Top 10チェック
-...
-```
+システムテスト仕様書にセキュリティテストケース（ST-SEC-001〜005: 認証・認可・入力検証・npm audit・OWASP Top 10）を含める。テストケース設計は `test-specification` スキルおよび st-spec テンプレートに従う。
 
 ---
 
 ## NickQ-devの責任（テスト実行）
 
-> **詳細**: NickQ-dev の `.claude/agents/security-reviewer.md` および
-> `.claude/skills/security-review/SKILL.md` を参照
+> **詳細**: NickQ-dev の `.claude/agents/security-reviewer.md` を参照
 
 ### 実行責任
 
@@ -104,27 +58,8 @@ P=主担当、S=支援
 
 ### セキュリティテスト結果の確認項目
 
-NickQ-dev から返される結果JSONの確認項目：
-
-```json
-{
-  "testResults": {
-    "systemTests": {
-      "security": {
-        "npmAudit": {
-          "critical": 0,
-          "high": 0
-        },
-        "owaspChecks": {
-          "A01": "PASS",
-          "A02": "PASS",
-          ...
-        }
-      }
-    }
-  }
-}
-```
+> **結果JSONフォーマット**: NickQ-dev `.claude/agents/security-reviewer.md` を参照。
+> **確認項目**: npmAudit.critical=0, npmAudit.high=0, owaspChecks=ALL PASS
 
 ---
 
@@ -179,8 +114,6 @@ NickQ-dev からの結果JSONで以下を確認：
 | ドキュメント | 場所 |
 |-------------|------|
 | セキュリティレビュー（NickQ-dev） | NickQ-dev: `.claude/agents/security-reviewer.md` |
-| セキュリティレビュースキル | NickQ-dev: `.claude/skills/security-review/SKILL.md` |
-| クラウドインフラセキュリティ | NickQ-dev: `.claude/skills/security-review/cloud-infrastructure-security.md` |
-| テスト実行ルール | NickQ-dev: `.claude/rules/nickq-dev-test-execution.md` |
+| テスト実行ルール | NickQ-dev: `.claude/rules/phase5-rules.md` |
 | セキュリティルール | `.claude/rules/security-rules.md` |
 | 外部FW連携設計書 | `.claude/docs/設計書/外部FW連携テスト統合設計書.md` |

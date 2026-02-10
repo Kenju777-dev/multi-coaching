@@ -99,6 +99,21 @@ function checkGate2(phaseNumber) {
     passed = false;
   }
 
+  // v12: H-09/BYPASS-24 — WBS最低タスク数検証（3件未満でWARNING）
+  if (skillHeaderLine) {
+    const headerIdx = tableLines.indexOf(skillHeaderLine);
+    const wbsDataLines = tableLines.slice(headerIdx + 2).filter(line => {
+      // 空行やセパレーター行を除外
+      const cells = line.split('|').map(c => c.trim()).filter(c => c.length > 0);
+      return cells.length > 0 && !/^-+$/.test(cells[0]);
+    });
+    if (wbsDataLines.length < 3) {
+      console.log(`⚠ WBSタスク数が少なすぎます: ${wbsDataLines.length}件（最低3件推奨）`);
+    } else {
+      console.log(`✓ WBSタスク数: ${wbsDataLines.length}件`);
+    }
+  }
+
   // Check 3: Phase 5の場合、system-developmentがWBSテーブル内に記載されているか
   if (phaseNumber === 5) {
     // テーブル行内での system-development 存在を確認（本文中のコメント等を除外）

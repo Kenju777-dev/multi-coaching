@@ -35,7 +35,7 @@ export function createWorkCommand(): Command {
     .option('--tests <patterns...>', 'Start work with test patterns')
     .option('--task <name>', 'Start work for an existing task (from plan)')
     .option('--ad-hoc', 'Allow creating ad-hoc task even if plan tasks exist')
-    .option('--with-review', 'Enable test-writer-fe/be → reviewer loop (v2)')
+    .option('--with-review', 'Enable test-writer → reviewer loop (v2)')
     .option('--done', 'Complete current work (runs tests)')
     .option('--abort', 'Abort current work')
     .option('--reset <task>', 'Reset a task to pending state')
@@ -148,7 +148,7 @@ function handleStart(
     console.log(`  TDD Step: ${getTddStepDisplayName(task.tddStep!)}`);
 
     if (options.withReview) {
-      console.log('  Review Mode: Enabled (test-writer-fe/be → reviewer loop)');
+      console.log('  Review Mode: Enabled (test-writer → reviewer loop)');
     }
 
     console.log('');
@@ -161,9 +161,9 @@ function handleStart(
 
     if (options.withReview) {
       console.log('  Workflow:');
-      console.log('    1. Task (test-writer-fe) creates FE tests (tests/web/)');
-      console.log('    2. Task (test-writer-be) creates BE tests (tests/api/)');
-      console.log('    3. Task (test-reviewer-fe/be) reviews');
+      console.log('    1. Task (test-writer) creates FE tests (tests/web/)');
+      console.log('    2. Task (test-writer) creates BE tests (tests/api/)');
+      console.log('    3. Task (test-reviewer) reviews');
       console.log('    4. If FAIL → fix → re-review');
       console.log('    5. If PASS → mesh review test --pass');
       console.log('    6. Then → mesh tdd --step implement');

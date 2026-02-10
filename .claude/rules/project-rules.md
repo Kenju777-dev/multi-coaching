@@ -237,6 +237,7 @@ node .claude/scripts/gate4-5-test-environment.js <project-path>
 
 > **目的**: ITbが「サーバー未起動でBLOCKED」のような事態を、テスト開始前に検出して解消する。FAIL時はテスト実行を開始せず、環境構築を先に完了させる。
 > **ログインエンドポイント自動検出**: ソースコードからログイン用エンドポイント（`/api/login`, `/auth/login` 等）を自動検出する（v4: S-14追加）。
+> **結果ファイル出力**: Gate 4.5の結果は `<project-path>/.gate4-5-result.json` に保存される。Gate 5はこのファイルの存在とPASS状態を前提条件としてチェックする（H-24/BYPASS-09補足）。
 
 ---
 
@@ -250,111 +251,21 @@ node .claude/scripts/gate5-quality.js <project-path>
 
 Gate 5は**Gate 5A（基本品質）**、**Gate 5B（ブラウザテスト）**、**Gate 5C（モック禁止）**、**Gate 5D（エンドポイント完全性）**、**Gate 5E（FE実装完全性）**、**Gate 5F（テスト品質メトリクス）**、**Gate 5G（テストケースID突合）**、**Gate 5H（IT実行証跡）**のサブゲートで構成される。
 
-#### Gate 5A: 基本品質チェック
+> **設計意図**: Gate 5（5A〜5H）はNickQ-devのゲート（Gate 5-1〜5-8）とは**独立した検証**である。NickQ-devの結果を信頼せず、成果物を直接検証する。これは意図的な二重チェック設計であり、NickQ-devがゲートをすり抜けた場合のセーフティネットとして機能する。
 
-| チェック | 検証方法 |
-|---------|---------|
-| ソースコード存在 | src/配下ファイル確認 |
-| .mesh/フォルダ存在 | フォルダ確認（The Mesh使用証跡） |
-| ビルド成功 | `npm run build` 実行 |
-| テスト成功 | `npm test` 実行 |
-| **テスト件数 ≥ 1** | **JSON結果ファイル / stdout パースで件数検証（v3追加）** |
-| FE CUD関数がAPI呼び出しを含む | 静的解析（実装完全性チェック） |
-| 定義済みCUDエンドポイントがFEから参照されている | 静的解析 |
-| プロトタイプコード残存なし | localStorage単独保存パターン検出 |
+| サブゲート | 検証内容（サマリー） | スクリプト |
+|-----------|---------------------|-----------|
+| Gate 5A | ソースコード・.mesh/存在、ビルド成功、テスト成功（件数≥1） | gate5-quality.js |
+| Gate 5B | 必須SS 3枚以上（PNGヘッダー・多様性検証）、Playwright MCPコマンド証跡、リロード/破壊テストSS、BLOCKED 0件、tool-usage-log.json検証 | gate5-quality.js |
+| Gate 5C | vi.mock()使用禁止（vi.fn()は許可） | gate5-quality.js |
+| Gate 5D | 定義済みCUDエンドポイントがFEから参照されていること | gate5-quality.js |
+| Gate 5E | FE CUD関数にAPI呼出含む、localStorage単独保存パターン不在 | gate5-quality.js |
+| Gate 5F | .test-quality-metrics.json存在、blocked=0、codeReviewOnlyTests=0、報告書クロスチェック | gate5-quality.js |
+| Gate 5G | テスト仕様書の全ID（IT-XXX/ST-XXX）⊆ 結果報告書のID | gate5-quality.js |
+| Gate 5H | 結合テスト報告書にHTTPステータスコード、ITエビデンス実在、環境情報（WARNING） | gate5-quality.js |
 
-#### Gate 5B: ブラウザテスト検証
-
-> **目的**: サブエージェントがcurl等でショートカットせず、Playwrightで画面テストを実行したことを機械的に検証
-
-```bash
-node .claude/scripts/gate5-browser-test.js <project-path>
-```
-
-| チェック | 検証方法 |
-|---------|---------|
-| mandatory-screenshots/フォルダ存在 | フォルダ確認 |
-| ルート画面スクリーンショット | root.pngまたは*root*パターン |
-| ログイン画面スクリーンショット | login*.pngパターン |
-| ログイン後画面スクリーンショット | dashboard*.pngまたはafter-login*.pngパターン |
-| スクリーンショット数 | 最低3ファイル |
-| **PNGヘッダー検証** | **先頭8バイトがPNGシグネチャであること（v3追加）** |
-| **スクリーンショット多様性** | **3件以上中、少なくとも2種類のファイルサイズ（v3追加）** |
-| **Playwright MCPコマンド証跡** | **browser_navigate, browser_click等のコマンド名が報告書に存在（v3追加）** |
-| リロード検証スクリーンショット | after-reload-*.pngパターン（**FAIL**） |
-| テスト結果報告書にBLOCKED 0件 | 文字列パターン検索 |
-| CUD操作テストのAPI検証結果記載 | 文字列パターン検索 |
-| 破壊テスト実施証跡 | destructive-test-*.pngパターン（**FAIL**） |
-| **tool-usage-log.json 検証** | **specifiedTool/actualTool突合、Playwright MCPコマンド記録確認（v4追加）** |
-| **テストケースID突合** | **テスト仕様書のID ⊆ 結果報告書のID（v3追加）** |
-
-**必須スクリーンショット保存先**:
-```
-テスト結果/システムテスト/evidence/mandatory-screenshots/
-├── root.png
-├── login-page.png
-├── after-login.png
-├── after-reload-*.png          ← リロード検証証跡（v2追加・v3でFAIL昇格）
-└── destructive-test-*.png      ← 破壊テスト証跡（v2追加・v3でFAIL昇格）
-```
-
-> **注意**: Gate 5Bがmandatory-screenshots/フォルダを検出した場合、上記チェックがFAILするとGate 5全体がFAILとなる
-
-#### Gate 5C: モック禁止チェック（v8追加・文書化）
-
-| チェック | 検証方法 |
-|---------|---------|
-| `vi.mock()` 使用禁止 | テストファイル全体で `vi.mock(` パターンの検出。DI目的の `vi.fn()` は許可 |
-
-> **目的**: 実装の実際の動作ではなくモック動作をテストするリスクを排除。Gate 2（G5-2-C06）でも検証済みだが、コード変更後の再検証として Gate 5 でも実行。
-
-#### Gate 5D: エンドポイント完全性チェック（v8追加・文書化）
-
-| チェック | 検証方法 |
-|---------|---------|
-| 定義済みCUDエンドポイントがFEから参照 | バックエンドルート定義とフロントエンドAPI呼び出しの突合（静的解析） |
-
-> **目的**: バックエンドに実装されたエンドポイントがフロントエンドから実際に呼び出されていることを検証。未使用エンドポイントや呼び出し漏れを検出。
-
-#### Gate 5E: FE実装完全性チェック（v8追加・文書化）
-
-| チェック | 検証方法 |
-|---------|---------|
-| FE CUD関数がAPI呼び出しを含む | フロントエンドのCRUD関数内に fetch/axios 等のHTTP呼び出しが存在するか静的解析 |
-| プロトタイプコード残存なし | localStorage 単独保存パターン（fetch/axios なしの localStorage.setItem）の検出 |
-
-> **目的**: プロトタイプ段階の localStorage 直接保存がそのまま残存していないことを検証。CUD操作がAPI経由で永続化されていることを確認。
-
-#### Gate 5F: テスト品質メトリクス検証（v8追加・文書化、v8: H-16対応で明示化）
-
-| チェック | 検証方法 |
-|---------|---------|
-| `.test-quality-metrics.json` 存在 | inspector が生成するメトリクスファイルの存在確認。不在時はFAIL |
-| `blocked = 0` | JSON フィールド検証（v8: H-16対応） |
-| `codeReviewOnlyTests = 0` | JSON フィールド検証（v8: H-16対応） |
-| BLOCKED件数クロスチェック | 報告書から独自集計した BLOCKED 件数と inspector 申告値を突合 |
-| コードレビューのみテスト検出 | 「コードレビューの結果」等の禁止フレーズを報告書テーブル行から検出 |
-
-> **目的**: inspector の自己申告だけでなく、報告書の raw データから独立にメトリクスを集計してクロスチェック。
-
-#### Gate 5G: テストケースID突合検証（v3追加）
-
-| チェック | 検証方法 |
-|---------|---------|
-| テスト仕様書の全IDが結果報告書に存在 | IT-XXX-YYY, ST-XXX-YYY パターンの集合比較 |
-| 不足IDの表示 | 最大5件のIDリストをエラー出力 |
-
-> **目的**: test-writer が作成したテスト仕様書の全テストケースが test-executor により実行されたことを機械的に検証。仕様書がない場合はスキップ。
-
-#### Gate 5H: IT実行証跡の独立検証（v4追加）
-
-| チェック | 検証方法 |
-|---------|---------|
-| HTTPステータスコード証跡 | 結合テスト結果報告書にHTTPステータスコード（200, 201, 400等）が存在 |
-| ITエビデンスファイル実在 | 結合テスト/evidence/ 配下に実ファイル（JSON/log/txt/png）が存在 |
-| テスト環境情報 | 報告書にテスト環境URL等の記載あり（WARNING） |
-
-> **目的**: test-executor が「コードを読んでPASS」でなく、実際にHTTPリクエストを発行してテストを実行したことを機械的に検証。結合テスト結果報告書がない場合はスキップ。
+> **詳細**: 各サブゲートのチェック項目詳細は `gate5-quality.js` のソースコードを参照。
+> **必須SS保存先**: `evidence/mandatory-screenshots/`（root.png, login-page.png, after-login.png, after-reload-*.png, destructive-test-*.png）
 
 ---
 
@@ -522,7 +433,3 @@ Gate 1 → スキル読込（system-development必須） → WBS作成 → Gate 
 ## 7. セキュリティルール
 
 > **参照**: `.claude/rules/security-rules.md`
-
-- シークレットのハードコード禁止
-- ユーザー入力のバリデーション必須
-- リリース前に`npm audit`でCritical/High = 0件

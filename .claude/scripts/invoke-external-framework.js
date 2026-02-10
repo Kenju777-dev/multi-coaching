@@ -264,7 +264,7 @@ function resolveClaudePath() {
   return 'claude';
 }
 
-function buildPrompt(taskContent, frameworkPath, taskId, projectSlug) {
+function buildPrompt(taskContent, frameworkPath, taskId, projectSlug, frameworkName) {
   const completeCmd = projectSlug
     ? `node .claude/scripts/complete-task.js --task-id ${taskId} --project-dir projects/${projectSlug}`
     : `node .claude/scripts/complete-task.js --task-id ${taskId}`;
@@ -309,8 +309,8 @@ ${taskContent}
 
 ## このコマンドが行うこと
 
-1. ゲート3検証（画面数=Template数 + npm run test）
-2. 画面ID対応検証（各画面にTemplateが存在するか）
+1. ${frameworkName === 'NickQ-dev' ? 'Gate 5-8 検証（品質ゲート全項目）' : 'ゲート3-3検証（画面数=Template数 + npm run test）'}
+2. ${frameworkName === 'NickQ-dev' ? 'テスト結果・カバレッジ検証' : '画面ID対応検証（各画面にTemplateが存在するか）'}
 3. 成果物の自動収集
 4. 結果JSONの出力
 
@@ -830,7 +830,7 @@ async function main() {
     }
 
     // 6. プロンプト生成
-    const prompt = buildPrompt(taskContent, frameworkPath, taskId, projectSlug);
+    const prompt = buildPrompt(taskContent, frameworkPath, taskId, projectSlug, frameworkName);
 
     // 6.5. endpoint-spec.json をフレームワークの .task-handoff/ に配置（NickQ-dev 向け）
     if (frameworkName === 'NickQ-dev') {

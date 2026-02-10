@@ -136,7 +136,74 @@ function checkGate6(phaseNumber) {
     errors.push('4_ユーザ確認フォルダを作成し、成果物をコピーしてください');
   }
 
-  // Check 3: 3_Work in progressが存在するか（まだ承認前）
+  // Check 3: WBS完了タスクの成果物パス実在チェック（v12: G-04/BYPASS-08）
+  if (existsSync(wbsPath)) {
+    console.log('\n--- WBS成果物パス突合チェック（v12: G-04/BYPASS-08） ---');
+    const wbsContent = readFileSync(wbsPath, 'utf-8');
+    const wbsLines = wbsContent.split('\n').filter(line => line.trim().startsWith('|'));
+
+    // ヘッダーから「成果物」カラムの位置を特定
+    const headerLine = wbsLines.find(line => /成果物|deliverable|アウトプット/i.test(line));
+    if (headerLine) {
+      const headerCells = headerLine.split('|').map(c => c.trim());
+      const deliverableColIndex = headerCells.findIndex(c => /成果物|deliverable|アウトプット/i.test(c));
+      const statusColIndex = headerCells.findIndex(c => /ステータス/i.test(c));
+
+      if (deliverableColIndex >= 0 && statusColIndex >= 0) {
+        const headerIdx = wbsLines.indexOf(headerLine);
+        const dataLines = wbsLines.slice(headerIdx + 2); // ヘッダー + セパレーターをスキップ
+
+        let checkedCount = 0;
+        let missingPaths = [];
+
+        for (const line of dataLines) {
+          const cells = line.split('|').map(c => c.trim());
+          const status = (cells[statusColIndex] || '').trim();
+          const deliverable = (cells[deliverableColIndex] || '').trim();
+
+          // 完了タスクで成果物パスが記載されている場合のみチェック
+          if (/完了/.test(status) && deliverable && deliverable !== '-' && deliverable !== 'N/A') {
+            // パスパターンを抽出（相対パスまたはファイル名）
+            const pathPatterns = deliverable.match(/[\w\u3000-\u9FFF/\\._-]+\.\w{2,4}/g);
+            if (pathPatterns) {
+              for (const pathPattern of pathPatterns) {
+                checkedCount++;
+                // プロジェクトルートからの相対パスとフェーズパスからの相対パスの両方を試す
+                const fullPath1 = join(projectRoot, pathPattern);
+                const fullPath2 = join(phasePath, pathPattern);
+                const fullPath3 = join(phasePath, '3_Work in progress', pathPattern);
+                const fullPath4 = join(phasePath, '3_承認済み成果物', pathPattern);
+                if (!existsSync(fullPath1) && !existsSync(fullPath2) && !existsSync(fullPath3) && !existsSync(fullPath4)) {
+                  missingPaths.push(pathPattern);
+                }
+              }
+            }
+          }
+        }
+
+        if (checkedCount === 0) {
+          console.log('  ⚠ WBSに成果物パスが記載されていません（チェックスキップ）');
+        } else if (missingPaths.length === 0) {
+          console.log(`  ✓ WBS成果物パス全件実在（${checkedCount}件チェック）`);
+        } else {
+          console.log(`  ⚠ WBS成果物パス不在: ${missingPaths.length}/${checkedCount}件（WARNING）`);
+          for (const mp of missingPaths.slice(0, 5)) {
+            console.log(`    不在: ${mp}`);
+          }
+          if (missingPaths.length > 5) {
+            console.log(`    ... 他 ${missingPaths.length - 5}件`);
+          }
+          // WARNING段階（将来的にFAIL昇格予定）
+        }
+      } else {
+        console.log('  ⚠ WBSテーブルに「成果物」または「ステータス」カラムが見つかりません');
+      }
+    } else {
+      console.log('  ⚠ WBSテーブルに「成果物」カラムのヘッダーが見つかりません');
+    }
+  }
+
+  // Check 4: 3_Work in progressが存在するか（まだ承認前）
   const wipPath = join(phasePath, '3_Work in progress');
   const approvedPath = join(phasePath, '3_承認済み成果物');
   if (existsSync(wipPath)) {

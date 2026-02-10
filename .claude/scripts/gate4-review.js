@@ -60,18 +60,45 @@ function checkGate4(reviewFilePath) {
     passed = false;
   }
 
-  // Check 5: PASS/FAIL判定の記載があるか（FAILに昇格）
-  if (content.includes('PASS') || content.includes('FAIL')) {
-    console.log('✓ 判定結果の記載あり');
+  // Check 5: PASS/FAIL判定が独立行として存在するか（v12: G-02/BYPASS-06 強化）
+  // 文中の PASS/FAIL を除外し、「レビュー結果: PASS」形式の独立行を要求
+  const verdictLinePattern = /^(?:#+\s*)?レビュー結果[：:]\s*(PASS|FAIL)/m;
+  if (verdictLinePattern.test(content)) {
+    const match = content.match(verdictLinePattern);
+    console.log(`✓ 判定結果の記載あり（独立行: レビュー結果: ${match[1]}）`);
+  } else if (content.includes('PASS') || content.includes('FAIL')) {
+    console.log('❌ PASS/FAILが文中に存在しますが、「レビュー結果: PASS」形式の独立行がありません');
+    console.log('   「## レビュー結果: PASS」または「レビュー結果: FAIL」を独立行として記載してください');
+    passed = false;
   } else {
     console.log('❌ 判定結果（PASS/FAIL）の記載がありません');
     passed = false;
   }
 
-  // Check 6: チェックリストテーブルの存在（構造的レビューの証跡）
+  // Check 6: チェックリストテーブルの存在 + 最低5項目（v12: G-02/BYPASS-06 強化）
   const hasChecklist = /\|.*チェック.*\|/i.test(content) || /\|.*確認.*\|.*結果.*\|/i.test(content) || /- \[[ x]\]/i.test(content);
   if (hasChecklist) {
-    console.log('✓ チェックリストの記載あり');
+    // テーブル行数をカウント（ヘッダー行とセパレーター行を除外）
+    const MIN_CHECKLIST_ROWS = 5;
+    const tableLines = content.split('\n').filter(line => {
+      const trimmed = line.trim();
+      // テーブル行（|で始まる）かつセパレーター行（|---|）でない
+      return trimmed.startsWith('|') && !/^\|[\s-:]+\|/.test(trimmed);
+    });
+    // ヘッダー行を除外（最初のテーブル行はヘッダーと見なす）
+    const dataRows = tableLines.length > 1 ? tableLines.length - 1 : tableLines.length;
+
+    // チェックボックス形式もカウント
+    const checkboxLines = content.split('\n').filter(line => /- \[[ x]\]/i.test(line.trim()));
+    const totalCheckItems = Math.max(dataRows, checkboxLines.length);
+
+    if (totalCheckItems >= MIN_CHECKLIST_ROWS) {
+      console.log(`✓ チェックリストの記載あり（${totalCheckItems}項目、最低${MIN_CHECKLIST_ROWS}項目: OK）`);
+    } else {
+      console.log(`❌ チェックリストの項目数不足: ${totalCheckItems}項目（最低${MIN_CHECKLIST_ROWS}項目必要）`);
+      console.log('   レビュー報告書のチェックリストに十分な項目を記載してください');
+      passed = false;
+    }
   } else {
     console.log('❌ チェックリスト（テーブルまたはチェックボックス）がありません');
     console.log('   レビュー報告書にはチェック項目と結果を含むテーブルが必要です');

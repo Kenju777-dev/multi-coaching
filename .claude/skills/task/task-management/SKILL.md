@@ -333,18 +333,18 @@ Step 6: 再テスト結果を確認
 
 | タスク順序 | 対応ステップ | タスク内容 | 担当エージェント |
 |-----------|-------------|-----------|-----------------|
-| Task-001 | Step 1 | 開発準備（環境構築、スキル読み込み） | solution-architect |
-| Task-002 | Step 2 | 仕様書登録と計画作成 | solution-architect |
+| Task-001 | Step 1 | 開発準備（環境構築、スキル読み込み） | orchestrator |
+| Task-002 | Step 2 | 仕様書登録と計画作成 | orchestrator |
 | Task-003〜Task-XXX | Step 3 | TDDによる開発実行（フェーズごと） | general-purpose |
 | Task-XXX+1 | Step 4 | コードレビュー | reviewer |
-| Task-XXX+2 | **Step 5** | **データ移行開発**（移行ありの場合） | **solution-architect** |
-| Task-XXX+3 | Step 6 | 結合テスト準備（計画書、仕様書、テストデータ） | **test-case-writer** |
+| Task-XXX+2 | **Step 5** | **データ移行開発**（移行ありの場合） | **orchestrator** |
+| Task-XXX+3 | Step 6 | 結合テスト準備（計画書、仕様書、テストデータ） | **test-writer** |
 | Task-XXX+4 | Step 7 | 結合テスト実行 | **test-executor** |
-| Task-XXX+5 | Step 8 | システムテスト準備（計画書、仕様書） | **test-case-writer** |
+| Task-XXX+5 | Step 8 | システムテスト準備（計画書、仕様書） | **test-writer** |
 | Task-XXX+6 | Step 9 | システムテスト実行（**移行データ使用**、**Playwright MCP**） | **test-executor** |
 | Task-XXX+7 | Step 10 | 最終品質確認（テスト結果サマリー作成） | inspector |
 | Task-XXX+8 | Step 11 | 品質ゲート検証 | inspector |
-| Task-XXX+9 | Step 12 | **デプロイ・データ移行（フェーズ完了）** | **solution-architect** |
+| Task-XXX+9 | Step 12 | **デプロイ・データ移行（フェーズ完了）** | **orchestrator** |
 
 #### 2. 本番相当データの取得（データ移行ありの場合）
 

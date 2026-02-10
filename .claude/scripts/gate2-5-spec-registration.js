@@ -170,13 +170,10 @@ function checkGate25(projectPath) {
   );
 
   // 未登録ファイルの検出
+  // v12: H-01/BYPASS-14 — basename比較→相対パス比較に変更（同名別ファイルのすり抜け防止）
   const notRegistered = [];
   for (const expected of expectedFiles) {
-    // ファイル名のみで比較（パスの差異を吸収）
-    const expectedBasename = basename(expected);
-    const isRegistered = [...registeredFiles].some(
-      reg => basename(reg) === expectedBasename
-    );
+    const isRegistered = registeredFiles.has(expected);
 
     if (!isRegistered) {
       notRegistered.push(expected);
@@ -184,12 +181,10 @@ function checkGate25(projectPath) {
   }
 
   // 独自作成ファイルの検出（マニフェストにないファイル）
+  // v12: H-01/BYPASS-14 — basename比較→相対パス比較に変更
   const customFiles = [];
   for (const registered of registeredFiles) {
-    const registeredBasename = basename(registered);
-    const isExpected = [...expectedFiles].some(
-      exp => basename(exp) === registeredBasename
-    );
+    const isExpected = expectedFiles.has(registered);
 
     if (!isExpected) {
       customFiles.push(registered);

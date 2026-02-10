@@ -203,8 +203,10 @@ async function main() {
   try {
     data = JSON.parse(input);
   } catch (e) {
-    // JSON解析失敗時は許可
-    process.exit(0);
+    // v12: H-07/BYPASS-22 — JSON解析失敗時はブロック（不正入力によるゲートバイパス防止）
+    console.error('Gate 3: stdin JSON解析失敗 — 不正な入力形式です');
+    console.error(`  エラー: ${e.message}`);
+    process.exit(2);
   }
 
   const filePath = data.tool_input?.file_path;
@@ -257,13 +259,27 @@ async function main() {
       }
     }
 
-    // v7: E-18 — deliverables/ 内の非ソースファイルは常に許可
-    // ドキュメント、設定、ログ、画像等はTDD証跡なしでも書き込み可能
+    // v7: E-18 → v12: F-04 — deliverables/ 内の非ソースファイル
+    // Phase 5（外部FW使用中）: verified 状態を要求
+    // Phase 1-4（外部FW未使用）: 従来通り許可
     const nonSourceExtensions = ['.md', '.json', '.log', '.txt', '.csv', '.png', '.jpg', '.jpeg', '.gif', '.svg', '.pdf', '.html', '.css'];
     const isNonSource = nonSourceExtensions.some(ext => normalizedPath.endsWith(ext));
 
     if (isNonSource) {
-      allow('Gate 3 PASSED: deliverables/ 内の非ソースファイル（v7: E-18）');
+      // 外部FW使用中（activeLinks にエントリあり）ならverified要求
+      const hasActiveExternalFw = state.activeLinks && state.activeLinks.length > 0;
+      const hasCompletedExternalFw = state.completedLinks && state.completedLinks.length > 0;
+
+      if (hasActiveExternalFw && !hasCompletedExternalFw) {
+        // 外部FW開始済みだが未完了 → ブロック
+        block(
+          'deliverables/ 非ソースファイル: 外部FW未完了',
+          'Phase 5 で外部FW連携中は、deliverables/ への書き込みは\n外部FW検証完了後のみ許可されます。',
+          `node .claude/scripts/external-fw-complete.js ${state.activeLinks[0].taskId}`
+        );
+      }
+      // 外部FW未使用（Phase 1-4）または検証完了済み → 許可
+      allow('Gate 3 PASSED: deliverables/ 内の非ソースファイル');
     }
 
     // deliverables/ だがタスクIDなし、または連携情報なし
@@ -322,7 +338,30 @@ async function main() {
   }
 
   // ========================================
-  // 4. その他のパス（許可）
+  // 4. 保護パスへの直接書き込みブロック（v12: F-03/H-19）
+  // ========================================
+  const normalizedFilePath = normalizePath(filePath);
+
+  // v12: H-19/BYPASS-37 — .gates/ ディレクトリはゲートスクリプトのみが書き込み可
+  if (normalizedFilePath.includes('/.gates/')) {
+    block(
+      '.gates/ 直接書き込み禁止',
+      '.gates/ ディレクトリへの直接書き込みは禁止されています。\nゲート結果はゲートスクリプト（gate-runner.js）経由で記録されます。',
+      'ゲートスクリプトが自動的に .gates/ に結果を書き込みます'
+    );
+  }
+
+  // v12: F-03/BYPASS-03 — external-fw-state.json はスクリプト経由のみ
+  if (normalizedFilePath.endsWith('/external-fw-state.json') && normalizedFilePath.includes('/.claude/')) {
+    block(
+      'external-fw-state.json 直接書き込み禁止',
+      'external-fw-state.json への直接書き込みは禁止されています。\n必ず以下のスクリプト経由で操作してください。',
+      'node .claude/scripts/external-fw-start.js <task-id> <framework> <output-path>\nnode .claude/scripts/external-fw-complete.js <task-id>'
+    );
+  }
+
+  // ========================================
+  // 5. その他のパス（許可）
   // ========================================
   process.exit(0);
 }

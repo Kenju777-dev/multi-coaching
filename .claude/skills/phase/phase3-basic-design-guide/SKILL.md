@@ -13,7 +13,7 @@ description: 基本設計フェーズの進め方ガイド
 | 役割 | 担当 | 責務 |
 |------|------|------|
 | オーケストレーター | AI | 進行管理、成果物作成 |
-| アーキテクト | solution-architect | 方式、API、データモデル |
+| アーキテクト | orchestrator | 方式、API、データモデル（※NickQ-system親Claude担当） |
 | レビュー | reviewer | 品質チェック |
 | 検査 | inspector | 整合性・網羅性検査 |
 | 意思決定者 | ユーザー | 最終判断、承認 |
@@ -25,6 +25,8 @@ description: 基本設計フェーズの進め方ガイド
 ---
 
 ## フェーズ開始準備（最初に実施）
+
+> **Gate 1**: `node .claude/scripts/gate1-phase-start.js 3` — PASSED でなければ以降の作業を進めない。
 
 ### 1. フェーズフォルダの作成
 
@@ -68,6 +70,8 @@ mkdir -p "プロジェクト/phase3-基本設計/4_ユーザ確認"
 ---
 
 ## 進め方（16ステップ）
+
+> **Gate 2**: `node .claude/scripts/gate2-task-start.js 3` — PASSED でなければタスクを実行しない。
 
 ### Step 1｜準備
 - 粒度宣言：「ユーザーが観測可能／契約が意味を持つ」レベル
@@ -457,6 +461,8 @@ cp -r "プロジェクト/phase3-基本設計/3_Work in progress/プロトタイ
 
 ### Step 18｜最終レビューとユーザー承認
 
+> **Gate 4**: `node .claude/scripts/gate4-review.js <review-file-path>` — PASSED でなければユーザー確認に進まない。
+
 **最終品質ゲート（Phase 3完了条件）**
 - [ ] 方式設計（構成・冗長・性能・DR・監視）完成
 - [ ] 画面設計（遷移・詳細・権限・A11y）完成
@@ -486,6 +492,8 @@ cp -r "プロジェクト/phase3-基本設計/3_Work in progress/プロトタイ
 - 内部設計で分解可能な状態
 
 ---
+
+> **Gate 6**: `node .claude/scripts/gate6-phase-complete.js 3` — PASSED 後にフォルダリネームを実行。
 
 ### Step 19｜開発引継ぎマニフェスト生成
 

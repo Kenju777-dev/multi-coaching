@@ -15,7 +15,7 @@ description: UAT（ユーザー受入テスト）フェーズの進め方ガイ�
 | オーケストレーター | AI | 進行管理、UAT調整 |
 | ファシリテーター | facilitator | ユーザーとの調整、課題整理 |
 | ビジネスアナリスト | business-analyst | 業務要件との照合支援 |
-| アーキテクト | solution-architect | 技術的課題の解決支援 |
+| アーキテクト | orchestrator | 技術的課題の解決支援（※NickQ-system親Claude担当） |
 | レビュー | reviewer | テスト結果レビュー |
 | 検査 | inspector | 品質検査、課題分析 |
 | 意思決定者 | ユーザー | テスト実施、最終判断、承認 |
@@ -32,6 +32,8 @@ description: UAT（ユーザー受入テスト）フェーズの進め方ガイ�
 ---
 
 ## フェーズ開始準備（最初に実施）
+
+> **Gate 1**: `node .claude/scripts/gate1-phase-start.js 6` — PASSED でなければ以降の作業を進めない。
 
 ### 1. フェーズフォルダの作成
 
@@ -57,6 +59,8 @@ mkdir -p "プロジェクト/phase6-UAT/4_ユーザ確認"
 ---
 
 ## 進め方（7ステップ）
+
+> **Gate 2**: `node .claude/scripts/gate2-task-start.js 6` — PASSED でなければタスクを実行しない。
 
 ### Step 1｜デプロイ・データ移行
 
@@ -348,6 +352,8 @@ YYYY-MM-DD HH:MM
 - UAT結果報告書
 - 本番移行可否判定書
 
+> **Gate 4**: `node .claude/scripts/gate4-review.js <review-file-path>` — PASSED でなければユーザー確認に進まない。
+
 #### 7-2. ユーザレビュー準備（必須）
 
 > **参照**: `user-confirmation`スキル
@@ -388,6 +394,8 @@ cp -r "プロジェクト/phase6-UAT/3_Work in progress/"* "プロジェクト/p
 - [ ] 全成果物が4_ユーザ確認フォルダに格納済み
 - [ ] **ユーザー明示的承認あり**
 - [ ] **本番移行の明示的GO判定あり**
+
+> **Gate 6**: `node .claude/scripts/gate6-phase-complete.js 6` — PASSED 後にフォルダリネームを実行。
 
 #### 7-5. 承認後の処理
 

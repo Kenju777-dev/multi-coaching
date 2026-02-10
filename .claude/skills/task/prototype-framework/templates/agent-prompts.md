@@ -260,7 +260,7 @@ graph TD
 
 ---
 
-## 2. UIデザインエージェント（ui-designer）
+## 2. UIデザインエージェント（orchestrator）
 
 ### 2.1 デザイントークン定義
 

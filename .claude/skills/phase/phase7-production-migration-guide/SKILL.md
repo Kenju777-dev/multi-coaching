@@ -13,7 +13,7 @@ description: 本番移行フェーズの進め方ガイド
 | 役割 | 担当 | 責務 |
 |------|------|------|
 | オーケストレーター | AI | 進行管理、移行調整 |
-| アーキテクト | solution-architect | 移行技術支援、障害対応 |
+| アーキテクト | orchestrator | 移行技術支援、障害対応（※NickQ-system親Claude担当） |
 | レビュー | reviewer | 移行手順レビュー |
 | 検査 | inspector | 移行結果検証 |
 | 意思決定者 | ユーザー | 最終判断、承認、GO/NO-GO判定 |
@@ -33,6 +33,8 @@ description: 本番移行フェーズの進め方ガイド
 ---
 
 ## フェーズ開始準備（最初に実施）
+
+> **Gate 1**: `node .claude/scripts/gate1-phase-start.js 7` — PASSED でなければ以降の作業を進めない。
 
 ### 1. フェーズフォルダの作成
 
@@ -55,6 +57,8 @@ mkdir -p "プロジェクト/phase7-本番移行/4_ユーザ確認"
 ---
 
 ## 進め方（7ステップ）
+
+> **Gate 2**: `node .claude/scripts/gate2-task-start.js 7` — PASSED でなければタスクを実行しない。
 
 ### Step 1｜移行計画
 
@@ -263,6 +267,8 @@ mkdir -p "プロジェクト/phase7-本番移行/4_ユーザ確認"
 - 運用引継書
 - 残課題一覧（あれば）
 
+> **Gate 4**: `node .claude/scripts/gate4-review.js <review-file-path>` — PASSED でなければユーザー確認に進まない。
+
 #### 7-2. ユーザレビュー準備（必須）
 
 > **参照**: `user-confirmation`スキル
@@ -298,6 +304,8 @@ cp -r "プロジェクト/phase7-本番移行/3_Work in progress/"* "プロジ�
 - [ ] 全成果物が4_ユーザ確認フォルダに格納済み
 - [ ] **ユーザー明示的承認あり**
 - [ ] **プロジェクト完了の明示的承認あり**
+
+> **Gate 6**: `node .claude/scripts/gate6-phase-complete.js 7` — PASSED 後にフォルダリネームを実行。
 
 #### 7-5. 承認後の処理
 

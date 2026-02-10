@@ -27,7 +27,7 @@ export function createReviewCommand(): Command {
     .option('--fail', 'Mark review as failed')
     .option('--required <count>', 'Required issues count', (v) => Number.parseInt(v, 10), 0)
     .option('--recommended <count>', 'Recommended issues count', (v) => Number.parseInt(v, 10), 0)
-    .option('--reviewer <name>', 'Reviewer name (test-reviewer-fe, test-reviewer-be)', 'test-reviewer-fe')
+    .option('--reviewer <name>', 'Reviewer name (test-reviewer, plan-reviewer, code-reviewer)', 'test-reviewer')
     .option('--json', 'Output as JSON')
     .action((options) => {
       const task = getCurrentTask();

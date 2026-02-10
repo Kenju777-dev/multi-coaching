@@ -17,8 +17,8 @@
  *   <project-path>/.claude/config/test-environment.json
  */
 
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
 import http from 'node:http';
 import https from 'node:https';
 
@@ -399,6 +399,56 @@ async function main() {
 
   const config = loadConfig(projectPath);
 
+  // v12: G-05/BYPASS-09 — test-environment.json不在時にPhase 5仕様書を検出したらFAILに変更
+  const configPath = join(projectPath, '.claude', 'config', 'test-environment.json');
+  const configExists = existsSync(configPath);
+  let hasPhase5Specs = false;
+
+  if (!configExists) {
+    // Phase 5のspecファイル（認証/CRUD操作を含む仕様書）を検出
+    const specIndicators = [];
+    const searchSpecFiles = (dir, depth = 0) => {
+      if (depth > 4) return;
+      try {
+        const entries = readdirSync(dir, { withFileTypes: true });
+        for (const entry of entries) {
+          if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
+          const fullPath = join(dir, entry.name);
+          if (entry.isDirectory()) {
+            searchSpecFiles(fullPath, depth + 1);
+          } else if (entry.isFile() && (entry.name.endsWith('.md') || entry.name.endsWith('.json'))) {
+            // 認証/CRUD操作を含む仕様書パターン
+            if (/(?:endpoint|api|auth|login|crud)/i.test(entry.name)) {
+              specIndicators.push(fullPath);
+            }
+          }
+        }
+      } catch (e) {}
+    };
+
+    // specs/ や .mesh/specs/ を探索
+    const specSearchDirs = [
+      join(projectPath, 'specs'),
+      join(projectPath, '.mesh', 'specs'),
+      join(projectPath, '.task-handoff'),
+    ];
+    for (const searchDir of specSearchDirs) {
+      if (existsSync(searchDir)) {
+        searchSpecFiles(searchDir);
+      }
+    }
+
+    if (specIndicators.length > 0) {
+      hasPhase5Specs = true;
+      console.log(`\n  ⚠ Phase 5仕様書検出: ${specIndicators.length}件`);
+      for (const sp of specIndicators.slice(0, 3)) {
+        console.log(`    - ${sp}`);
+      }
+      console.log('  → test-environment.json が未設定のため、環境チェックが不完全です');
+      console.log('  → .claude/config/test-environment.json を作成してください');
+    }
+  }
+
   let totalChecks = 4;
   let passedChecks = 0;
   let skippedChecks = 0;
@@ -445,10 +495,49 @@ async function main() {
     failReasons.push(`CUD操作: ${crudResult.error}`);
   }
 
+  // H-24/BYPASS-09補足: Gate 4.5の結果をJSONファイルに保存
+  // Gate 5実行時にこのファイルの存在が前提条件となる
+  const resultData = {
+    gate: 'Gate 4.5',
+    timestamp: new Date().toISOString(),
+    projectPath,
+    passed: failedChecks === 0 && !(hasPhase5Specs && skippedChecks >= 2),
+    checks: {
+      total: totalChecks,
+      passed: passedChecks,
+      failed: failedChecks,
+      skipped: skippedChecks,
+    },
+    results: {
+      backend: { passed: backendResult.passed, url: backendResult.url || null },
+      frontend: { passed: frontendResult.passed, url: frontendResult.url || null },
+      login: { passed: loginResult.passed, skipped: loginResult.skipped || false },
+      crud: { passed: crudResult.passed, skipped: crudResult.skipped || false },
+    },
+    failReasons,
+  };
+
+  const resultFilePath = join(projectPath, '.gate4-5-result.json');
+  try {
+    mkdirSync(dirname(resultFilePath), { recursive: true });
+    writeFileSync(resultFilePath, JSON.stringify(resultData, null, 2), 'utf-8');
+    console.log(`\n  結果ファイル保存: ${resultFilePath}`);
+  } catch (e) {
+    console.log(`\n  ⚠ 結果ファイルの保存に失敗: ${e.message}`);
+  }
+
   // 結果出力
   console.log('\n========================================');
 
   if (failedChecks === 0) {
+    // v12: G-05/BYPASS-09 — Phase 5仕様書があるのにスキップが多い場合はFAIL
+    if (hasPhase5Specs && skippedChecks >= 2) {
+      console.log(`❌ Gate 4.5 FAILED（Phase 5仕様書が存在するのに${skippedChecks}件のチェックがスキップされました）`);
+      console.log('\n  test-environment.json を作成し、auth.loginEndpoint と crudTestEndpoint を設定してください');
+      console.log('  Phase 5の環境チェックはスキップできません');
+      console.log('');
+      process.exit(1);
+    }
     const executed = passedChecks;
     console.log(`✅ Gate 4.5 PASSED（${executed}/${totalChecks} チェック実施、${skippedChecks} スキップ）`);
     console.log('');

@@ -85,4 +85,4 @@
 
 1. 修正は指定箇所のみ行い、他の部分には影響を与えないこと
 2. 既存のコンポーネント構造を維持すること
-3. 完了後は必ず `node .claude/scripts/output-result.js` を実行すること
+3. 完了後は必ず `node .claude/scripts/complete-task.js` を実行すること

@@ -28,6 +28,8 @@ description: 構想策定フェーズの進め方ガイド
 
 ## フェーズ開始準備（最初に実施）
 
+> **Gate 1**: `node .claude/scripts/gate1-phase-start.js 1` — PASSED でなければ以降の作業を進めない。
+
 ### 1. フェーズフォルダの作成
 
 > **重要**: Phase 1 開始時、フォルダが存在しない場合は作成すること
@@ -68,6 +70,8 @@ mkdir -p "プロジェクト/phase1-構想策定/4_ユーザ確認"
 ---
 
 ## 進め方（9ステップ）
+
+> **Gate 2**: `node .claude/scripts/gate2-task-start.js 1` — PASSED でなければタスクを実行しない。
 
 ### Step 0｜システム種別判定（フェーズ開始準備後に実施）
 
@@ -254,6 +258,9 @@ mkdir -p "プロジェクト/phase1-構想策定/4_ユーザ確認"
 1. AIレビュワーによる二層レビュー（形式＋内容）
 2. FAIL時は指摘修正→再レビュー（PASSまで繰り返し）
 3. PASS後、意思決定記録作成
+
+> **Gate 4**: `node .claude/scripts/gate4-review.js <review-file-path>` — PASSED でなければユーザー確認に進まない。
+
 4. **ユーザレビュー準備**（`user-confirmation`スキル参照）
    ```bash
    mkdir -p "プロジェクト/phase1-構想策定/4_ユーザ確認/YYYYMMDD_NN_REV_Phase1成果物"
@@ -264,6 +271,8 @@ mkdir -p "プロジェクト/phase1-構想策定/4_ユーザ確認"
 **出力**: レビュー結果＋意思決定記録＋ユーザー承認
 
 ---
+
+> **Gate 6**: `node .claude/scripts/gate6-phase-complete.js 1` — PASSED 後にフォルダリネームを実行。
 
 ## 完了判定
 

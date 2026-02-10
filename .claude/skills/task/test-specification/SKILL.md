@@ -17,6 +17,7 @@ Phase 5 の以下のステップで使用:
 
 > **重要**: テストケース設計時は必ず `catalogs/test-perspectives-catalog.md` を参照すること。
 > テンプレートの空欄を埋めるだけでなく、カタログの該当カテゴリから必要なテスト観点を漏れなく洗い出すこと。
+> **ロードタイミング**: test-writerへのタスク指示作成時（UT/IT/ST仕様作成）のみ読み込む。他のステップでは参照不要。
 
 ### カタログ参照フロー
 
@@ -268,58 +269,12 @@ Phase 5 の以下のステップで使用:
   - ID=5: 名前="株式会社AAAサービス", 業種="サービス", 地域="東京", 登録日=2024-05-01
 ```
 
-**UTでの検証:**
+**各レベルでの検証ポイント:**
+- UT: 検索サービスのフィルタロジック（条件指定→期待件数の一致、部分一致の挙動）
+- IT: 実DBに対するAPI検索（単一条件/複合条件/0件ヒット/部分一致のレスポンス検証）
+- ST: 画面上のプルダウン・テキスト入力での検索操作→結果表示→件数表示→条件クリア
 
-```
-describe('AccountSearchService.search', () => {
-  it('業種="IT"で絞り込むとIT企業のみ返る', async () => {
-    const mockRepo = {
-      findByFilter: vi.fn().mockResolvedValue([
-        { id: 1, name: '株式会社AAA', industry: 'IT' },
-        { id: 2, name: '株式会社BBB', industry: 'IT' },
-      ])
-    }
-    const service = new AccountSearchService(mockRepo)
-    const result = await service.search({ industry: 'IT' })
-    expect(result).toHaveLength(2)
-    expect(result.every(r => r.industry === 'IT')).toBe(true)
-    expect(mockRepo.findByFilter).toHaveBeenCalledWith({ industry: 'IT' })
-  })
-})
-```
-
-**ITでの検証:**
-
-```
-テストケース: GET /api/accounts?industry=IT
-  前提: 上記5件をテストDBに投入済み
-  リクエスト: GET /api/accounts?industry=IT
-  期待ステータス: 200
-  期待レスポンス: { data: [...], total: 2 }
-  検証: data配列のlength=2、全要素のindustry="IT"、ID=1とID=2が含まれる
-
-テストケース: GET /api/accounts?name=AAA
-  期待: total=2（"株式会社AAA" と "株式会社AAAサービス" の部分一致）
-
-テストケース: GET /api/accounts?industry=IT&region=東京
-  期待: total=1（ID=1のみ。IT×東京の積集合）
-
-テストケース: GET /api/accounts?industry=金融
-  期待: total=0（該当なし。空配列が返りエラーにならない）
-```
-
-**STでの検証:**
-
-```
-手順:
-  1. 取引先一覧画面を開く
-  2. 「業種」プルダウンで「IT」を選択
-  3. 「検索」ボタンをクリック
-  4. 期待: 一覧に「株式会社AAA」「株式会社BBB」の2件のみ表示
-  5. 期待: 「合同会社CCC」「株式会社DDD」は表示されていない
-  6. 期待: 件数表示が「2件」と表示
-  7. 検索条件をクリアして全件表示に戻ることを確認
-```
+> コード例・詳細なテストデータ設計は NickQ-dev `docs/test-writer-reference.md` 参照
 
 ---
 
@@ -353,66 +308,12 @@ describe('AccountSearchService.search', () => {
   - 2024年2月 合計: 300,000
 ```
 
-**UTでの検証:**
+**各レベルでの検証ポイント:**
+- UT: 集計サービスの計算ロジック（SUM/COUNT/AVG/GROUP BY の結果が手計算と一致）
+- IT: API経由の集計結果とDB直接集計（SQL）の一致検証（クロスチェック）
+- ST: 画面上の集計表示（合計・件数・平均・カテゴリ別内訳）が手計算と一致
 
-```
-describe('SalesReportService.aggregate', () => {
-  it('期間指定で売上合計を集計する', async () => {
-    const mockSalesRepo = {
-      findByPeriod: vi.fn().mockResolvedValue([
-        { id: 1, amount: 100000, date: '2024-01-10', category: '新規' },
-        { id: 2, amount: 200000, date: '2024-01-20', category: '新規' },
-        { id: 3, amount: 150000, date: '2024-01-25', category: '既存' },
-      ])
-    }
-    const service = new SalesReportService(mockSalesRepo)
-    const result = await service.aggregate({ period: '2024-01' })
-
-    expect(result.total).toBe(450000)          // 手計算: 100000+200000+150000
-    expect(result.count).toBe(3)
-    expect(result.average).toBe(150000)         // 手計算: 450000/3
-    expect(result.byCategory['新規']).toBe(300000)  // 手計算: 100000+200000
-    expect(result.byCategory['既存']).toBe(150000)
-  })
-})
-```
-
-**ITでの検証:**
-
-```
-テストケース: GET /api/reports/sales?period=2024-01
-  前提: 上記4件をテストDBに投入済み
-  リクエスト: GET /api/reports/sales?period=2024-01
-  期待ステータス: 200
-  期待レスポンス:
-    {
-      "period": "2024-01",
-      "total": 450000,        ← 手計算と一致するか検証
-      "count": 3,
-      "average": 150000,
-      "byCategory": {
-        "新規": 300000,       ← 手計算と一致するか検証
-        "既存": 150000
-      }
-    }
-  DB検証SQL:
-    SELECT SUM(amount) FROM sales WHERE date BETWEEN '2024-01-01' AND '2024-01-31'
-    → 結果が450000であることを確認（APIレスポンスとDB直接集計の一致）
-```
-
-**STでの検証:**
-
-```
-手順:
-  1. レポート画面を開く（browser_navigate url="http://localhost:3000/reports/sales"）
-  2. 期間に「2024年1月」を選択
-  3. 「集計」ボタンをクリック
-  4. 期待: 画面上の「売上合計」欄に「¥450,000」と表示
-  5. 期待: 画面上の「件数」欄に「3件」と表示
-  6. 期待: 画面上の「平均」欄に「¥150,000」と表示
-  7. 期待: カテゴリ別内訳で「新規: ¥300,000」「既存: ¥150,000」と表示
-  8. 検証: 合計 = 新規 + 既存 であること（¥450,000 = ¥300,000 + ¥150,000）
-```
+> コード例・詳細なテストデータ設計は NickQ-dev `docs/test-writer-reference.md` 参照
 
 ---
 
@@ -427,27 +328,11 @@ describe('SalesReportService.aggregate', () => {
 - 「画面Aで操作→画面Bで確認」のペアを洗い出す
 - 各ペアについて、操作前の状態と操作後の期待状態を定義する
 
-**ITでの検証:**
+**各レベルでの検証ポイント:**
+- IT: API経由で操作前の状態取得→CUD操作→影響先APIで状態変化を検証（件数+1等）
+- ST: 画面Aで操作→画面Bに遷移して反映確認→リロード後も維持されることを確認
 
-```
-テストケース: 案件登録 → ダッシュボード件数反映
-  1. GET /api/dashboard → { activeDeals: 5 } を確認
-  2. POST /api/deals → { name: "新規案件", amount: 500000 } で案件作成
-  3. GET /api/dashboard → { activeDeals: 6 } に増加していることを確認
-  検証: Step 1の件数 + 1 = Step 3の件数
-```
-
-**STでの検証:**
-
-```
-手順:
-  1. ダッシュボード画面を開く → 「進行中案件: 5件」と表示（事前状態を記録）
-  2. 案件一覧画面に遷移
-  3. 「新規作成」→ フォーム入力 → 「保存」
-  4. ダッシュボード画面に戻る
-  5. 期待: 「進行中案件: 6件」に更新されている（5件→6件）
-  6. リロード後も6件のままであることを確認
-```
+> コード例・詳細なテストデータ設計は NickQ-dev `docs/test-writer-reference.md` 参照
 
 ---
 
@@ -477,51 +362,12 @@ describe('SalesReportService.aggregate', () => {
   テストケース（✅ = 正常遷移テスト、✗ = 不正遷移テスト）:
 ```
 
-**UTでの検証:**
+**各レベルでの検証ポイント:**
+- UT: 状態遷移サービスの正常遷移（update呼び出し確認）と不正遷移（エラー発生確認）
+- IT: API経由での状態変更→DB永続化確認、不正遷移時の400エラーレスポンス確認
+- ST: 画面上のステータス変更操作→表示反映→リロード検証、不正遷移ボタンの非活性確認
 
-```
-describe('DealStatusService.transition', () => {
-  it('見込み→提案中: 正常遷移', async () => {
-    const deal = { id: 1, status: '見込み' }
-    const mockRepo = { findById: vi.fn().mockResolvedValue(deal), update: vi.fn() }
-    const service = new DealStatusService(mockRepo)
-    await service.transition(1, '提案中')
-    expect(mockRepo.update).toHaveBeenCalledWith(1, { status: '提案中' })
-  })
-
-  it('見込み→交渉中: 不正遷移でエラー', async () => {
-    const deal = { id: 1, status: '見込み' }
-    const mockRepo = { findById: vi.fn().mockResolvedValue(deal) }
-    const service = new DealStatusService(mockRepo)
-    await expect(service.transition(1, '交渉中'))
-      .rejects.toThrow('見込みから交渉中への遷移は許可されていません')
-  })
-
-  it('受注→失注: 不正遷移でエラー（受注は最終状態）', async () => {
-    const deal = { id: 1, status: '受注' }
-    const mockRepo = { findById: vi.fn().mockResolvedValue(deal) }
-    const service = new DealStatusService(mockRepo)
-    await expect(service.transition(1, '失注'))
-      .rejects.toThrow('受注は最終状態のため変更できません')
-  })
-})
-```
-
-**STでの検証:**
-
-```
-手順（正常遷移）:
-  1. 案件詳細画面で現在ステータス「見込み」を確認
-  2. 「提案中に変更」ボタンをクリック
-  3. 確認ダイアログで「OK」
-  4. 期待: ステータス表示が「提案中」に変更、ステータスバッジの色が変わる
-  5. リロード後も「提案中」のままであることを確認
-
-手順（不正遷移）:
-  1. 案件詳細画面で現在ステータス「見込み」を確認
-  2. 「交渉中に変更」ボタンが**非活性（disabled）**であることを確認
-  3. または: APIで直接 PUT /api/deals/1/status { status: "交渉中" } → 400エラー
-```
+> コード例・詳細なテストデータ設計は NickQ-dev `docs/test-writer-reference.md` 参照
 
 ---
 
@@ -533,14 +379,11 @@ describe('DealStatusService.transition', () => {
 3. マスタデータが追加/変更された場合の画面反映
 4. 無効データ（論理削除済みマスタ）の非表示確認
 
-**ITでの検証:**
+**各レベルでの検証ポイント:**
+- IT: マスタAPI取得で有効データのみ返却（無効データ非表示）、マスタ空時の挙動確認
+- ST: プルダウンに正しい選択肢が表示、無効マスタが非表示、マスタ変更後の画面反映
 
-```
-テストケース: 業種プルダウンのデータ取得
-  前提: 業種マスタに "IT", "製造", "サービス"（有効）と "農業"（無効）を投入
-  リクエスト: GET /api/master/industries?active=true
-  期待: ["IT", "製造", "サービス"] の3件（"農業"は含まれない）
-```
+> コード例・詳細なテストデータ設計は NickQ-dev `docs/test-writer-reference.md` 参照
 
 ---
 
@@ -573,25 +416,10 @@ describe('DealStatusService.transition', () => {
   6. NULL処理: old_customers.phone = NULL → customers.phone = '' の変換確認
 ```
 
-**ITでの検証:**
+**各レベルでの検証ポイント:**
+- IT: 件数突合（ソース=ターゲット）、金額突合（SUM一致）、キー突合（全コード存在）、サンプル検証（ランダム10件全項目比較）、コード変換・NULL処理の正確性
 
-```
-テストケース: MIG-CNT-001 顧客マスタ件数突合
-  前提: 移行プログラム実行完了
-  手順:
-    1. SELECT COUNT(*) FROM old_customers → ソース件数取得
-    2. SELECT COUNT(*) FROM customers → ターゲット件数取得
-    3. ソース件数 = ターゲット件数 を検証
-  期待結果: 件数が完全一致
-
-テストケース: MIG-SMP-001 顧客マスタサンプル検証
-  前提: 移行プログラム実行完了
-  手順:
-    1. SELECT * FROM old_customers ORDER BY RANDOM() LIMIT 10 でランダム10件抽出
-    2. 各レコードの customer_code でターゲットを検索
-    3. 全項目を比較（変換ルール適用後の期待値と比較）
-  期待結果: 全10件 × 全項目が一致
-```
+> コード例・詳細なテストデータ設計は NickQ-dev `docs/test-writer-reference.md` 参照
 
 **テンプレート**: `templates/migration-spec.md`
 
@@ -700,7 +528,7 @@ Step 2〜5 の全てが成功した場合のみPASS。
 
 | 名前 | 関係 |
 |------|------|
-| test-case-writer | このスキルのテンプレートに従ってテスト仕様書を作成 |
+| test-writer | このスキルのテンプレートに従ってテスト仕様書を作成 |
 | test-executor | 作成された仕様書に従ってテストを実行 |
 | test-reviewer | 仕様書の品質をレビュー |
 | review-execution | テスト結果のレビュー観点を提供 |

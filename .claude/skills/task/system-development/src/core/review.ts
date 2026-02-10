@@ -2,7 +2,7 @@
  * Review State Management
  *
  * レビュー状態の追跡と管理。
- * test-writer-fe/be → reviewer, plan-writer/reviewer, code-reviewer の
+ * test-writer → reviewer, plan-writer/reviewer, code-reviewer の
  * 反復ループを管理する。
  */
 

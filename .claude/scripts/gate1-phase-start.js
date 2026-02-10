@@ -85,7 +85,10 @@ function checkGate1(phaseNumber) {
     console.log(`❌ ${prevPhaseName}/3_Work in progress がまだ存在（未承認）`);
     passed = false;
   } else {
-    console.log(`⚠ ${prevPhaseName} フォルダ構造が確認できません`);
+    // v12: G-03/BYPASS-07 — WARNING→FAIL昇格（フォルダ構造不在はフェーズ未完了と同義）
+    console.log(`❌ ${prevPhaseName}/3_承認済み成果物 フォルダが存在しません`);
+    console.log('   前フェーズの成果物が承認され、3_承認済み成果物 にリネームされている必要があります');
+    passed = false;
   }
 
   // 結果

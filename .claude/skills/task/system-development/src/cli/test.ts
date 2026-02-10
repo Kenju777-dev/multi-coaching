@@ -423,7 +423,7 @@ function handleBatchWrite(phaseName: string, options: { json?: boolean }): void 
             action: 'write',
             tasks: taskInfos,
             instruction:
-              'Use Task agents (test-writer-fe for FE, test-writer-be for BE) to create tests in parallel. After completion, run: mesh test batch mark-step --phase <phase> --task <task> --step test.reviewing',
+              'Use Task agents (test-writer) to create tests in parallel. After completion, run: mesh test batch mark-step --phase <phase> --task <task> --step test.reviewing',
           },
           null,
           2
@@ -456,7 +456,7 @@ function handleBatchWrite(phaseName: string, options: { json?: boolean }): void 
 
         console.log('───────────────────────────────────────────────────────────');
         console.log('  Instructions:');
-        console.log('    Use Task (test-writer-fe/be) for each task in parallel.');
+        console.log('    Use Task (test-writer) for each task in parallel.');
         console.log('');
         console.log('  After completion:');
         console.log(`    mesh test batch mark-step --phase ${phaseName} --task <name> --step test.reviewing`);
@@ -499,7 +499,7 @@ function handleBatchReview(phaseName: string, options: { json?: boolean }): void
             action: 'review',
             tasks: taskInfos,
             instruction:
-              'Use Task agents (test-reviewer-fe for FE, test-reviewer-be for BE) to review tests. After completion, run: mesh test batch mark-reviewed --phase <phase> --task <task> --pass/--fail',
+              'Use Task agents (test-reviewer) to review tests. After completion, run: mesh test batch mark-reviewed --phase <phase> --task <task> --pass/--fail',
           },
           null,
           2
@@ -531,7 +531,7 @@ function handleBatchReview(phaseName: string, options: { json?: boolean }): void
 
         console.log('───────────────────────────────────────────────────────────');
         console.log('  Instructions:');
-        console.log('    Use Task (test-reviewer-fe/be) for each task.');
+        console.log('    Use Task (test-reviewer) for each task.');
         console.log('');
         console.log('  After completion:');
         console.log(`    mesh test batch mark-reviewed --phase ${phaseName} --task <name> --pass`);

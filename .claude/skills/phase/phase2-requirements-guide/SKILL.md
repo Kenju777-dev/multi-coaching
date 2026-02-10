@@ -26,6 +26,8 @@ description: 要件定義フェーズの進め方ガイド
 
 ## フェーズ開始準備（最初に実施）
 
+> **Gate 1**: `node .claude/scripts/gate1-phase-start.js 2` — PASSED でなければ以降の作業を進めない。
+
 ### 1. フェーズフォルダの作成
 
 > **重要**: Phase 2 開始時、フォルダが存在しない場合は作成すること
@@ -67,6 +69,8 @@ mkdir -p "プロジェクト/phase2-要件定義/4_ユーザ確認"
 ---
 
 ## 進め方（16ステップ）
+
+> **Gate 2**: `node .claude/scripts/gate2-task-start.js 2` — PASSED でなければタスクを実行しない。
 
 ### Step 1｜準備
 - 命名規則：REQ-xxxx、SCR-xxxx、IF-xxxx、DAT-xxxx
@@ -421,6 +425,9 @@ Phase 1で作成したタイムラインを、具体的な日付で更新：
 
 ### Step 15｜レビューと合意形成
 - AIレビュー（PASSまで繰り返し）
+
+> **Gate 4**: `node .claude/scripts/gate4-review.js <review-file-path>` — PASSED でなければユーザー確認に進まない。
+
 - **ユーザレビュー準備**（`user-confirmation`スキル参照）
   ```bash
   mkdir -p "プロジェクト/phase2-要件定義/4_ユーザ確認/YYYYMMDD_NN_REV_Phase2成果物"
@@ -429,6 +436,8 @@ Phase 1で作成したタイムラインを、具体的な日付で更新：
 - ユーザー確認依頼（3_Work in progressを直接確認依頼しないこと）
 - フィードバック反映（変更管理に起票）
 - **出力**: レビュー記録
+
+> **Gate 6**: `node .claude/scripts/gate6-phase-complete.js 2` — PASSED 後にフォルダリネームを実行。
 
 ### Step 16｜品質ゲート通過とユーザー承認
 

@@ -13,7 +13,7 @@ description: 詳細設計フェーズの進め方ガイド
 | 役割 | 担当 | 責務 |
 |------|------|------|
 | オーケストレーター | AI | 進行管理、成果物作成 |
-| アーキテクト | solution-architect | 内部設計、クラス、SQL |
+| アーキテクト | orchestrator | 内部設計、クラス、SQL（※NickQ-system親Claude担当） |
 | レビュー | reviewer | 品質チェック |
 | 検査 | inspector | 整合性・網羅性・実装可能性 |
 | 意思決定者 | ユーザー | 最終判断、承認 |
@@ -25,6 +25,8 @@ description: 詳細設計フェーズの進め方ガイド
 ---
 
 ## フェーズ開始準備（最初に実施）
+
+> **Gate 1**: `node .claude/scripts/gate1-phase-start.js 4` — PASSED でなければ以降の作業を進めない。
 
 ### 1. フェーズフォルダの作成
 
@@ -67,6 +69,8 @@ mkdir -p "プロジェクト/phase4-詳細設計/4_ユーザ確認"
 ---
 
 ## 進め方（20ステップ）
+
+> **Gate 2**: `node .claude/scripts/gate2-task-start.js 4` — PASSED でなければタスクを実行しない。
 
 ### Step 1｜設計準備
 
@@ -472,6 +476,8 @@ QAドキュメント作成（qa-executionスキル参照）
 - Inspector検査（整合性・実装可能性）
 - **出力**: レビュー記録
 
+> **Gate 4**: `node .claude/scripts/gate4-review.js <review-file-path>` — PASSED でなければユーザー確認に進まない。
+
 ### Step 20｜ユーザーレビュー・承認（フェーズ完了）
 
 > **重要**: フェーズ4の全成果物をまとめてユーザーにレビュー依頼し、承認を得る
@@ -522,6 +528,8 @@ cp -r "プロジェクト/phase4-詳細設計/3_Work in progress/"* "プロジ�
 - [ ] 詳細設計品質ゲート（20-1）PASS済み
 - [ ] 全成果物が4_ユーザ確認フォルダに格納済み
 - [ ] **ユーザー明示的承認あり**
+
+> **Gate 6**: `node .claude/scripts/gate6-phase-complete.js 4` — PASSED 後にフォルダリネームを実行。
 
 #### 20-6. 承認後の処理
 

@@ -82,7 +82,7 @@ export interface ReviewIteration {
   timestamp: string;
   criticalIssues: number;   // 🔴必須修正の数
   warnings: number;         // 🟡推奨修正の数
-  reviewer: string;         // 'test-reviewer-fe' | 'test-reviewer-be' | 'plan-reviewer' | 'spec-reviewer' | 'code-reviewer'
+  reviewer: string;         // 'test-reviewer' | 'plan-reviewer' | 'spec-reviewer' | 'code-reviewer'
   result: ReviewResult;
 }
 
@@ -1184,7 +1184,7 @@ export function setTaskReviewDirect(
     timestamp: new Date().toISOString(),
     criticalIssues: passed ? 0 : 1,
     warnings: 0,
-    reviewer: 'test-reviewer-fe',  // デフォルト。BE は手動で記録
+    reviewer: 'test-reviewer',  // デフォルト
     result: passed ? 'pass' : 'fail',
   });
 

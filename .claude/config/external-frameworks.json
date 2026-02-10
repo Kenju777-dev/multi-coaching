@@ -57,7 +57,8 @@
       "projectSlugField": "projectSlug",
       "requiredFiles": [
         ".claude/rules/task-receiver.md",
-        ".claude/scripts/output-result.js"
+        ".claude/scripts/output-result.js",
+        ".claude/scripts/complete-task.js"
       ]
     },
     "NickQ-dev": {
@@ -74,9 +75,13 @@
       "setupScript": "scripts/setup-mesh.sh",
       "inputFiles": {
         "specs": [
-          "詳細設計書",
-          "API仕様",
-          "The Mesh仕様書"
+          "phase3-基本設計/3_承認済み成果物/01_システム構成図.md",
+          "phase3-基本設計/3_承認済み成果物/05_画面仕様書.md",
+          "phase3-基本設計/3_承認済み成果物/07_API基本仕様書.md",
+          "phase4-詳細設計/3_承認済み成果物/01_API詳細仕様書.md",
+          "phase4-詳細設計/3_承認済み成果物/02_DB詳細設計書.md",
+          "phase4-詳細設計/3_承認済み成果物/03_画面詳細仕様書.md",
+          "mesh spec登録済み仕様書"
         ]
       },
       "projectsDir": "projects",

@@ -114,7 +114,7 @@ function handleBatchReview(phaseName: string, options: { json?: boolean }): void
             action: 'design_review',
             tasks: taskInfos,
             instruction:
-              'Use Task agents (design-reviewer) to review design artifacts for each task in parallel. After completion, run: mesh design batch mark-reviewed --phase <phase> --task <task> --pass/--fail',
+              'Use Task agents (code-reviewer) to review design artifacts for each task in parallel. After completion, run: mesh design batch mark-reviewed --phase <phase> --task <task> --pass/--fail',
           },
           null,
           2
@@ -143,7 +143,7 @@ function handleBatchReview(phaseName: string, options: { json?: boolean }): void
 
         console.log('───────────────────────────────────────────────────────────');
         console.log('  Instructions:');
-        console.log('    Use Task (design-reviewer) for each task in parallel.');
+        console.log('    Use Task (code-reviewer) for each task in parallel.');
         console.log('');
         console.log('  After completion:');
         console.log(`    mesh design batch mark-reviewed --phase ${phaseName} --task <name> --pass`);

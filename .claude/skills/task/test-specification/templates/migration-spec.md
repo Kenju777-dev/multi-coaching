@@ -4,7 +4,7 @@
 |------|------|
 | プロジェクト | [プロジェクト名] |
 | 作成日 | YYYY-MM-DD |
-| 作成者 | test-case-writer |
+| 作成者 | test-writer |
 | レビュー | test-reviewer |
 | レビュー結果 | 未実施 / PASS / FAIL |
 

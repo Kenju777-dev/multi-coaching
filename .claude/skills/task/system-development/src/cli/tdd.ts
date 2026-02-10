@@ -98,7 +98,7 @@ function handleSetStep(step: string, options: { json?: boolean }): void {
       ],
       test: [
         '1. テストを作成 (tests/web/, tests/api/)',
-        '2. test-writer-fe/be subagent を使用',
+        '2. test-writer subagent を使用',
         '3. テストは RED (失敗) でOK',
         '4. 次: mesh tdd --step implement',
       ],
