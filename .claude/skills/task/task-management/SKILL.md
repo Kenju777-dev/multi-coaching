@@ -432,8 +432,11 @@ Step 6: 再テスト結果を確認
 
 **使用コマンド:**
 ```bash
-# デプロイ
-mesh deploy --target all
+# デプロイ（GitHub Actions）
+gh workflow run deploy -f environment=demo
+
+# デプロイ状況確認
+gh run list --workflow=deploy --limit 3
 
 # データ投入（移行データを使用）
 mesh db exec --dir 移行データ/master/

@@ -202,4 +202,4 @@ export const users = pgTable('users', {
 | `pnpm test` | テスト実行 |
 | `pnpm lint` | リント |
 | `mesh db push` | DB スキーマ反映 |
-| `mesh deploy` | Azure デプロイ |
+| `gh workflow run deploy -f environment=demo` | GitHub Actions デプロイ（Phase 6以降） |

@@ -735,7 +735,7 @@ Phase 6（UAT）で以下を実施する：
 | `mesh test skip/defer/unskip` | テスト管理 |
 | `mesh db push/migrate/studio` | DB操作 |
 | `mesh db exec --file/--dir` | **SQLファイル実行（データ投入）** |
-| `mesh deploy` | デプロイ |
+| ※デプロイは Phase 6 で GitHub Actions により実行 | `gh workflow run deploy -f environment=demo` |
 
 ---
 

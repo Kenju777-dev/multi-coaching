@@ -425,11 +425,18 @@ mesh db migrate   # マイグレーション実行
 mesh db studio    # Drizzle Studio 起動
 ```
 
-### デプロイ
+### デプロイ（GitHub Actions）
 
 ```bash
-mesh deploy              # API + Web 両方
-mesh deploy -t api       # API のみ
-mesh deploy -t web       # Web のみ
-mesh deploy --dry-run    # 確認のみ
+# Phase 6（UAT）: demo 環境へデプロイ
+gh workflow run deploy -f environment=demo
+
+# Phase 7（本番移行）: prod 環境へデプロイ
+gh workflow run deploy -f environment=prod
+
+# デプロイ状況確認
+gh run list --workflow=deploy --limit 3
 ```
+
+> **注意**: デプロイは Phase 5 では実行しない。Phase 6 以降で GitHub Actions ワークフローにより実行する。
+> ワークフロー定義: `.github/workflows/deploy.yml`（テンプレート: `.claude/docs/成果物テンプレート/06_本番移行/github-actions-deploy.yml`）
