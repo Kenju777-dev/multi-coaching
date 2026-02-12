@@ -403,37 +403,24 @@ Phase 4終了後、約2週間
 
 ### Step 17｜プロトタイプ作成（必須）
 
-> **参照Skill**: `prototype-framework`、`external-framework`
+> **参照Skill**: `external-framework`
 
 #### 実行条件
 **必須**: Phase 3の必須工程として、全プロジェクトで実施する。
 
 > プロトタイプにより、画面設計・API設計の妥当性を早期に検証し、後工程での手戻りを防止する。
 
-#### 17-0. 実行モード自動判定
-
-**自動判定スクリプトを実行**:
+#### 外部フレームワーク使用確認
 
 ```bash
 node .claude/scripts/check-external-fw.js --type prototype
 ```
 
-**判定結果**:
-- 終了コード `0` → **17-A. 外部フレームワーク使用** へ進む
-- 終了コード `1` → **17-B. 従来スキル使用** へ進む
-
-**判定基準**（自動）:
-1. `external-frameworks.json` の `taskTypeSettings.prototype.useExternalFramework` が `true`
-2. 指定されたフレームワーク（NickQ-prototype）が有効
-3. ローカルにリポジトリが存在、またはGitHubからClone可能（auto ポリシー時）
-
----
-
-#### 17-A. 外部フレームワーク使用
+終了コード `0` で続行。`1` の場合はユーザーに報告して対応を相談する。
 
 > **参照Skill**: `external-framework/SKILL.md`
 
-##### A-1. 開始宣言
+##### 17-1. 開始宣言
 
 ユーザーに以下を通知：
 ```
@@ -441,7 +428,7 @@ node .claude/scripts/check-external-fw.js --type prototype
 外部フレームワーク（NickQ-prototype）を使用してプロトタイプを生成します。
 ```
 
-##### A-2. 入力ファイル準備
+##### 17-2. 入力ファイル準備
 
 以下の12ファイルが `3_承認済み成果物` に存在することを確認：
 
@@ -451,7 +438,7 @@ node .claude/scripts/check-external-fw.js --type prototype
 | Phase 2 | 13_ユーザージャーニーマップ.md, 14_ユーザーフロー図.md, 03_機能要求一覧.md, 04_画面要求一覧.md, 12_UIデザイン方針書.md, 07_データ要求一覧.md |
 | Phase 3 | 04_画面遷移図.md, 03_画面設計書.md（権限マトリクス含む）, 05_API基本仕様書.md |
 
-##### A-3. タスク指示書作成
+##### 17-3. タスク指示書作成
 
 ```bash
 mkdir -p .task-handoff
@@ -468,7 +455,7 @@ cp .claude/templates/external-framework/task-instruction-prototype.md .task-hand
 
 > **プレースホルダ残存チェック**: タスク指示書に `（方式設計書から）` というプレースホルダが残っていないか確認すること。残っている場合は方式設計書から転記するか、デフォルトで問題ないなら「プロジェクト固有」セクション自体を削除する。
 
-##### A-4. 外部フレームワーク呼び出し
+##### 17-4. 外部フレームワーク呼び出し
 
 ```bash
 node .claude/scripts/invoke-external-framework.js \
@@ -476,7 +463,7 @@ node .claude/scripts/invoke-external-framework.js \
   --task .task-handoff/Task-PROTO-001.md
 ```
 
-##### A-5. 結果検証
+##### 17-5. 結果検証
 
 `.task-results/Task-PROTO-001.json` を確認：
 
@@ -486,59 +473,22 @@ node .claude/scripts/invoke-external-framework.js \
 | 成果物 | `artifacts.length > 0` |
 | エラー | `errors.length === 0` |
 
-**失敗時**: エラー内容を確認し、再実行または **17-B** へフォールバック
+**失敗時**: エラー内容を確認し、再実行またはユーザーに報告して対応を相談
 
-##### A-6. 成果物取り込み
+##### 17-6. 成果物取り込み
 
 ```bash
 # 外部フレームワークの成果物をコピー
 cp -r "[外部FWパス]/プロトタイプ/"* "プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/"
 ```
 
-##### A-7. 成果物格納
+##### 17-7. 成果物格納
 
 - プロトタイプを4_ユーザ確認フォルダにコピー
-- **17-C** へ直行（デモ・フィードバック収集は行わない）
 
 ---
 
-#### 17-B. 従来スキル使用（フォールバック）
-
-##### B-1. 開始宣言
-
-ユーザーに以下を通知：
-```
-プロトタイプ作成を開始します。
-従来のprototype-frameworkスキルを使用します。
-```
-
-##### B-2. スキル読み込み
-
-```
-prototype-framework/SKILL.md を読み込む
-```
-
-##### B-3. WBS作成
-
-- 簡易版（画面数10以下）: `templates/wbs-template.md` を使用
-- 詳細版（画面数11以上）: SKILL.md本文のWBSを使用
-- `プロジェクト/phase3-基本設計/3_Work in progress/プロトタイプ/WBS.md` として作成
-
-##### B-4. タスク実行
-
-- Phase 1: 仕様理解（並列実行可）
-- Phase 2: 画面設計（デザインパターン選択含む）
-- Phase 3: 実装
-- Phase 4: 動作確認・改善
-
-##### B-5. 成果物格納
-
-- プロトタイプを4_ユーザ確認フォルダにコピー
-- **17-C** へ直行（デモ・フィードバック収集は行わない）
-
----
-
-#### 17-C. 成果物格納（共通）
+#### 成果物格納
 
 プロトタイプを4_ユーザ確認フォルダにコピー（`user-confirmation`スキル参照）：
 ```bash
@@ -621,7 +571,7 @@ cp -r "プロジェクト/phase3-基本設計/3_Work in progress/プロトタイ
 
 ### Step 19｜開発引継ぎマニフェスト生成（スキップ不可）
 
-> **目的**: Phase 5で The Mesh に登録すべき成果物を明確にし、ユーザー承認を得る
+> **目的**: Phase 5で外部FW（NickQ-dev）に連携する成果物を明確にし、ユーザー承認を得る
 > **重要**: このステップは**スキップ不可**。マニフェストが生成・承認されていない場合、Gate 6（フェーズ完了ゲート）でFAILとなる。Phase 5の開発品質はマニフェストの正確性に依存するため、省略は許可されない。
 
 #### 19-1. マニフェスト生成
@@ -646,7 +596,7 @@ node .claude/scripts/generate-handoff-manifest.js 3
 ```
 【開発引継ぎマニフェスト確認（Phase 3）】
 
-以下の成果物を Phase 5 で The Mesh に登録し、開発に使用します。
+以下の成果物を Phase 5 で外部FW（NickQ-dev）に連携し、開発に使用します。
 追加・除外したいファイルがあればお知らせください。
 
 ■ 連携する成果物

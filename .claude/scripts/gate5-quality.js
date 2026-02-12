@@ -7,7 +7,6 @@
  * 検証内容:
  * - Gate 5A: 基本品質チェック
  *   - ソースコードが存在するか
- *   - .mesh/フォルダが存在するか（The Mesh使用証跡）
  *   - ビルドが成功するか
  *   - テストが通るか
  *   - テスト件数が1件以上あるか（テスト0件PASS防止）
@@ -2028,17 +2027,7 @@ function checkGate5(projectPath) {
     errors.push('ソースコードを作成してください');
   }
 
-  // Check 2: .mesh/フォルダが存在するか
-  const meshPath = join(projectPath, '.mesh');
-  if (existsSync(meshPath)) {
-    console.log('✓ .mesh/フォルダ存在（The Mesh使用証跡）');
-  } else {
-    console.log('❌ .mesh/フォルダが存在しません（The Mesh未使用）');
-    passed = false;
-    errors.push('The Meshを使用してください（mesh init）');
-  }
-
-  // Check 3: package.jsonが存在するか
+  // Check 2: package.jsonが存在するか
   const packageJsonPath = join(projectPath, 'package.json');
   if (existsSync(packageJsonPath)) {
     console.log('✓ package.json存在');
@@ -2048,7 +2037,7 @@ function checkGate5(projectPath) {
     errors.push('プロジェクトを初期化してください');
   }
 
-  // Check 4: ビルドが成功するか
+  // Check 3: ビルドが成功するか
   if (existsSync(packageJsonPath)) {
     console.log('\n--- ビルドチェック ---');
     try {
@@ -2061,7 +2050,7 @@ function checkGate5(projectPath) {
     }
   }
 
-  // Check 5: テストが通るか + テスト件数検証
+  // Check 4: テストが通るか + テスト件数検証
   if (existsSync(packageJsonPath)) {
     console.log('\n--- テストチェック ---');
     try {

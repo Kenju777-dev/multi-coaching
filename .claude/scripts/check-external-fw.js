@@ -31,7 +31,7 @@ function checkExternalFw(taskType) {
     return {
       useExternalFramework: false,
       reason: '設定ファイルが存在しません',
-      fallbackSkill: taskType === 'prototype' ? 'prototype-framework' : 'system-development'
+      isError: true
     };
   }
 
@@ -41,7 +41,7 @@ function checkExternalFw(taskType) {
     return {
       useExternalFramework: false,
       reason: `タスクタイプ "${taskType}" の設定がありません`,
-      fallbackSkill: taskType === 'prototype' ? 'prototype-framework' : 'system-development'
+      isError: true
     };
   }
 
@@ -49,7 +49,7 @@ function checkExternalFw(taskType) {
     return {
       useExternalFramework: false,
       reason: '外部FW使用が無効化されています',
-      fallbackSkill: settings.fallbackSkill
+      isError: true
     };
   }
 
@@ -59,7 +59,7 @@ function checkExternalFw(taskType) {
     return {
       useExternalFramework: false,
       reason: `フレームワーク "${settings.framework}" が設定されていません`,
-      fallbackSkill: settings.fallbackSkill
+      isError: true
     };
   }
 
@@ -67,7 +67,7 @@ function checkExternalFw(taskType) {
     return {
       useExternalFramework: false,
       reason: `フレームワーク "${settings.framework}" は無効化されています`,
-      fallbackSkill: settings.fallbackSkill
+      isError: true
     };
   }
 
@@ -91,8 +91,7 @@ function checkExternalFw(taskType) {
     return {
       useExternalFramework: false,
       reason: `リポジトリが利用できません（local: ${localPath}, github: ${githubUrl || 'なし'}）`,
-      fallbackSkill: settings.fallbackSkill,
-      isError: true  // 設定エラー（意図的なフォールバックではない）
+      isError: true
     };
   }
 
@@ -189,10 +188,9 @@ function main() {
       console.log('  外部フレームワークを使用して実行します。');
     } else {
       console.log(`  理由: ${result.reason}`);
-      console.log(`  フォールバック: ${result.fallbackSkill}`);
       console.log('');
       console.log('────────────────────────────────────────────────────────────');
-      console.log(`  従来のスキル（${result.fallbackSkill}）を使用します。`);
+      console.log('  ❌ 外部フレームワークが利用できません。設定を確認してください。');
     }
 
     console.log('════════════════════════════════════════════════════════════');
@@ -201,12 +199,9 @@ function main() {
 
   // 終了コード:
   //   0 = 外部フレームワークを使用する
-  //   1 = 意図的にフォールバック（設定で useExternalFramework: false 等）
-  //   2 = 設定エラー（環境変数未設定、リポジトリ未検出など）— 修正が必要
+  //   1 = エラー（外部FWが利用不可 — 設定を確認）
   if (result.useExternalFramework) {
     process.exit(0);
-  } else if (result.isError) {
-    process.exit(2);
   } else {
     process.exit(1);
   }

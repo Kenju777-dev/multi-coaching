@@ -426,10 +426,9 @@ async function main() {
       } catch (e) {}
     };
 
-    // specs/ や .mesh/specs/ を探索
+    // specs/ や .task-handoff/ を探索
     const specSearchDirs = [
       join(projectPath, 'specs'),
-      join(projectPath, '.mesh', 'specs'),
       join(projectPath, '.task-handoff'),
     ];
     for (const searchDir of specSearchDirs) {

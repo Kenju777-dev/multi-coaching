@@ -63,7 +63,7 @@
 |-----|------|-----------|
 | 成果物を直接作成・修正 | 品質管理の分離 | サブエージェントに依頼 |
 | WBSなしでタスク実行 | 追跡不能 | 先にWBS作成 |
-| Phase 5でThe Mesh未使用 | TDD違反 | mesh CLIを使用 |
+| Phase 5で外部FW連携なし | TDD違反 | external-fw-start.jsで連携開始 |
 
 ### 承認の定義
 - **承認とみなす**: 「承認します」「OKです」「次フェーズに進んでください」
@@ -185,13 +185,12 @@ node .claude/scripts/gate2-task-start.js <phase-number>
 |---------|---------|
 | WBS存在 | wbs.mdファイル存在確認 |
 | WBSに「使用スキル」欄あり | 文字列パターン検索 |
-| Phase 5: system-development記載 | 文字列検索 |
 
 ---
 
 ### Gate 2.5: 仕様書登録ゲート（Phase 5専用）
 
-**実行タイミング**: Phase 5 で The Mesh に仕様書登録後、開発開始前
+**実行タイミング**: Phase 5 で仕様書確認後、開発開始前
 
 ```bash
 node .claude/scripts/gate2-5-spec-registration.js [project-path]
@@ -200,7 +199,7 @@ node .claude/scripts/gate2-5-spec-registration.js [project-path]
 | チェック | 検証方法 |
 |---------|---------|
 | Phase 3/4 マニフェスト存在・承認済み | development-handoff.json 確認 |
-| マニフェストの全ファイルが登録済み | .mesh/specs/ と照合 |
+| マニフェストの全ファイルが承認済み成果物に存在 | 承認済み成果物フォルダと照合 |
 | 独自作成ファイルがないこと | マニフェスト外ファイルの検出 |
 
 **マニフェスト生成（Phase 3/4 完了時）**:
@@ -219,7 +218,7 @@ node .claude/scripts/generate-handoff-manifest.js <phase-number> --approve
 
 | 書き込み先 | チェック内容 | 検証方法 |
 |-----------|-------------|---------|
-| NickQ-system内ソースコード | The Mesh使用 | .mesh/フォルダ存在確認 |
+| NickQ-system内ソースコード | 外部FW連携開始済み | external-fw-state.json確認 |
 | 外部FW出力先 | 連携開始済み | external-fw-state.json確認 |
 | deliverables/ | TDD証跡検証済み | external-fw-state.json確認 |
 
@@ -297,7 +296,7 @@ Gate 5は**Gate 5A（基本品質）**、**Gate 5B（ブラウザテスト）**�
 
 | サブゲート | 検証内容（サマリー） | スクリプト |
 |-----------|---------------------|-----------|
-| Gate 5A | ソースコード・.mesh/存在、ビルド成功、テスト成功（件数≥1） | gate5-quality.js |
+| Gate 5A | ソースコード存在、ビルド成功、テスト成功（件数≥1） | gate5-quality.js |
 | Gate 5B | 必須SS 3枚以上（PNGヘッダー・多様性検証）、Playwright MCPコマンド証跡、リロード/破壊テストSS、BLOCKED 0件、tool-usage-log.json検証 | gate5-quality.js |
 | Gate 5C | vi.mock()使用禁止（vi.fn()は許可） | gate5-quality.js |
 | Gate 5D | 定義済みCUDエンドポイントがFEから参照されていること | gate5-quality.js |
@@ -343,7 +342,7 @@ node .claude/scripts/check-external-fw.js --type development
 
 **終了コード**:
 - `0`: 外部フレームワークを使用
-- `1`: 従来スキルにフォールバック
+- `1`: エラー（外部FWが利用不可 — 設定を確認）
 
 ### 設定ファイル
 
@@ -353,14 +352,12 @@ node .claude/scripts/check-external-fw.js --type development
 {
   "taskTypeSettings": {
     "prototype": {
-      "useExternalFramework": true,    // true: 外部FW使用, false: 従来スキル
-      "framework": "NickQ-prototype",
-      "fallbackSkill": "prototype-framework"
+      "useExternalFramework": true,
+      "framework": "NickQ-prototype"
     },
     "development": {
       "useExternalFramework": true,
-      "framework": "NickQ-dev",
-      "fallbackSkill": "system-development"
+      "framework": "NickQ-dev"
     }
   },
   "repositoryPolicy": {
@@ -384,21 +381,19 @@ node .claude/scripts/check-external-fw.js --type development
     ↓
 check-external-fw.js 実行
     ↓
-┌─ 外部FW使用（終了コード 0）
-│     ↓
-│   invoke-external-framework.js でタスク実行
-│     ↓
-│   external-fw-start.js で連携開始（状態記録）
-│     ↓
-│   外部FWでTDD開発
-│     ↓
-│   external-fw-complete.js でTDD証跡確認
-│     ↓
-│   deliverables/ に成果物コピー
-│
-└─ 従来スキル使用（終了コード 1）
-      ↓
-    fallbackSkill で指定されたスキルを使用
+外部FW使用（終了コード 0）
+    ↓
+invoke-external-framework.js でタスク実行
+    ↓
+external-fw-start.js で連携開始（状態記録）
+    ↓
+外部FWでTDD開発
+    ↓
+external-fw-complete.js でTDD証跡確認
+    ↓
+deliverables/ に成果物コピー
+
+※ 終了コード 1 の場合はエラー → ユーザーに報告して対応を相談
 ```
 
 ---
@@ -423,8 +418,8 @@ Gate 1 → スキル読込 → WBS作成 → Gate 2 → タスク実行 → Gate
 ### Phase 5（開発・テスト）
 
 ```
-Gate 1 → スキル読込（system-development必須） → WBS作成 → Gate 2
-    → 仕様書登録 → Gate 2.5 → The Mesh使用 → Gate 3（自動チェック）
+Gate 1 → スキル読込 → WBS作成 → Gate 2
+    → 仕様書確認 → Gate 2.5 → 外部FW連携 → Gate 3（自動チェック）
     → テスト仕様策定 → Gate 4.5（環境チェック）
     → テスト実行（NickQ-devに委譲） → Gate 5（品質ゲート）
     → ユーザーレビュー → 承認 → Gate 6
@@ -499,10 +494,8 @@ Phase 7 完了後、プロジェクトは「保守状態」に移行する。保
 | タスク管理・WBS | `.claude/skills/task/task-management/SKILL.md` |
 | レビュー実行 | `.claude/skills/task/review-execution/SKILL.md` |
 | 成果物格納 | `.claude/skills/task/deliverable-storage/SKILL.md` |
-| The Mesh（Phase 5） | `.claude/skills/task/system-development/SKILL.md` |
 | テスト仕様策定 | `.claude/skills/task/test-specification/SKILL.md` |
 | 外部FW連携 | `.claude/skills/task/external-framework/SKILL.md` |
-| プロトタイプ | `.claude/skills/task/prototype-framework/SKILL.md` |
 | 保守ガイド | `.claude/skills/task/maintenance-guide/SKILL.md` |
 
 ---
@@ -513,11 +506,11 @@ Phase 7 完了後、プロジェクトは「保守状態」に移行する。保
 |------|-------------|
 | Gate 1 | 前フェーズを完了させる |
 | Gate 2 | WBSを作成/修正する |
-| Gate 2.5 | マニフェストの全ファイルをThe Meshに登録する |
-| Gate 3 | The Meshを使用する（`mesh init`） |
+| Gate 2.5 | マニフェストの全ファイルを承認済み成果物フォルダに格納する |
+| Gate 3 | 外部フレームワーク連携を開始する（`external-fw-start.js`） |
 | Gate 4 | レビューを実施する |
 | Gate 4.5 | テスト環境を構築する（サーバー起動、DB接続、ログイン確認） |
-| Gate 5A | ビルド/テストを通す |
+| Gate 5A | ソースコードを作成し、ビルド/テストを通す |
 | Gate 5B | Playwrightで画面テストを実行し、mandatory-screenshotsにスクリーンショットを保存する。リロード検証・破壊テストの証跡を含める。報告書にPlaywright MCPコマンド名を記載する。tool-usage-log.json のspecifiedTool/actualToolを一致させる |
 | Gate 5C | テストから `vi.mock()` を削除し、DI目的の `vi.fn()` のみ使用する |
 | Gate 5D | バックエンドの全CUDエンドポイントをフロントエンドから呼び出す |

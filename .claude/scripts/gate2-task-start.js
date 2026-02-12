@@ -5,7 +5,6 @@
  * 検証内容:
  * - WBSが存在するか
  * - WBSに「使用スキル」欄があるか
- * - Phase 5の場合、system-developmentが記載されているか
  */
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -111,22 +110,6 @@ function checkGate2(phaseNumber) {
       console.log(`⚠ WBSタスク数が少なすぎます: ${wbsDataLines.length}件（最低3件推奨）`);
     } else {
       console.log(`✓ WBSタスク数: ${wbsDataLines.length}件`);
-    }
-  }
-
-  // Check 3: Phase 5の場合、system-developmentがWBSテーブル内に記載されているか
-  if (phaseNumber === 5) {
-    // テーブル行内での system-development 存在を確認（本文中のコメント等を除外）
-    const hasSystemDev = tableLines.some(line => line.includes('system-development'));
-    if (hasSystemDev) {
-      console.log('✓ WBSテーブルに「system-development」記載あり');
-    } else if (wbsContent.includes('system-development')) {
-      console.log('⚠ 「system-development」はWBS内に存在しますが、テーブル行にありません');
-      console.log('   使用スキル欄に system-development を記載してください');
-      passed = false;
-    } else {
-      console.log('❌ Phase 5: WBSに「system-development」が記載されていません');
-      passed = false;
     }
   }
 

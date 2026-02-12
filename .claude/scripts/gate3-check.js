@@ -5,7 +5,7 @@
  * Claude Code Hooks (PreToolUse) から呼び出される
  *
  * チェック対象:
- * 1. NickQ-system内のソースコード → .mesh/ の存在を確認
+ * 1. NickQ-system内のソースコード → 外部FW連携開始済みか確認
  * 2. 外部FW出力先 → 外部FW連携が開始されているか確認
  * 3. deliverables/ → 外部FW連携が検証済みか確認
  *
@@ -135,28 +135,6 @@ function parseDeliverablesPath(filePath) {
   }
 
   return { taskId: null };
-}
-
-// ========================================
-// The Mesh チェック
-// ========================================
-
-function findMeshFolder(startPath) {
-  let dir = startPath;
-  const maxDepth = 10;
-  let depth = 0;
-
-  while (depth < maxDepth && dir.length > 3) {
-    const meshPath = join(dir, '.mesh');
-    if (existsSync(meshPath)) {
-      return meshPath;
-    }
-    const parent = dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-    depth++;
-  }
-  return null;
 }
 
 // ========================================
@@ -324,15 +302,17 @@ async function main() {
   // 3. NickQ-system内のソースコード
   // ========================================
   if (isNickQSystemSourcePath(filePath)) {
-    const meshPath = findMeshFolder(dirname(filePath));
+    // 外部FW連携が開始済みか確認（activeLinks または completedLinks が存在）
+    const hasActiveLinks = state.activeLinks && state.activeLinks.length > 0;
+    const hasCompletedLinks = state.completedLinks && state.completedLinks.length > 0;
 
-    if (meshPath) {
-      allow('Gate 3 PASSED: .mesh folder exists');
+    if (hasActiveLinks || hasCompletedLinks) {
+      allow('Gate 3 PASSED: 外部FW連携開始済み');
     } else {
       block(
         '成果物作成ゲート BLOCKED',
-        'Phase 5でソースコードを作成する前に\nThe Mesh を使用してください',
-        'node .claude/skills/task/system-development/bin/mesh.js init'
+        'Phase 5でソースコードを作成する前に\n外部フレームワーク連携を開始してください',
+        'node .claude/scripts/external-fw-start.js <task-id> <framework> <output-path>'
       );
     }
   }

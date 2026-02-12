@@ -351,7 +351,7 @@ mkdir -p "プロジェクト/phase1-構想策定/4_ユーザ確認"
 | Phase2 | phase2-requirements-guide, task-management, review-execution |
 | Phase3 | phase3-basic-design-guide, task-management, review-execution |
 | Phase4 | phase4-detailed-design-guide, task-management, review-execution |
-| Phase5 | phase5-development-testing-guide, task-management, system-development |
+| Phase5 | phase5-development-testing-guide, task-management, external-framework |
 | Phase6 | phase6-uat-guide, task-management, review-execution |
 | Phase7 | phase7-production-migration-guide, task-management, review-execution |
 

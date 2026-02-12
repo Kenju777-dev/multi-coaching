@@ -2,13 +2,13 @@
 /**
  * Gate 2.5: 仕様書登録ゲート（Phase 5専用）
  *
- * Phase 3/4 の開発引継ぎマニフェストと、The Mesh への仕様書登録状況を照合する。
- * マニフェストに記載された全ファイルが登録されていることを検証する。
+ * Phase 3/4 の開発引継ぎマニフェストと、承認済み成果物フォルダの状況を照合する。
+ * マニフェストに記載された全ファイルが承認済み成果物フォルダに存在することを検証する。
  *
  * 検証内容:
  * - Phase 3/4 の development-handoff.json が存在し、承認済みか
- * - マニフェストの全ファイルが The Mesh に登録されているか
- * - 独自作成ファイル（マニフェストにないファイル）が登録されていないか
+ * - マニフェストの全ファイルが承認済み成果物フォルダに存在するか
+ * - 独自作成ファイル（マニフェストにないファイル）が存在しないか
  *
  * Usage:
  *   node gate2-5-spec-registration.js [project-path]
@@ -61,17 +61,16 @@ function loadManifest(projectRoot, phaseNumber) {
   }
 }
 
-// The Mesh の specs ディレクトリをスキャン
-function scanMeshSpecs(projectRoot) {
-  const meshSpecsPath = join(projectRoot, '.mesh', 'specs');
-
-  if (!existsSync(meshSpecsPath)) {
-    return { exists: false, path: meshSpecsPath };
-  }
+// 承認済み成果物フォルダをスキャン（Phase 3 + Phase 4）
+function scanApprovedDeliverables(projectRoot) {
+  const phase3Path = join(projectRoot, 'phase3-基本設計', '3_承認済み成果物');
+  const phase4Path = join(projectRoot, 'phase4-詳細設計', '3_承認済み成果物');
 
   const files = [];
+  let foundAny = false;
 
   function scanDir(dirPath, relativePath = '') {
+    if (!existsSync(dirPath)) return;
     const entries = readdirSync(dirPath);
     for (const entry of entries) {
       const fullPath = join(dirPath, entry);
@@ -81,13 +80,28 @@ function scanMeshSpecs(projectRoot) {
       if (stat.isDirectory()) {
         scanDir(fullPath, relPath);
       } else {
-        files.push(relPath);
+        // development-handoff.json 自体は除外（マニフェストファイル）
+        if (entry !== 'development-handoff.json') {
+          files.push(relPath);
+        }
       }
     }
   }
 
-  scanDir(meshSpecsPath);
-  return { exists: true, files, path: meshSpecsPath };
+  if (existsSync(phase3Path)) {
+    foundAny = true;
+    scanDir(phase3Path);
+  }
+  if (existsSync(phase4Path)) {
+    foundAny = true;
+    scanDir(phase4Path);
+  }
+
+  if (!foundAny) {
+    return { exists: false, path: `${phase3Path} / ${phase4Path}` };
+  }
+
+  return { exists: true, files, path: `Phase 3/4 承認済み成果物フォルダ` };
 }
 
 // ファイル名の正規化（パス区切り、拡張子など）
@@ -141,20 +155,20 @@ function checkGate25(projectPath) {
     process.exit(1);
   }
 
-  // The Mesh specs の確認
-  console.log('\n■ The Mesh 仕様書登録状況\n');
+  // 承認済み成果物の確認
+  console.log('\n■ 承認済み成果物フォルダ確認\n');
 
-  const meshResult = scanMeshSpecs(projectRoot);
-  if (!meshResult.exists) {
-    console.log('❌ .mesh/specs/ が存在しません');
-    console.log('   mesh spec register で仕様書を登録してください');
+  const deliverableResult = scanApprovedDeliverables(projectRoot);
+  if (!deliverableResult.exists) {
+    console.log('❌ 承認済み成果物フォルダが存在しません');
+    console.log('   Phase 3/4 の承認済み成果物を格納してください');
     process.exit(1);
   }
 
-  console.log(`✓ .mesh/specs/ に ${meshResult.files.length}件 のファイルが登録済み`);
+  console.log(`✓ 承認済み成果物フォルダに ${deliverableResult.files.length}件 のファイルが存在`);
 
   // 照合
-  console.log('\n■ マニフェストと登録状況の照合\n');
+  console.log('\n■ マニフェストと承認済み成果物の照合\n');
 
   // マニフェストの全ファイルを集約
   const expectedFiles = new Set();
@@ -164,48 +178,47 @@ function checkGate25(projectPath) {
     }
   }
 
-  // 登録済みファイルを正規化
-  const registeredFiles = new Set(
-    meshResult.files.map(f => normalizeFileName(f))
+  // 承認済み成果物ファイルを正規化
+  const actualFiles = new Set(
+    deliverableResult.files.map(f => normalizeFileName(f))
   );
 
-  // 未登録ファイルの検出
+  // 未存在ファイルの検出
   // v12: H-01/BYPASS-14 — basename比較→相対パス比較に変更（同名別ファイルのすり抜け防止）
-  const notRegistered = [];
+  const notFound = [];
   for (const expected of expectedFiles) {
-    const isRegistered = registeredFiles.has(expected);
+    const isFound = actualFiles.has(expected);
 
-    if (!isRegistered) {
-      notRegistered.push(expected);
+    if (!isFound) {
+      notFound.push(expected);
     }
   }
 
   // 独自作成ファイルの検出（マニフェストにないファイル）
   // v12: H-01/BYPASS-14 — basename比較→相対パス比較に変更
   const customFiles = [];
-  for (const registered of registeredFiles) {
-    const isExpected = expectedFiles.has(registered);
+  for (const actual of actualFiles) {
+    const isExpected = expectedFiles.has(actual);
 
     if (!isExpected) {
-      customFiles.push(registered);
+      customFiles.push(actual);
     }
   }
 
   // 結果表示
-  if (notRegistered.length === 0) {
-    console.log(`✓ マニフェストの全ファイルが登録済み (${expectedFiles.size}件)`);
+  if (notFound.length === 0) {
+    console.log(`✓ マニフェストの全ファイルが承認済み成果物に存在 (${expectedFiles.size}件)`);
   } else {
-    console.log(`❌ 未登録ファイルあり (${notRegistered.length}件)`);
-    notRegistered.forEach(f => console.log(`   - ${f}`));
+    console.log(`❌ 未存在ファイルあり (${notFound.length}件)`);
+    notFound.forEach(f => console.log(`   - ${f}`));
     passed = false;
-    errors.push('マニフェストの全ファイルを The Mesh に登録してください');
+    errors.push('マニフェストの全ファイルを承認済み成果物フォルダに格納してください');
   }
 
   if (customFiles.length > 0) {
-    console.log(`\n⚠ マニフェストにないファイルが登録されています (${customFiles.length}件)`);
+    console.log(`\n⚠ マニフェストにないファイルが存在しています (${customFiles.length}件)`);
     customFiles.forEach(f => console.log(`   - ${f}`));
-    console.log('\n   これらが承認済み成果物でない場合、削除してください');
-    console.log('   （独自に作成した統合仕様書などは禁止されています）');
+    console.log('\n   これらが承認済み成果物でない場合、確認してください');
     warnings.push('マニフェストにないファイルの確認が必要です');
   }
 

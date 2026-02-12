@@ -97,8 +97,8 @@ Task-001: 企画憲章の作成
 
 **Phase 5のみ追加:**
 ```
-□ Step 7: system-developmentスキル読み込み
-□ Step 8: The Mesh CLIの動作確認
+□ Step 7: external-frameworkスキル読み込み
+□ Step 8: 外部フレームワーク使用確認（check-external-fw.js）
 ```
 
 ### Step 1: フェーズフォルダの作成
@@ -154,17 +154,17 @@ WBS作成後、**タスク実行を開始する前に**以下を確認：
 
 Phase 5開始時は、Step 1-6に加えて以下を実行：
 
-**Step 7: system-developmentスキル読み込み**
+**Step 7: external-frameworkスキル読み込み**
 ```bash
-Read .claude/skills/task/system-development/SKILL.md
+Read .claude/skills/task/external-framework/SKILL.md
 ```
 
-**Step 8: The Mesh CLIの動作確認**
+**Step 8: 外部フレームワーク使用確認**
 ```bash
-node .claude/skills/task/system-development/bin/mesh.js --help
+node .claude/scripts/check-external-fw.js --type development
 ```
 
-> **禁止**: Phase 5でThe Meshを使わずにコードを書いてはならない
+> **禁止**: Phase 5で外部フレームワーク連携なしにコードを書いてはならない
 
 ---
 
@@ -275,7 +275,7 @@ Step 6: 再テスト結果を確認
 - **使用スキル**:
   - 工程: `phase5-system-development-guide`
   - ドメイン: -
-  - タスク: `system-development`
+  - タスク: `external-framework`
 - **担当エージェント**: general-purpose
 - **レビュー観点**: コードレビュー
 - **レビューコンテキスト**:
@@ -439,8 +439,9 @@ gh workflow run deploy -f environment=demo
 gh run list --workflow=deploy --limit 3
 
 # データ投入（移行データを使用）
-mesh db exec --dir 移行データ/master/
-mesh db exec --dir 移行データ/transaction/
+# DBマイグレーションまたはシードスクリプトで投入
+node scripts/seed.js --dir 移行データ/master/
+node scripts/seed.js --dir 移行データ/transaction/
 ```
 
 **完了条件:**

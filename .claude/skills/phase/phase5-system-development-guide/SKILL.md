@@ -153,25 +153,17 @@ phase5-開発テスト/3_Work in progress/本番相当データ/
 
 ### Step 1｜開発準備
 
-#### 1-0. 実行モード自動判定
-
-**自動判定スクリプトを実行**:
+#### 外部フレームワーク使用確認
 
 ```bash
 node .claude/scripts/check-external-fw.js --type development
 ```
 
-**判定結果**:
-- 終了コード `0` → **Step 1-A. 外部フレームワーク使用** へ進む
-- 終了コード `1` → **Step 1-B. 従来スキル使用** へ進む
-
----
-
-#### Step 1-A. 外部フレームワーク使用（NickQ-dev）
+終了コード `0` で続行。`1` の場合はユーザーに報告して対応を相談する。
 
 > **参照Skill**: `external-framework/SKILL.md`
 
-##### A-1. 開始宣言
+##### 1-1. 開始宣言
 
 ユーザーに以下を通知：
 ```
@@ -179,7 +171,7 @@ node .claude/scripts/check-external-fw.js --type development
 外部フレームワーク（NickQ-dev）を使用してTDD開発を実行します。
 ```
 
-##### A-2. タスク指示書作成
+##### 1-2. タスク指示書作成
 
 ```bash
 mkdir -p .task-handoff
@@ -188,7 +180,7 @@ mkdir -p .task-handoff
 cp .claude/templates/external-framework/task-instruction-development.md .task-handoff/Task-DEV-001.md
 ```
 
-##### A-2.3. プロトタイプ・成果物の事前コピー確認
+##### 1-2.3. プロトタイプ・成果物の事前コピー確認
 
 > **重要**: `invoke-external-framework.js` の Step 6.6 で自動コピーされるが、事前確認を推奨。
 
@@ -210,14 +202,14 @@ node .claude/scripts/generate-handoff-manifest.js 4 --approve
 > - プロトタイプを `specs/phase3/prototype/` にコピー
 > - `spec-summary.json`（仕様ID集計）を生成・配置
 
-##### A-2.5. 外部FW連携開始
+##### 1-2.5. 外部FW連携開始
 
 ```bash
 # Gate 3 の書き込み許可用に連携を記録
 node .claude/scripts/external-fw-start.js Task-DEV-001 NickQ-dev "PJXXX_プロジェクト名/phase5-開発テスト/3_Work in progress/"
 ```
 
-##### A-3. 外部フレームワーク呼び出し
+##### 1-3. 外部フレームワーク呼び出し
 
 ```bash
 node .claude/scripts/invoke-external-framework.js \
@@ -225,7 +217,7 @@ node .claude/scripts/invoke-external-framework.js \
   --task .task-handoff/Task-DEV-001.md
 ```
 
-##### A-4. 結果検証
+##### 1-4. 結果検証
 
 `.task-results/Task-DEV-001.json` を確認：
 
@@ -235,9 +227,9 @@ node .claude/scripts/invoke-external-framework.js \
 | テスト結果 | `testsPassed > 0 && testsFailed === 0` |
 | エラー | `errors.length === 0` |
 
-**失敗時**: エラー内容を確認し、再実行または **Step 1-B** へフォールバック
+**失敗時**: エラー内容を確認し、再実行またはユーザーに報告して対応を相談
 
-##### A-5. 成果物取り込み
+##### 1-5. 成果物取り込み
 
 ```bash
 # TDD証跡の検証
@@ -285,38 +277,7 @@ cp -r "$NICKQ_DEV_PROJECT/.gates/" "$WIP/.gates/"
 
 **Step 4以降へスキップ**（結合テスト準備から継続）
 
----
-
-#### Step 1-B. 従来スキル使用（The Mesh CLI）
-
-##### 1-1. system-developmentスキルの読み込み
-
-```
-.claude/skills/task/system-development/SKILL.md を読み込む
-```
-
-##### 1-2. 開発環境の確認
-
-- The Mesh CLIが利用可能か確認
-- 必要に応じて自動セットアップが実行される
-
-```bash
-node .claude/skills/task/system-development/bin/mesh.js --help
-```
-
-##### 1-3. プロジェクト初期化
-
-```bash
-# 新規プロジェクト初期化（Azure demo環境接続の場合）
-node .claude/skills/task/system-development/bin/mesh.js init --azure demo
-
-# ローカル開発の場合
-node .claude/skills/task/system-development/bin/mesh.js init
-```
-
-- **出力**: `.mesh/` ディレクトリ、プロジェクト構造
-
-### Step 2｜仕様書登録と計画作成
+### Step 2｜仕様書確認と計画作成
 
 #### 2-0. 開発引継ぎマニフェストの確認
 
@@ -328,40 +289,11 @@ cat "プロジェクト/phase3-基本設計/3_承認済み成果物/development-
 cat "プロジェクト/phase4-詳細設計/3_承認済み成果物/development-handoff.json"
 ```
 
-マニフェストに記載された全ファイルを The Mesh に登録する。
+マニフェストに記載された全ファイルが承認済み成果物フォルダに存在することを確認する。
 
-#### 2-1. 仕様書の登録
+#### 2-1. Gate 2.5: 仕様書確認ゲート
 
-**マニフェストの成果物を個別に登録**:
-
-```bash
-# Phase 3 成果物を登録
-mesh spec register "プロジェクト/phase3-基本設計/3_承認済み成果物/方式設計書.md"
-mesh spec register "プロジェクト/phase3-基本設計/3_承認済み成果物/画面設計書.md"
-# ... マニフェストの全ファイル
-
-# Phase 4 成果物を登録
-mesh spec register "プロジェクト/phase4-詳細設計/3_承認済み成果物/クラス設計.md"
-mesh spec register "プロジェクト/phase4-詳細設計/3_承認済み成果物/API内部仕様.md"
-# ... マニフェストの全ファイル
-
-# 登録状況を確認
-mesh spec list
-```
-
-#### 2-2. Gate 2.5: 仕様書登録ゲート
-
-> **Gate 2.5**: `node .claude/scripts/gate2-5-spec-registration.js` — PASSED でなければ開発を開始してはならない。
-
-#### 2-3. 開発計画の作成
-
-```bash
-mesh plan create
-mesh plan review
-mesh plan --sync
-```
-
-- **出力**: `.mesh/plan.md`、フェーズ定義
+> **Gate 2.5**: `node .claude/scripts/gate2-5-spec-registration.js` — PASSED でなければ開発を開始してはならない。マニフェストの全ファイルが承認済み成果物フォルダに存在することを検証する。
 
 ### Step 3｜TDD開発
 
@@ -809,24 +741,6 @@ Phase 6（UAT）で以下を実施する：
 
 ---
 
-## The Mesh コマンドリファレンス
-
-| コマンド | 説明 |
-|---------|------|
-| `mesh init` | プロジェクト初期化 |
-| `mesh spec register/refine/review` | 仕様書管理 |
-| `mesh plan create/review/--sync` | 計画管理 |
-| `mesh phase --start/--done` | フェーズ管理 |
-| `mesh work --task/--done` | タスク管理 |
-| `mesh tdd --step/--next` | TDDサイクル管理 |
-| `mesh status` | 状態表示 |
-| `mesh test skip/defer/unskip` | テスト管理 |
-| `mesh db push/migrate/studio` | DB操作 |
-| `mesh db exec --file/--dir` | **SQLファイル実行（データ投入）** |
-| ※デプロイは Phase 6 で GitHub Actions により実行 | `gh workflow run deploy -f environment=demo` |
-
----
-
 ## よくある落とし穴
 
 | 問題 | 対処 |
@@ -844,7 +758,7 @@ Phase 6（UAT）で以下を実施する：
 
 ## 技術スタック（参考）
 
-> 詳細は `.claude/skills/task/system-development/docs/TECH-STACK.md` を参照
+> 技術スタックは方式設計書（Phase 3）で定義される
 
 | レイヤー | 技術 |
 |---------|------|
@@ -860,4 +774,4 @@ Phase 6（UAT）で以下を実施する：
 ## レビュー
 
 各ステップ完了後、該当レビュー観点でチェック。PASSまで修正と再レビュー。
-> **参照**: `review-execution`スキル、`system-development`スキル
+> **参照**: `review-execution`スキル、`external-framework`スキル

@@ -5,13 +5,11 @@
   "taskTypeSettings": {
     "prototype": {
       "useExternalFramework": true,
-      "framework": "NickQ-prototype",
-      "fallbackSkill": "prototype-framework"
+      "framework": "NickQ-prototype"
     },
     "development": {
       "useExternalFramework": true,
-      "framework": "NickQ-dev",
-      "fallbackSkill": "system-development"
+      "framework": "NickQ-dev"
     }
   },
 
@@ -133,11 +131,5 @@
   },
   "directories": {
     "taskHandoff": ".task-handoff"
-  },
-  "fallback": {
-    "enabled": true,
-    "onTimeout": true,
-    "onError": true,
-    "onConfigMissing": true
   }
 }

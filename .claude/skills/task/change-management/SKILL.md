@@ -425,10 +425,8 @@ Phase 5で変更が発生した場合、以下を変更管理ファイルに記�
 └─ 完了条件
     ↓
 【Step 4: プロトタイプ修正実行】
-├─ 外部フレームワーク使用（NickQ-prototype enabled の場合）
-│   └─ node invoke-external-framework.js --framework NickQ-prototype --task [修正指示書]
-└─ 従来スキル使用（disabled の場合）
-    └─ prototype-framework スキルで修正
+└─ 外部フレームワーク使用（NickQ-prototype）
+    └─ node invoke-external-framework.js --framework NickQ-prototype --task [修正指示書]
     ↓
 【Step 5: 修正結果確認】
 ├─ npm run build PASS
@@ -543,14 +541,9 @@ node .claude/scripts/invoke-external-framework.js \
 cat .task-results/Task-CHG-0001-PROTO.json
 ```
 
-### フォールバック（従来スキル使用）
+### エラー時の対応
 
-外部フレームワークが無効または失敗した場合：
-
-1. `prototype-framework/SKILL.md` を読み込む
-2. 修正対象ファイルを特定
-3. 手動で修正を実施
-4. 動作確認を実施
+外部フレームワークが無効または失敗した場合は、ユーザーに報告して対応を相談する。
 
 ### 禁止行動（プロトタイプ修正）
 

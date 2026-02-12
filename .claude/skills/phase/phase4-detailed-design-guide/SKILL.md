@@ -593,7 +593,7 @@ cp -r "プロジェクト/phase4-詳細設計/3_Work in progress/"* "プロジ�
 
 ### Step 21｜開発引継ぎマニフェスト生成
 
-> **目的**: Phase 5で The Mesh に登録すべき成果物を明確にし、ユーザー承認を得る
+> **目的**: Phase 5で外部FW（NickQ-dev）に連携する成果物を明確にし、ユーザー承認を得る
 
 #### 21-1. マニフェスト生成
 
@@ -614,7 +614,7 @@ node .claude/scripts/generate-handoff-manifest.js 4
 ```
 【開発引継ぎマニフェスト確認（Phase 4）】
 
-以下の成果物を Phase 5 で The Mesh に登録し、開発に使用します。
+以下の成果物を Phase 5 で外部FW（NickQ-dev）に連携し、開発に使用します。
 追加・除外したいファイルがあればお知らせください。
 
 ■ 連携する成果物
