@@ -512,6 +512,23 @@ QAドキュメント作成（qa-executionスキル参照）
 
 > **Gate 4**: `node .claude/scripts/gate4-review.js <review-file-path>` — PASSED でなければユーザー確認に進まない。
 
+### Phase 3→4 遷移レビュー（必須 — ユーザー確認前に完了すること）
+
+> **目的**: Phase 3 の全設計ID（SC-xxx, API-xxx, E-xxx）が Phase 4 詳細設計（CL-xxx, TBL-xxx, SEQ-xxx）に漏れなく展開されているか検証する。
+
+**照合対象**:
+- 入力A: `phase3-基本設計/3_承認済み成果物/` 配下（画面設計書、API基本仕様書、論理ER）
+- 入力B: `phase4-詳細設計/3_Work in progress/` 配下（クラス設計、API内部仕様、DB物理設計、シーケンス設計）
+
+**実施方法**: `review-execution` スキルの「Phase 3→4 遷移レビュー」テンプレートに従い、Taskツールでレビュワーを起動。
+
+**PASS基準**:
+- SC→CL: 100%
+- E→TBL: 100%
+- API→SEQ: 100%
+
+未達の場合は成果物を修正し、再照合してからユーザー確認に進むこと。
+
 ### Step 20｜ユーザーレビュー・承認（フェーズ完了）
 
 > **重要**: フェーズ4の全成果物をまとめてユーザーにレビュー依頼し、承認を得る

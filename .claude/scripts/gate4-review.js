@@ -36,7 +36,7 @@ function checkGate4(reviewFilePath) {
   const content = readFileSync(reviewFilePath, 'utf-8');
 
   // Check 2: 最低文字数チェック（空に近いファイル防止）
-  const MIN_REVIEW_LENGTH = 200;
+  const MIN_REVIEW_LENGTH = 500;
   if (content.length >= MIN_REVIEW_LENGTH) {
     console.log(`✓ レビュー報告書の文字数: ${content.length}文字（最低${MIN_REVIEW_LENGTH}文字: OK）`);
   } else {
@@ -111,6 +111,29 @@ function checkGate4(reviewFilePath) {
     console.log('✓ 指摘サマリーの記載あり');
   } else {
     console.log('⚠ 指摘サマリー（Critical/Major件数等）がありません');
+  }
+
+  // Check 9: 照合証跡チェック（v15: 照合型改革）
+  console.log('\n--- 照合レビュー証跡チェック ---');
+  const hasUpstreamRef = /入力A|上流成果物|照合対象|あるべき姿/.test(content);
+  const hasIdPattern = /(?:SCR|API|TBL|FR|IF|DAT|SC|CL|SEQ|E|NFR|BR)-\d{2,4}/.test(content);
+  const hasCoverage = /\d+件中\d+件|\d+\/\d+.*(?:\d+%|%)/.test(content);
+
+  if (hasUpstreamRef && hasIdPattern && hasCoverage) {
+    console.log('✓ 照合レビューの証跡あり（上流参照 + ID抽出 + カバレッジ計算）');
+  } else {
+    console.log('⚠ 照合レビューの証跡が不完全です（WARNING — FAILにはしません）');
+    if (!hasUpstreamRef) console.log('   - 上流成果物（入力A）の参照が見つかりません');
+    if (!hasIdPattern) console.log('   - 仕様ID（SCR-xxx, API-xxx等）が見つかりません');
+    if (!hasCoverage) console.log('   - カバレッジ（XX件中YY件）が見つかりません');
+  }
+
+  // Check 10: 「問題なし」過剰使用検出（v15）
+  const okPhrases = (content.match(/問題な[いし]|特に問題|概ね一致|全体的に良好/g) || []).length;
+  if (okPhrases > 3) {
+    console.log(`⚠ 曖昧な肯定表現が多すぎます（${okPhrases}回）— 照合結果は件数で報告してください（WARNING）`);
+  } else {
+    console.log('✓ 曖昧な肯定表現の過剰使用なし');
   }
 
   // Check 8: レビュー対象ファイルの実在チェック（v4: A-05対応）

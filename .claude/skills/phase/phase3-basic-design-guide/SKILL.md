@@ -565,6 +565,24 @@ cp -r "プロジェクト/phase3-基本設計/3_Work in progress/プロトタイ
 
 ---
 
+### Phase 2→3 遷移レビュー（必須 — ユーザー確認前に完了すること）
+
+> **目的**: Phase 2 の全要件ID（SCR-xxx, IF-xxx, DAT-xxx, FR-xxx）が Phase 3 設計（SC-xxx, API-xxx, E-xxx）に漏れなく反映されているか検証する。
+
+**照合対象**:
+- 入力A: `phase2-要件定義/3_承認済み成果物/` 配下（機能要求一覧、画面要求一覧、外部IF確認シート、データ要求一覧）
+- 入力B: `phase3-基本設計/3_Work in progress/` 配下（画面設計書、画面遷移図、API基本仕様書、論理ER）
+
+**実施方法**: `review-execution` スキルの「Phase 2→3 遷移レビュー」テンプレートに従い、Taskツールでレビュワーを起動。
+
+**PASS基準**:
+- SCR→SC: 100%
+- IF→API: 100%
+- DAT→E: 100%
+- FR→SC/API/E: 90%以上
+
+未達の場合は成果物を修正し、再照合してからユーザー確認に進むこと。
+
 ### Step 18｜最終レビューとユーザー承認
 
 > **Gate 4**: `node .claude/scripts/gate4-review.js <review-file-path>` — PASSED でなければユーザー確認に進まない。
@@ -601,9 +619,10 @@ cp -r "プロジェクト/phase3-基本設計/3_Work in progress/プロトタイ
 
 > **Gate 6**: `node .claude/scripts/gate6-phase-complete.js 3` — PASSED 後にフォルダリネームを実行。
 
-### Step 19｜開発引継ぎマニフェスト生成
+### Step 19｜開発引継ぎマニフェスト生成（スキップ不可）
 
 > **目的**: Phase 5で The Mesh に登録すべき成果物を明確にし、ユーザー承認を得る
+> **重要**: このステップは**スキップ不可**。マニフェストが生成・承認されていない場合、Gate 6（フェーズ完了ゲート）でFAILとなる。Phase 5の開発品質はマニフェストの正確性に依存するため、省略は許可されない。
 
 #### 19-1. マニフェスト生成
 
