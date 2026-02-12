@@ -188,6 +188,28 @@ mkdir -p .task-handoff
 cp .claude/templates/external-framework/task-instruction-development.md .task-handoff/Task-DEV-001.md
 ```
 
+##### A-2.3. プロトタイプ・成果物の事前コピー確認
+
+> **重要**: `invoke-external-framework.js` の Step 6.6 で自動コピーされるが、事前確認を推奨。
+
+以下を確認すること：
+1. Phase 3/4 の `3_承認済み成果物/` フォルダが存在する
+2. `development-handoff.json` が生成・承認済み（Gate 6 で必須化）
+3. プロトタイプフォルダ（`3_承認済み成果物/プロトタイプ/`）が存在する（プロトタイプありの場合）
+
+```bash
+# マニフェストが未生成の場合、先に生成・承認する
+node .claude/scripts/generate-handoff-manifest.js 3
+node .claude/scripts/generate-handoff-manifest.js 3 --approve
+node .claude/scripts/generate-handoff-manifest.js 4
+node .claude/scripts/generate-handoff-manifest.js 4 --approve
+```
+
+> invoke-external-framework.js は実行時に以下を自動実行する:
+> - マニフェスト記載ファイルを NickQ-dev の `projects/{slug}/specs/phase3/`, `specs/phase4/` にコピー
+> - プロトタイプを `specs/phase3/prototype/` にコピー
+> - `spec-summary.json`（仕様ID集計）を生成・配置
+
 ##### A-2.5. 外部FW連携開始
 
 ```bash
@@ -228,21 +250,37 @@ node .claude/scripts/external-fw-complete.js Task-DEV-001
 |-----------------|-------------------|------|
 | `src/` | `1_開発/納品物/` | ソースコード一式 |
 | `integration-tests/` | `2_結合テスト/` | 結合テスト結果報告書・evidence |
-| `system-tests/` | `3_システムテスト/` | システムテスト結果報告書・evidence |
+| `system-tests/` | `3_システムテスト/` | システムテスト結果報告書・evidence・mandatory-screenshots |
+| `evidence/` | `evidence/` | tool-usage-log.json, spec-verification.json |
+| `reviews/` | `reviews/` | code-review-result.md, security-review-result.md, test-review-result.md |
 | `.test-quality-metrics.json` | `1_開発/` | 品質メトリクス |
+| `.gates/` | `.gates/` | NickQ-dev Gate 5-1〜5-8 結果（Gate 5 クロスチェック用） |
 
 ```bash
 # NickQ-dev のプロジェクトパス（invoke-external-framework.js の出力で確認）
 NICKQ_DEV_PROJECT="[NickQ-devパス]/projects/[slug]"
+WIP="PJXXX_プロジェクト名/phase5-開発テスト/3_Work in progress"
 
 # 開発成果物
-cp -r "$NICKQ_DEV_PROJECT/src/"* "PJXXX_プロジェクト名/phase5-開発テスト/3_Work in progress/1_開発/納品物/"
+cp -r "$NICKQ_DEV_PROJECT/src/"* "$WIP/1_開発/納品物/"
 
 # 結合テスト成果物
-cp -r "$NICKQ_DEV_PROJECT/integration-tests/"* "PJXXX_プロジェクト名/phase5-開発テスト/3_Work in progress/2_結合テスト/"
+cp -r "$NICKQ_DEV_PROJECT/integration-tests/"* "$WIP/2_結合テスト/"
 
 # システムテスト成果物（mandatory-screenshots 含む）
-cp -r "$NICKQ_DEV_PROJECT/system-tests/"* "PJXXX_プロジェクト名/phase5-開発テスト/3_Work in progress/3_システムテスト/"
+cp -r "$NICKQ_DEV_PROJECT/system-tests/"* "$WIP/3_システムテスト/"
+
+# テスト実行証跡（Gate 5 が検証する）
+cp -r "$NICKQ_DEV_PROJECT/evidence/" "$WIP/evidence/"
+
+# レビュー結果
+cp -r "$NICKQ_DEV_PROJECT/reviews/" "$WIP/reviews/"
+
+# 品質メトリクス
+cp "$NICKQ_DEV_PROJECT/.test-quality-metrics.json" "$WIP/1_開発/"
+
+# NickQ-dev ゲート結果（Gate 5 クロスチェック用）
+cp -r "$NICKQ_DEV_PROJECT/.gates/" "$WIP/.gates/"
 ```
 
 **Step 4以降へスキップ**（結合テスト準備から継続）

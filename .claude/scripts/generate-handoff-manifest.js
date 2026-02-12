@@ -109,6 +109,66 @@ function scanDirectory(dirPath, excludePatterns, excludeFolders, relativePath = 
   return { files, excluded };
 }
 
+// 承認済み成果物の.mdファイルから仕様ID（SCR-/API-/TBL-）を抽出
+function extractSpecIds(approvedPath, files) {
+  const screens = new Set();
+  const apis = new Set();
+  const tables = new Set();
+
+  for (const file of files) {
+    if (!file.endsWith('.md')) continue;
+    const filePath = join(approvedPath, file);
+    try {
+      const content = readFileSync(filePath, 'utf-8');
+      const scrMatches = content.match(/SCR-\d+/g);
+      if (scrMatches) scrMatches.forEach(id => screens.add(id));
+      const apiMatches = content.match(/API-\d+/g);
+      if (apiMatches) apiMatches.forEach(id => apis.add(id));
+      const tblMatches = content.match(/TBL-\d+/g);
+      if (tblMatches) tblMatches.forEach(id => tables.add(id));
+    } catch (e) { /* skip unreadable files */ }
+  }
+
+  return {
+    screens: { ids: [...screens].sort(), total: screens.size },
+    apis: { ids: [...apis].sort(), total: apis.size },
+    tables: { ids: [...tables].sort(), total: tables.size },
+    counts: {
+      screens: screens.size,
+      apis: apis.size,
+      tables: tables.size,
+      total: screens.size + apis.size + tables.size
+    }
+  };
+}
+
+// ファイル一覧からセマンティックな仕様書マッピングを生成
+// NickQ-dev の detectSpecFiles() がマニフェスト優先で使用する
+function extractSpecFilesMapping(files, phaseNumber) {
+  const mapping = {};
+  const patterns = phaseNumber === 3
+    ? [
+        { key: 'screenDesign', pattern: /画面(設計書|仕様書)/ },
+        { key: 'screenTransition', pattern: /画面遷移/ },
+        { key: 'archDesign', pattern: /方式設計書/ },
+        { key: 'testBasicDesign', pattern: /テスト基本設計/ },
+      ]
+    : [
+        { key: 'classDesign', pattern: /クラス(設計|モジュール仕様)/ },
+        { key: 'apiSpec', pattern: /API.*(仕様|設計)/ },
+        { key: 'dbDesign', pattern: /DB.*(設計|物理)/ },
+        { key: 'utSpec', pattern: /UT仕様/ },
+        { key: 'screenDetailSpec', pattern: /画面(詳細|Detail)/ },
+      ];
+
+  for (const { key, pattern } of patterns) {
+    const match = files.find(f => pattern.test(f));
+    if (match) mapping[key] = match;
+  }
+
+  return Object.keys(mapping).length > 0 ? mapping : null;
+}
+
 // プロジェクトルートを探す
 function findProjectRoot(startPath) {
   let dir = startPath || process.cwd();
@@ -151,8 +211,14 @@ function generateManifest(phaseNumber, projectPath) {
   const config = loadExcludePatterns();
   const result = scanDirectory(approvedPath, config.excludePatterns, config.excludeFolders);
 
+  // 仕様IDの抽出（specSummary）
+  const specSummary = extractSpecIds(approvedPath, result.files);
+
+  // セマンティック仕様書マッピング（NickQ-dev detectSpecFiles 用）
+  const specFiles = extractSpecFilesMapping(result.files, phaseNumber);
+
   const manifest = {
-    version: '1.0.0',
+    version: '1.2.0',
     generatedAt: new Date().toISOString(),
     phase: phaseNumber,
     phaseName: phaseName,
@@ -163,7 +229,9 @@ function generateManifest(phaseNumber, projectPath) {
     files: result.files.sort(),
     excluded: result.excluded,
     totalFiles: result.files.length,
-    totalExcluded: result.excluded.length
+    totalExcluded: result.excluded.length,
+    specSummary: specSummary,
+    specFiles: specFiles
   };
 
   return manifest;
@@ -184,6 +252,16 @@ function displayManifest(manifest) {
     console.log(`  ✓ ${file}`);
   });
   console.log('');
+
+  if (manifest.specSummary && manifest.specSummary.counts) {
+    const c = manifest.specSummary.counts;
+    console.log(`■ 仕様サマリー`);
+    console.log(`  画面ID (SCR-): ${c.screens}件`);
+    console.log(`  API ID (API-): ${c.apis}件`);
+    console.log(`  テーブルID (TBL-): ${c.tables}件`);
+    console.log(`  合計: ${c.total}件`);
+    console.log('');
+  }
 
   if (manifest.excluded.length > 0) {
     console.log(`■ 除外（開発に不要）（${manifest.totalExcluded}件）`);

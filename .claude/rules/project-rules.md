@@ -24,7 +24,7 @@
 | TDDワークフロー | DESIGN → TEST(RED) → IMPLEMENT(GREEN) → REFACTOR |
 | レビュープロセス | 作成者とレビュアーの分離、PASS/FAIL判定基準 |
 | テスト実行方式 | Playwright MCP必須、コードベース検証禁止、BLOCKED禁止 |
-| 品質ゲート | Gate 5 の全サブゲート（5A〜5G） |
+| 品質ゲート | Gate 5 の全サブゲート（5A〜5I） |
 
 ### 参考ドキュメント受領時のルール
 
@@ -103,6 +103,48 @@
 - 「コードレビューの結果、正しく実装されていると判断」
 - 「ソースコードを確認し、期待通りの動作をすると推定」
 - 「単体テストが通っているため、結合も正しいと推定」
+
+### 原則2: 照合型レビュー（v14: 照合型改革）
+
+> **レビューは「入力A（あるべき姿）と入力B（実際の姿）を照らし合わせて齟齬を見つける比較タスク」として実施する。**
+
+- チェックリスト（✓/✗）や数値質問（何件？）ではなく、2つの文書の照合で齟齬を検出する
+- レビュワーは「全体的に問題なし」「概ね一致」という表現を**禁止**
+- 齟齬があれば FAIL → 修正 → 再照合。齟齬0件で PASS
+
+### 原則3: 独立検証（二重チェック設計）
+
+> **NickQ-systemのゲート・レビューは、NickQ-devの結果を信頼しない。**
+
+- NickQ-dev（Gate 5-1〜5-8）の結果を参照してPASS判定することは禁止
+- NickQ-system（Gate 5A〜5I）は成果物を**直接検証**する
+- code-reviewer / test-reviewer のレビュー結果を「既にPASSしている」として省略禁止
+
+### 原則4: 存在≠正しさ
+
+> **「ファイルが存在する」ことは「内容が正しい」ことを意味しない。**
+
+- 「テストファイルが存在する」≠「テストが正しく動作する」
+- 「スクリーンショットが存在する」≠「正しい画面を撮影した」
+- 「レビュー報告書が存在する」≠「レビューが適切に実施された」
+- ゲートチェックは存在確認に加え、内容の妥当性検証を含む
+
+### 原則5: 仕様ID完全性
+
+> **仕様書に定義された全ID（SCR-/API-/TBL-）が実装・テストに反映されていること。**
+
+- Phase 3/4 完了時に `development-handoff.json` の `specSummary` で仕様ID件数を記録
+- Phase 5 完了時に Gate 5I（仕様カバレッジ率）で機械的に検証
+- カバレッジ率80%未満で FAIL
+
+### 原則6: 未実装 = BLOCKED
+
+> **仕様書に定義されている機能が未実装であること自体がバグである。**
+
+- テスト対象機能が未実装の場合、テスト結果は「BLOCKED」に分類する
+- 「未実装のためテスト不要」「未実装のためSKIP」は**禁止**
+- BLOCKED発生時はバグ起票（BUG-xx-xxx）し、修正後にテスト再実行
+- BLOCKED件数が1件以上ある状態でテストフェーズの完了を認めない
 
 ---
 
@@ -213,7 +255,7 @@ node .claude/scripts/gate4-review.js <review-file-path>
 |---------|---------|
 | レビュー報告書存在 | ファイル存在確認 |
 | 「形式レビュー」「内容レビュー」両方記載 | 文字列パターン検索 |
-| **最低文字数200** | **報告書本文が200文字以上（v4追加）** |
+| **最低文字数500** | **報告書本文が500文字以上（v4追加、v13: 200→500）** |
 | **PASS/FAIL判定記載** | **「レビュー結果: PASS/FAIL」パターン必須（v4追加）** |
 | **チェックリストテーブル必須** | **マークダウンテーブルが最低1つ存在（v4追加）** |
 | **レビュー対象ファイル実在** | **報告書記載のファイルパスが実際に存在（v4追加）** |
@@ -249,7 +291,7 @@ node .claude/scripts/gate4-5-test-environment.js <project-path>
 node .claude/scripts/gate5-quality.js <project-path>
 ```
 
-Gate 5は**Gate 5A（基本品質）**、**Gate 5B（ブラウザテスト）**、**Gate 5C（モック禁止）**、**Gate 5D（エンドポイント完全性）**、**Gate 5E（FE実装完全性）**、**Gate 5F（テスト品質メトリクス）**、**Gate 5G（テストケースID突合）**、**Gate 5H（IT実行証跡）**のサブゲートで構成される。
+Gate 5は**Gate 5A（基本品質）**、**Gate 5B（ブラウザテスト）**、**Gate 5C（モック禁止）**、**Gate 5D（エンドポイント完全性）**、**Gate 5E（FE実装完全性）**、**Gate 5F（テスト品質メトリクス）**、**Gate 5G（テストケースID突合）**、**Gate 5H（IT実行証跡）**、**Gate 5I（仕様カバレッジ率）**のサブゲートで構成される。
 
 > **設計意図**: Gate 5（5A〜5H）はNickQ-devのゲート（Gate 5-1〜5-8）とは**独立した検証**である。NickQ-devの結果を信頼せず、成果物を直接検証する。これは意図的な二重チェック設計であり、NickQ-devがゲートをすり抜けた場合のセーフティネットとして機能する。
 
@@ -263,6 +305,7 @@ Gate 5は**Gate 5A（基本品質）**、**Gate 5B（ブラウザテスト）**�
 | Gate 5F | .test-quality-metrics.json存在、blocked=0、codeReviewOnlyTests=0、報告書クロスチェック | gate5-quality.js |
 | Gate 5G | テスト仕様書の全ID（IT-XXX/ST-XXX）⊆ 結果報告書のID | gate5-quality.js |
 | Gate 5H | 結合テスト報告書にHTTPステータスコード、ITエビデンス実在、環境情報（WARNING） | gate5-quality.js |
+| Gate 5I | spec-summary.json の全仕様ID vs ソースコード/テストの全IDを機械的突合（閾値80%） | gate5-quality.js |
 
 > **詳細**: 各サブゲートのチェック項目詳細は `gate5-quality.js` のソースコードを参照。
 > **必須SS保存先**: `evidence/mandatory-screenshots/`（root.png, login-page.png, after-login.png, after-reload-*.png, destructive-test-*.png）
@@ -482,6 +525,7 @@ Phase 7 完了後、プロジェクトは「保守状態」に移行する。保
 | Gate 5F | inspector で `.test-quality-metrics.json` を生成する。BLOCKED件数・コードレビューのみテストを0にする |
 | Gate 5G | テスト仕様書の全テストケースIDが結果報告書に記載され、各IDにPASS/FAIL判定が紐づくよう全テストを実行する |
 | Gate 5H | 結合テスト結果報告書にHTTPステータスコードを記載する。ITエビデンスディレクトリに実行ログを保存する |
+| Gate 5I | spec-summary.json を配置する（invoke-external-framework.js Step 6.6 で自動生成）。ソースコード内に仕様IDを含める（コメント等）。カバレッジ率80%以上にする |
 | Gate 6 | 未完了タスクを完了させる |
 
 ---

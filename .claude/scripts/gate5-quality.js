@@ -82,9 +82,15 @@ function findSourceFiles(dir, extensions = ['.ts', '.tsx', '.js', '.jsx']) {
 
 function findMandatoryScreenshotsDir(projectPath) {
   const possiblePaths = [
+    // NickQ-dev 直接構造（v15: R-2追加）
+    join(projectPath, 'system-tests', 'evidence', 'mandatory-screenshots'),
+    join(projectPath, 'evidence', 'mandatory-screenshots'),
+    // NickQ-system Step A-5 コピー先構造
+    join(projectPath, '3_システムテスト', 'evidence', 'mandatory-screenshots'),
+    // レガシー構造
     join(projectPath, 'テスト結果', 'システムテスト', 'evidence', 'mandatory-screenshots'),
     join(projectPath, 'phase5-開発テスト', '3_Work in progress', 'テスト結果', 'システムテスト', 'evidence', 'mandatory-screenshots'),
-    join(projectPath, 'プロジェクト', 'phase5-開発テスト', '3_Work in progress', 'テスト結果', 'システムテスト', 'evidence', 'mandatory-screenshots'),
+    join(projectPath, 'phase5-開発テスト', '3_Work in progress', '3_システムテスト', 'evidence', 'mandatory-screenshots'),
   ];
 
   for (const p of possiblePaths) {
@@ -369,8 +375,10 @@ function checkGate5Browser(projectPath) {
 
       // G-21(v7): tool-usage-log.json との Playwright コマンドクロスチェック
       const toolLogCandidates = [
-        join(projectPath, 'テスト結果', 'システムテスト', 'evidence', 'tool-usage-log.json'),
         join(projectPath, 'evidence', 'tool-usage-log.json'),
+        join(projectPath, 'system-tests', 'evidence', 'tool-usage-log.json'),
+        join(projectPath, '3_システムテスト', 'evidence', 'tool-usage-log.json'),
+        join(projectPath, 'テスト結果', 'システムテスト', 'evidence', 'tool-usage-log.json'),
       ];
       const toolLogPath = toolLogCandidates.find(p => existsSync(p));
       if (toolLogPath) {
@@ -518,6 +526,8 @@ function checkToolUsageLog(projectPath) {
 
   const candidatePaths = [
     join(projectPath, 'evidence', 'tool-usage-log.json'),
+    join(projectPath, 'system-tests', 'evidence', 'tool-usage-log.json'),
+    join(projectPath, '3_システムテスト', 'evidence', 'tool-usage-log.json'),
     join(projectPath, 'テスト結果', 'システムテスト', 'evidence', 'tool-usage-log.json'),
   ];
   let logPath = candidatePaths.find(p => existsSync(p));
@@ -1665,9 +1675,14 @@ function checkGate5G(projectPath) {
 
 function findITEvidenceDir(projectPath) {
   const possiblePaths = [
+    // NickQ-dev 直接構造（v15: R-2追加）
+    join(projectPath, 'integration-tests', 'evidence'),
+    // NickQ-system Step A-5 コピー先構造
+    join(projectPath, '2_結合テスト', 'evidence'),
+    // レガシー構造
     join(projectPath, 'テスト結果', '結合テスト', 'evidence'),
     join(projectPath, 'phase5-開発テスト', '3_Work in progress', 'テスト結果', '結合テスト', 'evidence'),
-    join(projectPath, 'プロジェクト', 'phase5-開発テスト', '3_Work in progress', 'テスト結果', '結合テスト', 'evidence'),
+    join(projectPath, 'phase5-開発テスト', '3_Work in progress', '2_結合テスト', 'evidence'),
   ];
   for (const p of possiblePaths) {
     if (existsSync(p)) return p;
@@ -1806,6 +1821,141 @@ function checkGate5H(projectPath) {
   }
 
   return { passed, errors };
+}
+
+/**
+ * Gate 5I: 仕様カバレッジ率チェック（v13: 抜本改革対応）
+ *
+ * spec-summary.json の全仕様ID vs ソースコード内の全IDを機械的に突合。
+ * NickQ-dev G5-2-C15（spec-verification.json, 90%）とは独立した二重チェック。
+ * 閾値: 80%未満で FAIL。
+ */
+function checkGate5I(projectPath) {
+  console.log('\n--- Gate 5I: 仕様カバレッジ率チェック（v13） ---');
+  const errors = [];
+  let passed = true;
+  let skipped = false;
+
+  // spec-summary.json の検索
+  const specSummaryPaths = [
+    join(projectPath, 'specs', 'spec-summary.json'),
+    join(projectPath, '..', 'specs', 'spec-summary.json'),
+  ];
+
+  // フォールバック: プロジェクトルートからも探す
+  const projectRoot = findProjectRoot(projectPath);
+  if (projectRoot) {
+    specSummaryPaths.push(
+      join(projectRoot, 'phase3-基本設計', '3_承認済み成果物', 'development-handoff.json'),
+    );
+  }
+
+  let specSummary = null;
+  for (const p of specSummaryPaths) {
+    if (existsSync(p)) {
+      try {
+        const data = JSON.parse(readFileSync(p, 'utf-8'));
+        // spec-summary.json 形式
+        if (data.allIds) {
+          specSummary = data;
+          console.log(`✓ spec-summary.json 読み込み: ${p}`);
+          break;
+        }
+        // development-handoff.json のspecSummary形式
+        if (data.specSummary && data.specSummary.counts) {
+          specSummary = {
+            screens: data.specSummary.screens,
+            apis: data.specSummary.apis,
+            tables: data.specSummary.tables,
+            allIds: [
+              ...(data.specSummary.screens?.ids || []),
+              ...(data.specSummary.apis?.ids || []),
+              ...(data.specSummary.tables?.ids || []),
+            ],
+            totalSpecItems: data.specSummary.counts.total,
+          };
+          console.log(`✓ development-handoff.json からspecSummary読み込み: ${p}`);
+          break;
+        }
+      } catch (e) { /* try next */ }
+    }
+  }
+
+  if (!specSummary || !specSummary.allIds || specSummary.allIds.length === 0) {
+    console.log('⚠ spec-summary.json が見つからないか、仕様IDが0件です（Gate 5I スキップ）');
+    console.log('  NickQ-system の invoke-external-framework.js Step 6.6 で自動生成されます');
+    return { passed: true, errors: [], skipped: true };
+  }
+
+  const allSpecIds = specSummary.allIds;
+  console.log(`  仕様ID総数: ${allSpecIds.length}件（SCR: ${specSummary.screens?.total || 0}, API: ${specSummary.apis?.total || 0}, TBL: ${specSummary.tables?.total || 0}）`);
+
+  // ソースコードから仕様IDを抽出
+  const srcDirs = [
+    join(projectPath, 'src'),
+    join(projectPath, 'apps'),
+  ];
+
+  const foundIds = new Set();
+  for (const srcDir of srcDirs) {
+    if (!existsSync(srcDir)) continue;
+    const srcFiles = findSourceFiles(srcDir, ['.ts', '.tsx', '.js', '.jsx', '.vue', '.svelte', '.html', '.css']);
+    for (const file of srcFiles) {
+      try {
+        const content = readFileSync(file, 'utf-8');
+        for (const specId of allSpecIds) {
+          if (content.includes(specId)) {
+            foundIds.add(specId);
+          }
+        }
+      } catch (e) { /* skip unreadable files */ }
+    }
+  }
+
+  // テストコードからも検索（テスト仕様書にIDが含まれている場合）
+  const testDirs = [
+    join(projectPath, 'integration-tests'),
+    join(projectPath, 'system-tests'),
+    join(projectPath, 'tests'),
+  ];
+  for (const testDir of testDirs) {
+    if (!existsSync(testDir)) continue;
+    const testFiles = findSourceFiles(testDir, ['.ts', '.tsx', '.js', '.jsx', '.md']);
+    for (const file of testFiles) {
+      try {
+        const content = readFileSync(file, 'utf-8');
+        for (const specId of allSpecIds) {
+          if (content.includes(specId)) {
+            foundIds.add(specId);
+          }
+        }
+      } catch (e) { /* skip */ }
+    }
+  }
+
+  const coverageRate = allSpecIds.length > 0
+    ? Math.round((foundIds.size / allSpecIds.length) * 100)
+    : 0;
+
+  const THRESHOLD = 80;
+  console.log(`  ソースコード/テスト内で参照されている仕様ID: ${foundIds.size}/${allSpecIds.length}件`);
+  console.log(`  仕様カバレッジ率: ${coverageRate}%（閾値: ${THRESHOLD}%）`);
+
+  if (coverageRate >= THRESHOLD) {
+    console.log(`✓ Gate 5I PASSED: 仕様カバレッジ率 ${coverageRate}% ≥ ${THRESHOLD}%`);
+  } else {
+    console.log(`❌ Gate 5I FAILED: 仕様カバレッジ率 ${coverageRate}% < ${THRESHOLD}%`);
+    const missingIds = allSpecIds.filter(id => !foundIds.has(id));
+    console.log(`  未カバー仕様ID（${missingIds.length}件）:`);
+    missingIds.slice(0, 20).forEach(id => console.log(`    - ${id}`));
+    if (missingIds.length > 20) {
+      console.log(`    ... 他 ${missingIds.length - 20}件`);
+    }
+    passed = false;
+    errors.push(`仕様カバレッジ率 ${coverageRate}% が閾値 ${THRESHOLD}% を下回っています（未カバー: ${missingIds.length}件）`);
+  }
+
+  return { passed, errors, skipped };
 }
 
 function checkGate5(projectPath) {
@@ -2081,11 +2231,19 @@ function checkGate5(projectPath) {
     errors.push(...itEvidenceResult.errors);
   }
 
+  // Gate 5I: 仕様カバレッジ率チェック（v13: 抜本改革対応）
+  const specCovResult = checkGate5I(projectPath);
+  if (!specCovResult.passed) {
+    passed = false;
+    errors.push(...specCovResult.errors);
+  }
+
   // スキップ集計（v4: A-07/A-08対応）
   const skipResults = [
     { name: '5E', result: implResult },
     { name: '5G', result: idMatchResult },
     { name: '5H', result: itEvidenceResult },
+    { name: '5I', result: specCovResult },
   ];
   const skippedGates = skipResults.filter(s => s.result.skipped);
   if (skippedGates.length >= 2) {

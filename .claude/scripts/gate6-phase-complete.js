@@ -136,6 +136,57 @@ function checkGate6(phaseNumber) {
     errors.push('4_ユーザ確認フォルダを作成し、成果物をコピーしてください');
   }
 
+  // Check 2.5: Phase 3/4 完了時の development-handoff.json 必須チェック
+  if (phaseNumber === 3 || phaseNumber === 4) {
+    console.log('\n--- development-handoff.json 必須チェック ---');
+    const approvedPath = join(phasePath, '3_承認済み成果物');
+    const manifestPath = join(approvedPath, 'development-handoff.json');
+
+    if (existsSync(manifestPath)) {
+      try {
+        const manifest = JSON.parse(readFileSync(manifestPath, 'utf-8'));
+
+        // status チェック
+        if (manifest.status === 'approved') {
+          console.log(`✓ マニフェスト承認済み（${manifest.approvedAt}）`);
+        } else {
+          console.log(`❌ マニフェストが未承認です（status: ${manifest.status}）`);
+          console.log('   node .claude/scripts/generate-handoff-manifest.js ' + phaseNumber + ' --approve で承認してください');
+          passed = false;
+          errors.push('development-handoff.json が未承認です');
+        }
+
+        // specSummary チェック
+        if (manifest.specSummary && manifest.specSummary.counts && manifest.specSummary.counts.total > 0) {
+          const c = manifest.specSummary.counts;
+          console.log(`✓ 仕様サマリーあり（画面${c.screens}, API${c.apis}, テーブル${c.tables}, 合計${c.total}）`);
+        } else {
+          console.log('⚠ 仕様サマリー（specSummary）が空または未生成です');
+          console.log('  マニフェストを再生成してください: node .claude/scripts/generate-handoff-manifest.js ' + phaseNumber);
+        }
+
+        // ファイル数チェック
+        if (manifest.totalFiles > 0) {
+          console.log(`✓ マニフェストファイル数: ${manifest.totalFiles}件`);
+        } else {
+          console.log('❌ マニフェストにファイルが含まれていません');
+          passed = false;
+          errors.push('development-handoff.json にファイルが含まれていません');
+        }
+      } catch (e) {
+        console.log(`❌ development-handoff.json の解析に失敗: ${e.message}`);
+        passed = false;
+        errors.push('development-handoff.json が不正な形式です');
+      }
+    } else {
+      console.log(`❌ development-handoff.json が存在しません: ${manifestPath}`);
+      console.log('   Phase ' + phaseNumber + ' 完了前にマニフェストを生成してください:');
+      console.log('   node .claude/scripts/generate-handoff-manifest.js ' + phaseNumber);
+      passed = false;
+      errors.push('development-handoff.json が存在しません。マニフェストを生成してください。');
+    }
+  }
+
   // Check 3: WBS完了タスクの成果物パス実在チェック（v12: G-04/BYPASS-08）
   if (existsSync(wbsPath)) {
     console.log('\n--- WBS成果物パス突合チェック（v12: G-04/BYPASS-08） ---');

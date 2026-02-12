@@ -38,68 +38,97 @@ Phase 3/4（基本設計・詳細設計）の成果物に基づき、システ�
 
 ---
 
-## コンテキストファイル
+## コンテキストファイル（NickQ-dev パス）
 
-### Phase 3（基本設計）
+> NickQ-system の invoke-external-framework.js が Phase 3/4 成果物を以下のパスに自動コピー済み。
+> 実ファイル名はプロジェクトごとに異なる。`.project-config.json` のパス変数で解決すること。
+
+### Phase 3（基本設計）— `specs/phase3/` 配下
+| パス変数 | デフォルトファイル名 | 説明 |
+|---------|---------------------|------|
+| `${SCREEN_DESIGN_SPEC}` | `specs/phase3/*画面仕様書*.md` | 画面設計（SCR-ID定義） |
+| `${SCREEN_TRANSITION_SPEC}` | `specs/phase3/*画面遷移*.md` | 画面遷移・URL体系 |
+| — | `specs/phase3/*方式設計書*.md` | 技術スタック定義 |
+| — | `specs/phase3/*テスト基本設計*.md` | テスト方針・品質基準 |
+
+### Phase 4（詳細設計）— `specs/phase4/` 配下
+| パス変数 | デフォルトファイル名 | 説明 |
+|---------|---------------------|------|
+| `${API_SPEC}` | `specs/phase4/*API*仕様*.md` | API詳細仕様（エンドポイント定義） |
+| `${DB_DESIGN_SPEC}` | `specs/phase4/*DB*設計*.md` | DB物理設計（テーブル・カラム・制約） |
+| `${CLASS_DESIGN_SPEC}` | `specs/phase4/*クラス設計*.md` | クラス設計・モジュール構成 |
+| `${UT_SPEC}` | `specs/phase4/*UT仕様*.md` | ユニットテスト観点 |
+
+### マニフェスト・仕様サマリー
 | ファイル | 説明 |
 |---------|------|
-| `phase3-基本設計/3_承認済み成果物/01_システム構成図.md` | 全体アーキテクチャ |
-| `phase3-基本設計/3_承認済み成果物/05_画面仕様書.md` | 画面設計 |
-| `phase3-基本設計/3_承認済み成果物/07_API基本仕様書.md` | API設計 |
+| `specs/phase3/development-handoff.json` | Phase 3 マニフェスト（ファイル一覧 + specFiles マッピング） |
+| `specs/phase4/development-handoff.json` | Phase 4 マニフェスト（ファイル一覧 + specFiles マッピング） |
+| `specs/spec-summary.json` | 仕様ID集計（SCR-/API-/TBL- の全IDと件数） |
+| `specs/endpoint-spec.json` | エンドポイント定義（CUDカバレッジ検証用） |
 
-### Phase 4（詳細設計）
+> spec-summary.json には画面ID(SCR-)、API ID(API-)、テーブルID(TBL-)の全IDと件数が含まれる。開発完了時に全IDがカバーされていること。
+
+### プロトタイプ — `specs/phase3/prototype/` 配下
 | ファイル | 説明 |
 |---------|------|
-| `phase4-詳細設計/3_承認済み成果物/01_API詳細仕様書.md` | API詳細設計 |
-| `phase4-詳細設計/3_承認済み成果物/02_DB詳細設計書.md` | DB設計 |
-| `phase4-詳細設計/3_承認済み成果物/03_画面詳細仕様書.md` | 画面詳細設計 |
+| `specs/phase3/prototype/` | プロトタイプ一式（NickQ-systemが自動コピー） |
+| `specs/phase3/prototype/package.json` | プロトタイプ依存関係（技術スタック検出用） |
+| `specs/phase3/prototype/src/templates/` | 画面テンプレート（流用対象） |
+| `specs/phase3/prototype/design/` | デザイントークン・画面マッピング |
 
-### テスト関連仕様（Phase 3/4）
-| ファイル | 説明 |
-|---------|------|
-| `phase3-基本設計/3_承認済み成果物/12_テスト基本設計.md` | テスト方針・品質基準 |
-| `phase4-詳細設計/3_承認済み成果物/16_UT仕様.md` | ユニットテスト仕様 |
+> **プロトタイプ流用ルール**: プロトタイプが存在する場合、そのフロントエンド資産（テンプレート、CSS、デザイントークン）を必ず流用すること。プロトタイプの技術スタックと異なるフレームワークで作り直すことは**禁止**。
 
-### テスト仕様書テンプレート
+### テスト仕様書テンプレート（NickQ-system 参照）
 | ファイル | 説明 |
 |---------|------|
 | `.claude/docs/成果物テンプレート/05_開発テスト/結合テスト仕様書.md` | 結合テスト仕様書テンプレート（ITa/ITb） |
 | `.claude/docs/成果物テンプレート/05_開発テスト/システムテスト仕様書.md` | システムテスト仕様書テンプレート（Playwright MCP必須） |
 
-### データ移行仕様（Phase 4）※移行対象がある場合
+### データ移行仕様 — `specs/phase4/` 配下（※移行対象がある場合）
 | ファイル | 説明 |
 |---------|------|
-| `phase4-詳細設計/3_承認済み成果物/17_移行対象データ一覧.md` | 移行対象定義 |
-| `phase4-詳細設計/3_承認済み成果物/18_データマッピング表.md` | データマッピング |
-| `phase4-詳細設計/3_承認済み成果物/20_移行プログラム設計書.md` | ETLパイプライン設計 |
-| `phase4-詳細設計/3_承認済み成果物/21_データ移行手順書.md` | 移行手順・検証SQL |
+| `specs/phase4/*移行対象データ一覧*.md` | 移行対象定義 |
+| `specs/phase4/*データマッピング表*.md` | データマッピング |
+| `specs/phase4/*移行プログラム設計書*.md` | ETLパイプライン設計 |
+| `specs/phase4/*データ移行手順書*.md` | 移行手順・検証SQL |
 
 ---
 
-## 成果物
+## 成果物（NickQ-dev 出力パス）
 
+> パスは `.project-config.json` の変数で解決される。以下は一般的な構成。
+
+### ソースコード
 | パス | 説明 |
 |------|------|
-| `src/api/**/*.ts` | APIエンドポイント |
-| `src/services/**/*.ts` | ビジネスロジック |
-| `src/repositories/**/*.ts` | データアクセス |
-| `src/components/**/*.tsx` | UIコンポーネント |
-| `src/pages/**/*.tsx` | 画面 |
-| `tests/unit/**/*.test.ts` | ユニットテスト |
-| `tests/e2e/**/*.spec.ts` | E2Eテスト |
-| `drizzle/schema.ts` | DBスキーマ |
+| `src/backend/src/routes/**/*.ts` | APIエンドポイント |
+| `src/backend/src/services/**/*.ts` | ビジネスロジック |
+| `src/backend/src/db/schema.ts` | DBスキーマ |
+| `src/frontend/src/components/**/*.tsx` | UIコンポーネント |
+| `src/frontend/src/app/**/*.tsx` | 画面（ページ） |
+| `src/**/*.test.ts` | ユニットテスト（コロケーション） |
 
 ### テスト成果物
 | パス | 説明 |
 |------|------|
-| `2_結合テスト/結合テスト計画書.md` | 結合テスト計画 |
-| `2_結合テスト/結合テスト仕様書.md` | 結合テストケース |
-| `2_結合テスト/evidence/` | 結合テストエビデンス |
-| `3_システムテスト/システムテスト計画書.md` | システムテスト計画 |
-| `3_システムテスト/システムテスト仕様書.md` | システムテストケース |
-| `3_システムテスト/evidence/mandatory-screenshots/` | 必須スクリーンショット（3枚以上） |
-| `test-summary.md` | テスト結果サマリー |
-| `bug-ledger.md` | バグ台帳 |
+| `integration-tests/結合テスト計画書.md` | 結合テスト計画 |
+| `integration-tests/結合テスト仕様書.md` | 結合テストケース |
+| `integration-tests/結合テスト結果報告書.md` | 結合テスト結果 |
+| `integration-tests/evidence/` | 結合テストエビデンス |
+| `system-tests/システムテスト計画書.md` | システムテスト計画 |
+| `system-tests/システムテスト仕様書.md` | システムテストケース |
+| `system-tests/システムテスト結果報告書.md` | システムテスト結果 |
+| `system-tests/evidence/mandatory-screenshots/` | 必須スクリーンショット（3枚以上） |
+| `evidence/tool-usage-log.json` | Playwright MCP使用証跡 |
+| `evidence/spec-verification.json` | 仕様確認結果（全ID列挙） |
+
+### レビュー成果物
+| パス | 説明 |
+|------|------|
+| `reviews/code-review-result.md` | コードレビュー結果 |
+| `reviews/security-review-result.md` | セキュリティレビュー結果 |
+| `reviews/test-review-result.md` | テストレビュー結果 |
 
 ### データ移行成果物（※移行対象がある場合）
 | パス | 説明 |

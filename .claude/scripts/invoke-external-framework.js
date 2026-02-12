@@ -212,6 +212,137 @@ function resolveFrameworkPath(framework, config) {
   throw new Error(`不明なリポジトリポリシー: ${policy}`);
 }
 
+/**
+ * ディレクトリを再帰的にコピー
+ */
+function copyDirectoryRecursive(src, dest) {
+  if (!fs.existsSync(src)) return 0;
+  fs.mkdirSync(dest, { recursive: true });
+  let count = 0;
+  const entries = fs.readdirSync(src, { withFileTypes: true });
+  for (const entry of entries) {
+    const srcPath = path.join(src, entry.name);
+    const destPath = path.join(dest, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === 'node_modules' || entry.name === '.git') continue;
+      count += copyDirectoryRecursive(srcPath, destPath);
+    } else {
+      fs.copyFileSync(srcPath, destPath);
+      count++;
+    }
+  }
+  return count;
+}
+
+/**
+ * 承認済み成果物から仕様IDを抽出し、spec-summary.json を生成
+ */
+function generateSpecSummary(projectRoot) {
+  const summary = {
+    generatedAt: new Date().toISOString(),
+    screens: { ids: [], total: 0 },
+    apis: { ids: [], total: 0 },
+    tables: { ids: [], total: 0 },
+    allIds: [],
+    totalSpecItems: 0
+  };
+
+  const phaseDirs = ['phase3-基本設計', 'phase4-詳細設計'];
+  for (const phaseDir of phaseDirs) {
+    const approvedPath = path.join(projectRoot, phaseDir, '3_承認済み成果物');
+    if (!fs.existsSync(approvedPath)) continue;
+
+    const scanDir = (dir) => {
+      const entries = fs.readdirSync(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        const fullPath = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          scanDir(fullPath);
+        } else if (entry.name.endsWith('.md')) {
+          try {
+            const content = fs.readFileSync(fullPath, 'utf-8');
+            // 画面ID
+            const scrMatches = content.match(/SCR-\d+/g);
+            if (scrMatches) summary.screens.ids.push(...scrMatches);
+            // API ID
+            const apiMatches = content.match(/API-\d+/g);
+            if (apiMatches) summary.apis.ids.push(...apiMatches);
+            // テーブルID
+            const tblMatches = content.match(/TBL-\d+/g);
+            if (tblMatches) summary.tables.ids.push(...tblMatches);
+          } catch (e) { /* skip unreadable files */ }
+        }
+      }
+    };
+
+    scanDir(approvedPath);
+  }
+
+  // 一意化
+  summary.screens.ids = [...new Set(summary.screens.ids)].sort();
+  summary.apis.ids = [...new Set(summary.apis.ids)].sort();
+  summary.tables.ids = [...new Set(summary.tables.ids)].sort();
+  summary.screens.total = summary.screens.ids.length;
+  summary.apis.total = summary.apis.ids.length;
+  summary.tables.total = summary.tables.ids.length;
+  summary.allIds = [...summary.screens.ids, ...summary.apis.ids, ...summary.tables.ids];
+  summary.totalSpecItems = summary.allIds.length;
+
+  return summary;
+}
+
+/**
+ * プロジェクトの技術スタックを動的検出
+ * 方式設計書 → プロトタイプのpackage.json → フォールバック
+ */
+function detectProjectTechStack(projectRoot) {
+  // 1. 方式設計書から検出
+  const phase3Approved = path.join(projectRoot, 'phase3-基本設計', '3_承認済み成果物');
+  if (fs.existsSync(phase3Approved)) {
+    const entries = fs.readdirSync(phase3Approved);
+    const designDoc = entries.find(f => /方式設計書/.test(f) && f.endsWith('.md'));
+    if (designDoc) {
+      const content = fs.readFileSync(path.join(phase3Approved, designDoc), 'utf-8');
+      const uiMatch = content.match(/UI(?:ライブラリ|フレームワーク)[：:\s]*(.+)/m);
+      const apiMatch = content.match(/(?:API|バックエンド)(?:フレームワーク)[：:\s]*(.+)/m);
+      if (uiMatch || apiMatch) {
+        const parts = [];
+        if (uiMatch) parts.push(uiMatch[1].trim());
+        if (apiMatch) parts.push(apiMatch[1].trim());
+        return parts.join(' + ');
+      }
+    }
+  }
+
+  // 2. プロトタイプの package.json から検出
+  const protoDir = path.join(phase3Approved || '', 'プロトタイプ');
+  if (fs.existsSync(path.join(protoDir, 'package.json'))) {
+    try {
+      const pkg = JSON.parse(fs.readFileSync(path.join(protoDir, 'package.json'), 'utf-8'));
+      const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+      const detected = [];
+      if (deps.react) detected.push('React');
+      if (deps.vue) detected.push('Vue.js');
+      if (deps.svelte) detected.push('Svelte');
+      if (deps['@mui/material']) detected.push('MUI');
+      if (deps.next) detected.push('Next.js');
+      if (detected.length > 0) return detected.join(' + ');
+      // HTML/CSS/JS（依存なし）
+      return 'Vanilla HTML/CSS/JS';
+    } catch (e) { /* fall through */ }
+  }
+
+  // 3. プロトタイプに .html があればVanilla
+  if (fs.existsSync(protoDir)) {
+    try {
+      const files = fs.readdirSync(protoDir);
+      if (files.some(f => f.endsWith('.html'))) return 'Vanilla HTML/CSS/JS';
+    } catch (e) { /* fall through */ }
+  }
+
+  return null; // 検出不能
+}
+
 function checkRequiredFiles(frameworkPath, requiredFiles) {
   const missing = [];
   for (const file of requiredFiles) {
@@ -301,7 +432,11 @@ function buildPrompt(taskContent, frameworkPath, taskId, projectSlug, frameworkN
 1. タスク指示書の「プロジェクト固有」技術スタック ← 最優先
 2. タスク指示書の「デフォルト」技術スタック
 3. 本フレームワークの標準定義（prototype-rules.md / TECH-STACK.md）
-${frameworkName === 'NickQ-dev' ? '※ タスク指示書で「プロトタイプ流用」が指定されている場合、プロトタイプの技術スタック（Vanilla HTML/CSS/JS等）をそのまま本番フロントエンドとする。\n※ プロトタイプの技術と異なるフレームワーク（React/Next.js/MUI等）で作り直すことは禁止。' : ''}
+${frameworkName === 'NickQ-dev' ? (() => {
+    const detectedStack = detectProjectTechStack(process.cwd());
+    const stackLabel = detectedStack || '（方式設計書/プロトタイプから自動検出）';
+    return `※ タスク指示書で「プロトタイプ流用」が指定されている場合、プロトタイプの技術スタック（${stackLabel}）をそのまま本番フロントエンドとする。\n※ プロトタイプの技術と異なるフレームワークで作り直すことは禁止。`;
+  })() : ''}
 
 【コンテンツの優先順位 - 厳守】
 タスク指示書の内容とコンテキストファイル（設計書原典）が矛盾する場合、以下のルールに従うこと:
@@ -903,6 +1038,99 @@ async function main() {
         log('WARN', 'endpoint-spec.json が見つかりません（エンドポイントカバレッジチェックはスキップされます）');
         log('WARN', '  配置先候補:');
         endpointSpecSources.forEach(s => log('WARN', `    - ${s}`));
+      }
+    }
+
+    // 6.6. Phase 3/4 全成果物 + プロトタイプの物理コピー（NickQ-dev 向け）
+    if (frameworkName === 'NickQ-dev' && projectSlug) {
+      log('INFO', '=== Step 6.6: Phase 3/4 成果物 + プロトタイプのNickQ-devへのコピー ===');
+
+      const specsBase = path.join(frameworkPath, 'projects', projectSlug, 'specs');
+
+      // 6.6.1. development-handoff.json を読み、マニフェスト記載ファイルをコピー
+      const phaseDirs = [
+        { phase: 'phase3-基本設計', dest: 'phase3' },
+        { phase: 'phase4-詳細設計', dest: 'phase4' }
+      ];
+
+      let manifestFound = false;
+      for (const { phase, dest } of phaseDirs) {
+        const approvedPath = path.join(process.cwd(), phase, '3_承認済み成果物');
+        if (!fs.existsSync(approvedPath)) {
+          log('WARN', `${phase}/3_承認済み成果物 が存在しません`);
+          continue;
+        }
+
+        const manifestPath = path.join(approvedPath, 'development-handoff.json');
+        const destDir = path.join(specsBase, dest);
+        fs.mkdirSync(destDir, { recursive: true });
+
+        if (fs.existsSync(manifestPath)) {
+          manifestFound = true;
+          const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+          log('INFO', `マニフェスト読み込み: ${manifestPath} (${manifest.totalFiles}ファイル)`);
+
+          // マニフェスト記載ファイルをコピー
+          let copiedCount = 0;
+          for (const file of manifest.files) {
+            const srcFile = path.join(approvedPath, file);
+            const destFile = path.join(destDir, file);
+            if (fs.existsSync(srcFile)) {
+              fs.mkdirSync(path.dirname(destFile), { recursive: true });
+              fs.copyFileSync(srcFile, destFile);
+              copiedCount++;
+            } else {
+              log('WARN', `マニフェスト記載ファイルが不在: ${file}`);
+            }
+          }
+          // マニフェスト自体もコピー（NickQ-dev Gate 5-1a / detectSpecFiles が参照）
+          const manifestDest = path.join(destDir, 'development-handoff.json');
+          fs.copyFileSync(manifestPath, manifestDest);
+          copiedCount++;
+          log('SUCCESS', `${phase} 成果物コピー: ${copiedCount}ファイル（manifest含む） → ${destDir}`);
+        } else {
+          // マニフェストなし: ディレクトリ全体をコピー（フォールバック）
+          log('WARN', `マニフェストが見つかりません: ${manifestPath} — ディレクトリ全体をコピーします`);
+          const count = copyDirectoryRecursive(approvedPath, destDir);
+          log('INFO', `${phase} 成果物コピー（フォールバック）: ${count}ファイル → ${destDir}`);
+        }
+      }
+
+      if (!manifestFound) {
+        log('WARN', 'development-handoff.json が見つかりませんでした。Phase 3/4 完了時にマニフェストを生成してください。');
+      }
+
+      // 6.6.2. プロトタイプの物理コピー
+      const protoSources = [
+        path.join(process.cwd(), 'phase3-基本設計', '3_承認済み成果物', 'プロトタイプ'),
+        path.join(process.cwd(), 'phase3-基本設計', '3_承認済み成果物', 'prototype'),
+      ];
+      let protoSrc = protoSources.find(p => fs.existsSync(p));
+      if (protoSrc) {
+        const protoDest = path.join(specsBase, 'phase3', 'prototype');
+        const protoCount = copyDirectoryRecursive(protoSrc, protoDest);
+        log('SUCCESS', `プロトタイプコピー: ${protoCount}ファイル → ${protoDest}`);
+
+        // コピー後の検証: package.json or .html が存在するか
+        const hasPackageJson = fs.existsSync(path.join(protoDest, 'package.json'));
+        const hasHtml = fs.readdirSync(protoDest).some(f => f.endsWith('.html'));
+        if (!hasPackageJson && !hasHtml) {
+          log('WARN', 'プロトタイプに package.json も .html も見つかりません。プロトタイプ構造を確認してください。');
+        }
+      } else {
+        log('WARN', 'プロトタイプディレクトリが見つかりません（プロトタイプなしプロジェクトの可能性）');
+        protoSources.forEach(p => log('WARN', `  検索パス: ${p}`));
+      }
+
+      // 6.6.3. spec-summary.json の生成と配置
+      const specSummary = generateSpecSummary(process.cwd());
+      const specSummaryPath = path.join(specsBase, 'spec-summary.json');
+      fs.writeFileSync(specSummaryPath, JSON.stringify(specSummary, null, 2), 'utf-8');
+      log('SUCCESS', `spec-summary.json 生成: 画面${specSummary.screens.total}件, API${specSummary.apis.total}件, テーブル${specSummary.tables.total}件`);
+      log('INFO', `  配置先: ${specSummaryPath}`);
+
+      if (specSummary.totalSpecItems === 0) {
+        log('WARN', '仕様IDが1件も抽出されませんでした。成果物に SCR-/API-/TBL- 形式のIDが含まれているか確認してください。');
       }
     }
 
