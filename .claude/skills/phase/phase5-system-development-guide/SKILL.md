@@ -10,14 +10,15 @@ description: 開発・テストフェーズの進め方ガイド
 
 ## 役割分担
 
-| 役割 | 担当 | 責務 |
-|------|------|------|
-| オーケストレーター | AI | 進行管理、開発・テスト調整 |
-| アーキテクト | orchestrator | 技術判断、設計支援（※NickQ-system親Claude担当） |
-| **テストケース作成** | **test-writer** | **テスト計画・仕様書・テストデータ作成** |
-| **テスト実行** | **test-executor** | **テスト実行・結果記録・Playwright MCP** |
-| レビュー | reviewer | コードレビュー、テストレビュー |
-| 検査 | inspector | 品質検査、テスト検証 |
+| 役割 | 担当 | 責務 | 所属 |
+|------|------|------|:----:|
+| オーケストレーター | AI | 進行管理、開発・テスト調整 | NickQ-system |
+| アーキテクト | orchestrator | 技術判断、設計支援 | NickQ-system |
+| **IT/ST仕様書作成** | **test-writer** | **IT/ST計画書・仕様書・テストデータ作成（Step 3-4）** | **NickQ-system** |
+| **IT/ST仕様書レビュー** | **test-reviewer** | **IT/ST仕様書の3軸レビュー（Step 3-4）** | **NickQ-system** |
+| テスト実行 | test-executor | テスト実行・結果記録・Playwright MCP | NickQ-dev |
+| レビュー | reviewer | コードレビュー、テストレビュー | NickQ-system |
+| 検査 | inspector | 品質検査、テスト検証 | NickQ-dev |
 
 > **重要**: Phase 5も他のフェーズと同様にユーザー承認が必要。品質ゲート通過後、ユーザーにテスト結果を提示して承認を得ること。
 > NickQ-devによる開発・テスト実行はノンストップで一気に完了するが、フェーズ自体のユーザーレビュー・承認は省略しない。
@@ -151,7 +152,12 @@ phase5-開発テスト/3_Work in progress/本番相当データ/
 
 > **Gate 2**: `node .claude/scripts/gate2-task-start.js 5` — PASSED でなければタスクを実行しない。
 
-### Step 1｜開発準備
+> **v17: IT/ST仕様書の責任分離**
+> IT/ST仕様書（ドキュメント）は NickQ-system が Phase 3/4 設計書に基づいて作成する（Step 3〜4）。
+> NickQ-dev は提供された仕様書をそのまま使用し、独自にIT/ST仕様書を作成することは禁止。
+> これにより「設計書にある仕様が未実装でもテストがPASSする」問題を防止する（P4SD教訓）。
+
+### Step 1｜開発準備・仕様書確認
 
 #### 外部フレームワーク使用確認
 
@@ -169,9 +175,125 @@ node .claude/scripts/check-external-fw.js --type development
 ```
 開発・テストを開始します。
 外部フレームワーク（NickQ-dev）を使用してTDD開発を実行します。
+IT/ST仕様書をPhase 3/4設計書に基づいて作成した後、NickQ-devに委譲します。
 ```
 
-##### 1-2. タスク指示書作成
+##### 1-2. 仕様書確認と計画作成
+
+##### 1-2.0. 開発引継ぎマニフェストの確認
+
+**重要**: Phase 3/4 の承認済み成果物をそのまま登録する。独自に統合仕様書を作成してはならない。
+
+```bash
+# マニフェストの確認
+cat "プロジェクト/phase3-基本設計/3_承認済み成果物/development-handoff.json"
+cat "プロジェクト/phase4-詳細設計/3_承認済み成果物/development-handoff.json"
+```
+
+マニフェストに記載された全ファイルが承認済み成果物フォルダに存在することを確認する。
+
+##### 1-2.1. Gate 2.5: 仕様書確認ゲート
+
+> **Gate 2.5**: `node .claude/scripts/gate2-5-spec-registration.js` — PASSED でなければ開発を開始してはならない。マニフェストの全ファイルが承認済み成果物フォルダに存在することを検証する。
+
+### Step 2｜TDD開発計画
+
+> TDD開発自体は NickQ-dev に委任。詳細は NickQ-dev SKILL.md Step 2 参照。
+
+TDDサイクル（DESIGN → TEST(RED) → IMPLEMENT(GREEN) → REFACTOR）を3層（BE → API → FE）で実行する。
+計画段階では、テスト対象の洗い出し、テスト層の割り当て、テストデータ設計の方針を策定する。
+
+### Step 3｜結合テスト仕様書作成（★NickQ-system担当 — v17追加）
+
+> **担当エージェント**: `test-writer`（NickQ-system側）
+> **成果物格納先**: `phase5-開発テスト/3_Work in progress/2_結合テスト/`
+> **詳細**: `test-specification/SKILL.md` Step 3 参照
+> **設計原則**: Phase 3/4 設計書（あるべき姿）に基づいて仕様書を作成する。実装の有無に依存しない。
+
+#### 3-0. フォルダ作成
+
+```bash
+mkdir -p "プロジェクト/phase5-開発テスト/3_Work in progress/2_結合テスト/結合テストデータ"
+mkdir -p "プロジェクト/phase5-開発テスト/3_Work in progress/2_結合テスト/evidence"
+```
+
+#### 3-1. 入力
+
+| 入力 | 参照先 |
+|------|--------|
+| API仕様書 | `phase4-詳細設計/3_承認済み成果物/` |
+| DB設計書 | `phase4-詳細設計/3_承認済み成果物/` |
+| 画面仕様書 | `phase3-基本設計/3_承認済み成果物/` |
+| テスト基本設計書 | `phase3-基本設計/3_承認済み成果物/` |
+
+#### 3-2. 成果物
+
+| 成果物 | 格納先 |
+|--------|--------|
+| 結合テスト計画書.md | `2_結合テスト/` |
+| 結合テスト仕様書.md | `2_結合テスト/` |
+| 結合テストデータ/ | `2_結合テスト/結合テストデータ/` |
+
+> ITa/ITb段階分け、CRUDマトリクス、データフロー追跡、テストデータ設計の詳細は `test-specification/SKILL.md` Step 3 参照。
+
+#### 3-3. レビュー（3軸チェック）
+
+`test-reviewer`（NickQ-system側）がレビュー。レビュー観点は `test-specification/SKILL.md` Step 5 の3軸（網羅性/具体性/客観性）で実施。
+
+> **Gate 4**: `node .claude/scripts/gate4-review.js <review-file-path>` — PASSED でなければ次ステップに進まない。
+
+**FAIL時の修正フロー（Step 5 呼出前に完結させること）**:
+1. `test-reviewer` がフィードバック内容をレビュー報告書に記載
+2. `test-writer` が指摘に基づき仕様書を修正
+3. `test-reviewer` が再レビュー
+4. 最大3回のループ。3回FAILの場合はユーザーにエスカレーション
+5. PASS確定後に Step 4 へ進行
+
+- **出力**: 結合テスト計画書、結合テスト仕様書、結合テストデータ/
+
+### Step 4｜システムテスト仕様書作成（★NickQ-system担当 — v17追加）
+
+> **担当エージェント**: `test-writer`（NickQ-system側）
+> **成果物格納先**: `phase5-開発テスト/3_Work in progress/3_システムテスト/`
+> **詳細**: `test-specification/SKILL.md` Step 4 参照
+> **設計原則**: Phase 3/4 設計書（あるべき姿）に基づいて仕様書を作成する。実装の有無に依存しない。
+
+#### 4-0. フォルダ作成
+
+```bash
+mkdir -p "プロジェクト/phase5-開発テスト/3_Work in progress/3_システムテスト/システムテストデータ"
+mkdir -p "プロジェクト/phase5-開発テスト/3_Work in progress/3_システムテスト/evidence/mandatory-screenshots"
+```
+
+#### 4-1. 成果物
+
+| 成果物 | 格納先 |
+|--------|--------|
+| システムテスト計画書.md | `3_システムテスト/` |
+| システムテスト仕様書.md | `3_システムテスト/` |
+| システムテストデータ/ | `3_システムテスト/システムテストデータ/` |
+
+> データ移行ありの場合、システムテストは**移行データ**を使用する。
+> 業務シナリオテスト・例外系テストの詳細は `test-specification/SKILL.md` Step 4 参照。
+
+#### 4-2. レビュー（3軸チェック）
+
+`test-reviewer`（NickQ-system側）がレビュー。レビュー観点は `test-specification/SKILL.md` Step 5 の3軸（網羅性/具体性/客観性）で実施。
+
+> **Gate 4**: `node .claude/scripts/gate4-review.js <review-file-path>` — PASSED でなければ次ステップに進まない。
+
+**FAIL時の修正フロー（Step 5 呼出前に完結させること）**:
+1. `test-reviewer` がフィードバック内容をレビュー報告書に記載
+2. `test-writer` が指摘に基づき仕様書を修正
+3. `test-reviewer` が再レビュー
+4. 最大3回のループ。3回FAILの場合はユーザーにエスカレーション
+5. PASS確定後に Step 5（NickQ-dev呼出し）へ進行
+
+- **出力**: システムテスト計画書、システムテスト仕様書
+
+### Step 5｜NickQ-dev タスク指示書作成・呼び出し
+
+##### 5-1. タスク指示書作成
 
 ```bash
 mkdir -p .task-handoff
@@ -180,7 +302,7 @@ mkdir -p .task-handoff
 cp .claude/templates/external-framework/task-instruction-development.md .task-handoff/Task-DEV-001.md
 ```
 
-##### 1-2.3. プロトタイプ・成果物の事前コピー確認
+##### 5-1.3. プロトタイプ・成果物の事前コピー確認
 
 > **重要**: `invoke-external-framework.js` の Step 6.6 で自動コピーされるが、事前確認を推奨。
 
@@ -188,6 +310,7 @@ cp .claude/templates/external-framework/task-instruction-development.md .task-ha
 1. Phase 3/4 の `3_承認済み成果物/` フォルダが存在する
 2. `development-handoff.json` が生成・承認済み（Gate 6 で必須化）
 3. プロトタイプフォルダ（`3_承認済み成果物/プロトタイプ/`）が存在する（プロトタイプありの場合）
+4. **IT/ST仕様書がStep 3〜4で作成・レビュー済みであること**（v17追加）
 
 ```bash
 # マニフェストが未生成の場合、先に生成・承認する
@@ -201,15 +324,16 @@ node .claude/scripts/generate-handoff-manifest.js 4 --approve
 > - マニフェスト記載ファイルを NickQ-dev の `projects/{slug}/specs/phase3/`, `specs/phase4/` にコピー
 > - プロトタイプを `specs/phase3/prototype/` にコピー
 > - `spec-summary.json`（仕様ID集計）を生成・配置
+> - **IT/ST仕様書を NickQ-dev の `integration-tests/`, `system-tests/` にコピー**（v17追加）
 
-##### 1-2.5. 外部FW連携開始
+##### 5-1.5. 外部FW連携開始
 
 ```bash
 # Gate 3 の書き込み許可用に連携を記録
 node .claude/scripts/external-fw-start.js Task-DEV-001 NickQ-dev "PJXXX_プロジェクト名/phase5-開発テスト/3_Work in progress/"
 ```
 
-##### 1-3. 外部フレームワーク呼び出し
+##### 5-2. 外部フレームワーク呼び出し
 
 ```bash
 node .claude/scripts/invoke-external-framework.js \
@@ -217,7 +341,7 @@ node .claude/scripts/invoke-external-framework.js \
   --task .task-handoff/Task-DEV-001.md
 ```
 
-##### 1-4. 結果検証
+##### 5-3. 結果検証
 
 `.task-results/Task-DEV-001.json` を確認：
 
@@ -229,7 +353,7 @@ node .claude/scripts/invoke-external-framework.js \
 
 **失敗時**: エラー内容を確認し、再実行またはユーザーに報告して対応を相談
 
-##### 1-5. 成果物取り込み
+##### 5-4. 成果物取り込み
 
 ```bash
 # TDD証跡の検証
@@ -275,33 +399,7 @@ cp "$NICKQ_DEV_PROJECT/.test-quality-metrics.json" "$WIP/1_開発/"
 cp -r "$NICKQ_DEV_PROJECT/.gates/" "$WIP/.gates/"
 ```
 
-**Step 4以降へスキップ**（結合テスト準備から継続）
-
-### Step 2｜仕様書確認と計画作成
-
-#### 2-0. 開発引継ぎマニフェストの確認
-
-**重要**: Phase 3/4 の承認済み成果物をそのまま登録する。独自に統合仕様書を作成してはならない。
-
-```bash
-# マニフェストの確認
-cat "プロジェクト/phase3-基本設計/3_承認済み成果物/development-handoff.json"
-cat "プロジェクト/phase4-詳細設計/3_承認済み成果物/development-handoff.json"
-```
-
-マニフェストに記載された全ファイルが承認済み成果物フォルダに存在することを確認する。
-
-#### 2-1. Gate 2.5: 仕様書確認ゲート
-
-> **Gate 2.5**: `node .claude/scripts/gate2-5-spec-registration.js` — PASSED でなければ開発を開始してはならない。マニフェストの全ファイルが承認済み成果物フォルダに存在することを検証する。
-
-### Step 3｜TDD開発
-
-> NickQ-dev に委任。詳細は NickQ-dev SKILL.md Step 2 参照。
-
-TDDサイクル（DESIGN → TEST(RED) → IMPLEMENT(GREEN) → REFACTOR）を3層（BE → API → FE）で実行する。
-
-- **出力**: 各フェーズの実装コード、ユニットテスト結果
+### （旧Step 2〜3 は Step 1-2 / Step 2 / Step 5 に統合済み — v17リナンバリング）
 
 #### ヘルプリンク実装ノート
 
@@ -322,7 +420,7 @@ const docsUrl = import.meta.env.VITE_DOCS_URL
 
 > **注意**: `.env` に `VITE_DOCS_URL=https://{docs-site}.azurestaticapps.net` を設定。未設定時はリンク自体を描画しない。
 
-### Step 4｜コードレビュー
+### Step 6｜コードレビュー
 
 #### 4-1. コードレビュー実施
 
@@ -339,7 +437,7 @@ const docsUrl = import.meta.env.VITE_DOCS_URL
 
 - **出力**: コードレビュー結果
 
-### Step 5｜データ移行開発（データ移行ありの場合）
+### Step 7｜データ移行開発（データ移行ありの場合）
 
 > **条件**: Phase 4でデータ移行設計を実施している場合のみ
 > **前提**: 本番相当データまたはユーザー入力データを取得済み
@@ -432,7 +530,7 @@ const docsUrl = import.meta.env.VITE_DOCS_URL
 
 - **出力**: 移行プログラム/（パターンA）、データ取り込み/（パターンB）、移行データ/
 
-### Step 5.5｜外部IFテスト方針（外部連携がある場合）
+### Step 7.5｜外部IFテスト方針（外部連携がある場合）
 
 > **条件**: Phase 2 で外部連携（IF要求）が存在する場合に実施
 
@@ -453,32 +551,9 @@ Phase 2 の外部IF確認シート回答のセクションG（テスト環境）
 |--------|:---:|---------|---------|
 | | あり/なし | Sandbox接続/モック | Sandbox接続/モック＋手動検証 |
 
-### Step 6｜結合テスト準備
+### （旧Step 6: 結合テスト準備 → Step 3 に移動済み — v17リナンバリング）
 
-> **担当エージェント**: `test-writer`
-> **成果物格納先**: `phase5-開発テスト/3_Work in progress/2_結合テスト/`
-> **詳細**: `test-specification/SKILL.md` Step 3 参照
-
-#### 6-0. フォルダ作成
-
-```bash
-mkdir -p "プロジェクト/phase5-開発テスト/3_Work in progress/2_結合テスト/結合テストデータ"
-mkdir -p "プロジェクト/phase5-開発テスト/3_Work in progress/2_結合テスト/evidence"
-```
-
-#### 6-1. 成果物
-
-| 成果物 | 格納先 |
-|--------|--------|
-| 結合テスト計画書.md | `2_結合テスト/` |
-| 結合テスト仕様書.md | `2_結合テスト/` |
-| 結合テストデータ/ | `2_結合テスト/結合テストデータ/` |
-
-> ITa/ITb段階分け、スタブ管理、テストデータ設計の詳細は `test-specification/SKILL.md` Step 3 参照。
-
-- **出力**: 結合テスト計画書、結合テスト仕様書、結合テストデータ/
-
-### Step 7｜結合テスト実行
+### Step 8｜結合テスト実行
 
 > NickQ-dev に委任。詳細は NickQ-dev SKILL.md Step 5 参照。
 
@@ -489,28 +564,7 @@ mkdir -p "プロジェクト/phase5-開発テスト/3_Work in progress/2_結合�
 
 - **出力**: 結合テスト結果報告書、バグ一覧
 
-### Step 8｜システムテスト準備
-
-> **担当エージェント**: `test-writer`
-> **成果物格納先**: `phase5-開発テスト/3_Work in progress/3_システムテスト/`
-> **詳細**: `test-specification/SKILL.md` Step 4 参照
-
-#### 8-0. フォルダ作成
-
-```bash
-mkdir -p "プロジェクト/phase5-開発テスト/3_Work in progress/3_システムテスト/システムテストデータ"
-mkdir -p "プロジェクト/phase5-開発テスト/3_Work in progress/3_システムテスト/evidence/mandatory-screenshots"
-```
-
-| 成果物 | 格納先 |
-|--------|--------|
-| システムテスト計画書.md | `3_システムテスト/` |
-| システムテスト仕様書.md | `3_システムテスト/` |
-| システムテストデータ/ | `3_システムテスト/システムテストデータ/` |
-
-> データ移行ありの場合、システムテストは**移行データ**を使用する。
-
-- **出力**: システムテスト計画書、システムテスト仕様書
+### （旧Step 8: システムテスト準備 → Step 4 に移動済み — v17リナンバリング）
 
 ### Step 9｜システムテスト実行
 

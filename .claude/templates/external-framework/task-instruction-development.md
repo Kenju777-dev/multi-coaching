@@ -14,6 +14,20 @@
 本タスクは NickQ-dev のフルパイプライン（Step 1〜7、Gate 5-1〜5-8）を全て実行してください。
 途中のステップで停止せず、最終品質ゲート（Gate 5-8）まで完遂すること。
 
+### IT/ST仕様書について（v17: P4SD教訓対応）
+
+> **重要**: 結合テスト仕様書（IT）およびシステムテスト仕様書（ST）は、NickQ-systemが Phase 3/4 設計書に基づいて作成・レビュー済みのものを提供しています。
+> NickQ-dev は提供された仕様書をそのまま使用し、**独自にIT/ST仕様書を作成することは禁止**です。
+> test-writer は IT仕様書のテストケースをテストコードに変換する作業のみを行ってください。
+> test-executor は ST仕様書に記載されたテストケースIDの手順に忠実に従い実行してください。
+
+| 提供済み仕様書 | 配置先（NickQ-dev） | 注意 |
+|--------------|---------------------|------|
+| 結合テスト計画書.md | `integration-tests/` | **読み取り専用** |
+| 結合テスト仕様書.md | `integration-tests/` | **読み取り専用** |
+| システムテスト計画書.md | `system-tests/` | **読み取り専用** |
+| システムテスト仕様書.md | `system-tests/` | **読み取り専用** |
+
 ---
 
 ## タスク内容
@@ -110,18 +124,18 @@ Phase 3/4（基本設計・詳細設計）の成果物に基づき、システ�
 | `src/**/*.test.ts` | ユニットテスト（コロケーション） |
 
 ### テスト成果物
-| パス | 説明 |
-|------|------|
-| `integration-tests/結合テスト計画書.md` | 結合テスト計画 |
-| `integration-tests/結合テスト仕様書.md` | 結合テストケース |
-| `integration-tests/結合テスト結果報告書.md` | 結合テスト結果 |
-| `integration-tests/evidence/` | 結合テストエビデンス |
-| `system-tests/システムテスト計画書.md` | システムテスト計画 |
-| `system-tests/システムテスト仕様書.md` | システムテストケース |
-| `system-tests/システムテスト結果報告書.md` | システムテスト結果 |
-| `system-tests/evidence/mandatory-screenshots/` | 必須スクリーンショット（3枚以上） |
-| `evidence/tool-usage-log.json` | Playwright MCP使用証跡 |
-| `evidence/spec-verification.json` | 仕様確認結果（全ID列挙） |
+| パス | 説明 | 提供元 |
+|------|------|:------:|
+| `integration-tests/結合テスト計画書.md` | 結合テスト計画 | **NickQ-system提供** |
+| `integration-tests/結合テスト仕様書.md` | 結合テストケース | **NickQ-system提供** |
+| `integration-tests/結合テスト結果報告書.md` | 結合テスト結果 | NickQ-dev出力 |
+| `integration-tests/evidence/` | 結合テストエビデンス | NickQ-dev出力 |
+| `system-tests/システムテスト計画書.md` | システムテスト計画 | **NickQ-system提供** |
+| `system-tests/システムテスト仕様書.md` | システムテストケース | **NickQ-system提供** |
+| `system-tests/システムテスト結果報告書.md` | システムテスト結果 | NickQ-dev出力 |
+| `system-tests/evidence/mandatory-screenshots/` | 必須スクリーンショット（3枚以上） | NickQ-dev出力 |
+| `evidence/tool-usage-log.json` | Playwright MCP使用証跡 | NickQ-dev出力 |
+| `evidence/spec-verification.json` | 仕様確認結果（全ID列挙） | NickQ-dev出力 |
 
 ### レビュー成果物
 | パス | 説明 |

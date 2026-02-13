@@ -1122,7 +1122,63 @@ async function main() {
         protoSources.forEach(p => log('WARN', `  検索パス: ${p}`));
       }
 
-      // 6.6.3. spec-summary.json の生成と配置
+      // 6.6.3. IT/ST仕様書の物理コピー（v17追加: P4SD教訓対応）
+      const currentProjectRoot = process.cwd();
+      const wipBase = path.join(currentProjectRoot, 'phase5-開発テスト', '3_Work in progress');
+      // WIPフォルダ名が異なる可能性があるので、存在チェック（phase5フォルダ内で '3_' プレフィックスを探索）
+      const phase5Dir = path.join(currentProjectRoot, 'phase5-開発テスト');
+      let wipDir = wipBase;
+      if (!fs.existsSync(wipBase) && fs.existsSync(phase5Dir)) {
+        const phase5Entries = fs.readdirSync(phase5Dir);
+        const wipCandidate = phase5Entries.find(e => e.startsWith('3_') && e.includes('Work'));
+        if (wipCandidate) wipDir = path.join(phase5Dir, wipCandidate);
+      }
+
+      const itStSpecSources = [
+        { srcDir: path.join(wipDir, '2_結合テスト'), destDir: path.join(frameworkPath, 'projects', projectSlug, 'integration-tests'), label: 'IT仕様書' },
+        { srcDir: path.join(wipDir, '3_システムテスト'), destDir: path.join(frameworkPath, 'projects', projectSlug, 'system-tests'), label: 'ST仕様書' }
+      ];
+
+      let itStCopyFailures = [];
+      for (const { srcDir, destDir, label } of itStSpecSources) {
+        if (!fs.existsSync(srcDir)) {
+          itStCopyFailures.push(`${label}ソースディレクトリが見つかりません: ${srcDir}`);
+          continue;
+        }
+
+        fs.mkdirSync(destDir, { recursive: true });
+        let specCopied = 0;
+
+        const srcEntries = fs.readdirSync(srcDir);
+        for (const entry of srcEntries) {
+          // .md ファイル（仕様書・計画書）とテストデータディレクトリをコピー
+          const srcPath = path.join(srcDir, entry);
+          const destPath = path.join(destDir, entry);
+          const stat = fs.statSync(srcPath);
+
+          if (stat.isFile() && (entry.endsWith('.md') || entry.endsWith('.json'))) {
+            fs.copyFileSync(srcPath, destPath);
+            specCopied++;
+          } else if (stat.isDirectory() && (entry.includes('テストデータ') || entry === 'evidence')) {
+            const dirCount = copyDirectoryRecursive(srcPath, destPath);
+            specCopied += dirCount;
+          }
+        }
+
+        if (specCopied > 0) {
+          log('SUCCESS', `${label}コピー: ${specCopied}ファイル → ${destDir}`);
+        } else {
+          itStCopyFailures.push(`${label}がコピーされませんでした（仕様書が未作成の可能性）: ${srcDir}`);
+        }
+      }
+
+      if (itStCopyFailures.length > 0) {
+        for (const msg of itStCopyFailures) log('ERROR', msg);
+        log('ERROR', 'IT/ST仕様書のコピーに失敗しました。NickQ-system Phase 5 Step 3/4 でIT/ST仕様書を作成してから再実行してください。');
+        throw new Error('IT/ST仕様書コピー失敗: NickQ-devへの委譲を中止します。Step 3（IT仕様書作成）・Step 4（ST仕様書作成）を先に完了してください。');
+      }
+
+      // 6.6.4. spec-summary.json の生成と配置
       const specSummary = generateSpecSummary(process.cwd());
       const specSummaryPath = path.join(specsBase, 'spec-summary.json');
       fs.writeFileSync(specSummaryPath, JSON.stringify(specSummary, null, 2), 'utf-8');

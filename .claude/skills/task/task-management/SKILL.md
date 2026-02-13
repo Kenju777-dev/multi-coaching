@@ -323,7 +323,7 @@ Step 6: 再テスト結果を確認
 
 ## フェーズ5（開発・テスト）特記事項
 
-> **重要**: Phase 5は**ユーザー承認不要**。代わりに厳格な品質ゲートで品質を担保する。
+> **重要**: Phase 5も他のフェーズと同様にユーザー承認が必要（品質ゲート通過 + ユーザー承認で完了）。
 
 ### 開発・テストタスクのWBS構成
 
@@ -331,20 +331,19 @@ Step 6: 再テスト結果を確認
 
 #### 1. WBS作成時のタスク構成（12ステップ）
 
-| タスク順序 | 対応ステップ | タスク内容 | 担当エージェント |
-|-----------|-------------|-----------|-----------------|
-| Task-001 | Step 1 | 開発準備（環境構築、スキル読み込み） | orchestrator |
-| Task-002 | Step 2 | 仕様書登録と計画作成 | orchestrator |
-| Task-003〜Task-XXX | Step 3 | TDDによる開発実行（フェーズごと） | general-purpose |
-| Task-XXX+1 | Step 4 | コードレビュー | reviewer |
-| Task-XXX+2 | **Step 5** | **データ移行開発**（移行ありの場合） | **orchestrator** |
-| Task-XXX+3 | Step 6 | 結合テスト準備（計画書、仕様書、テストデータ） | **test-writer** |
-| Task-XXX+4 | Step 7 | 結合テスト実行 | **test-executor** |
-| Task-XXX+5 | Step 8 | システムテスト準備（計画書、仕様書） | **test-writer** |
-| Task-XXX+6 | Step 9 | システムテスト実行（**移行データ使用**、**Playwright MCP**） | **test-executor** |
-| Task-XXX+7 | Step 10 | 最終品質確認（テスト結果サマリー作成） | inspector |
-| Task-XXX+8 | Step 11 | 品質ゲート検証 | inspector |
-| Task-XXX+9 | Step 12 | **デプロイ・データ移行（フェーズ完了）** | **orchestrator** |
+| タスク順序 | 対応ステップ | タスク内容 | 担当 | 実行FW |
+|-----------|-------------|-----------|------|:------:|
+| Task-001 | Step 1 | 開発準備・仕様書確認 | orchestrator | NickQ-system |
+| Task-002 | Step 2 | TDD開発計画 | orchestrator | NickQ-system |
+| Task-003 | Step 3 | **結合テスト仕様書作成**（v17: NickQ-system担当） | **test-writer** | **NickQ-system** |
+| Task-004 | Step 4 | **システムテスト仕様書作成**（v17: NickQ-system担当） | **test-writer** | **NickQ-system** |
+| Task-005 | Step 5 | NickQ-dev呼出し・成果物取り込み | orchestrator | NickQ-system→dev |
+| Task-006 | Step 6 | コードレビュー | code-reviewer | NickQ-dev |
+| Task-007 | **Step 7** | **データ移行開発**（移行ありの場合） | **orchestrator** | NickQ-dev |
+| Task-008 | Step 8 | 結合テスト実行 | test-executor | NickQ-dev |
+| Task-009 | Step 9 | システムテスト実行（**移行データ使用**、**Playwright MCP**） | test-executor | NickQ-dev |
+| Task-010 | Step 10 | 最終品質確認（テスト結果サマリー作成） | inspector | NickQ-dev |
+| Task-011 | Step 11 | 品質ゲート検証・ユーザーレビュー | inspector + orchestrator | NickQ-system |
 
 #### 2. 本番相当データの取得（データ移行ありの場合）
 
@@ -369,21 +368,23 @@ Step 6: 再テスト結果を確認
 - [ ] 移行検証（件数・サンプルチェック）PASS
 - [ ] 移行データ/生成完了
 
-#### 4. テスト準備タスクの成果物
+#### 4. テスト仕様書作成の成果物（v17: NickQ-system担当）
 
-**結合テスト準備（Step 6）:**
+**結合テスト仕様書作成（Step 3 — NickQ-system test-writer）:**
 - 結合テスト計画書
 - 結合テスト仕様書（インターフェースごとのテストケース）
 - **結合テストデータ/**（正常系/境界値/異常系）← テスト用に別途作成
 
-**システムテスト準備（Step 8）:**
+**システムテスト仕様書作成（Step 4 — NickQ-system test-writer）:**
 - システムテスト計画書
 - システムテスト仕様書（業務シナリオ、非機能テストケース）
 - **移行データ/**を使用（移行ありの場合）← 移行プログラムで変換されたデータ
 
+> **注意**: テスト仕様書はPhase 3/4設計書に基づいて作成する（実装依存禁止）。レビュー（test-reviewer）PASS後にStep 5でNickQ-devに提供する。
+
 #### 5. 重要ルール
 
-- **Phase 5はユーザー承認不要** - 品質ゲート通過で完了
+- **Phase 5もユーザー承認が必要** — 品質ゲート通過 + ユーザー承認で完了（Step 11-4）
 - TDDワークフロー（DESIGN → TEST → IMPLEMENT → REFACTOR）を遵守すること
 - 全ユニットテストがGREEN状態でなければ結合テストに進まない
 - **データ移行ありの場合、本番相当データを取得してから移行開発を行うこと**
