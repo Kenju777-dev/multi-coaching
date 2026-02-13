@@ -290,9 +290,9 @@ node .claude/scripts/gate4-5-test-environment.js <project-path>
 node .claude/scripts/gate5-quality.js <project-path>
 ```
 
-Gate 5は**Gate 5A（基本品質）**、**Gate 5B（ブラウザテスト）**、**Gate 5C（モック禁止）**、**Gate 5D（エンドポイント完全性）**、**Gate 5E（FE実装完全性）**、**Gate 5F（テスト品質メトリクス）**、**Gate 5G（テストケースID突合）**、**Gate 5H（IT実行証跡）**、**Gate 5I（仕様カバレッジ率）**のサブゲートで構成される。
+Gate 5は**Gate 5A（基本品質）**、**Gate 5B（ブラウザテスト）**、**Gate 5C（モック禁止）**、**Gate 5D（エンドポイント完全性）**、**Gate 5E（FE実装完全性）**、**Gate 5F（テスト品質メトリクス）**、**Gate 5G（テストケースID突合）**、**Gate 5H（IT実行証跡）**、**Gate 5I（仕様カバレッジ率）**、**Gate 5J（スタブ/TODOスキャン）**のサブゲートで構成される。
 
-> **設計意図**: Gate 5（5A〜5H）はNickQ-devのゲート（Gate 5-1〜5-8）とは**独立した検証**である。NickQ-devの結果を信頼せず、成果物を直接検証する。これは意図的な二重チェック設計であり、NickQ-devがゲートをすり抜けた場合のセーフティネットとして機能する。
+> **設計意図**: Gate 5（5A〜5J）はNickQ-devのゲート（Gate 5-1〜5-8）とは**独立した検証**である。NickQ-devの結果を信頼せず、成果物を直接検証する。これは意図的な二重チェック設計であり、NickQ-devがゲートをすり抜けた場合のセーフティネットとして機能する。
 
 | サブゲート | 検証内容（サマリー） | スクリプト |
 |-----------|---------------------|-----------|
@@ -305,6 +305,7 @@ Gate 5は**Gate 5A（基本品質）**、**Gate 5B（ブラウザテスト）**�
 | Gate 5G | テスト仕様書の全ID（IT-XXX/ST-XXX）⊆ 結果報告書のID | gate5-quality.js |
 | Gate 5H | 結合テスト報告書にHTTPステータスコード、ITエビデンス実在、環境情報（WARNING） | gate5-quality.js |
 | Gate 5I | spec-summary.json の全仕様ID vs ソースコード/テストの全IDを機械的突合（閾値80%） | gate5-quality.js |
+| Gate 5J | プロダクションコード スタブ/TODO/NotImplemented/hardcoded スキャン（1件でもFAIL） | gate5-quality.js |
 
 > **詳細**: 各サブゲートのチェック項目詳細は `gate5-quality.js` のソースコードを参照。
 > **必須SS保存先**: `evidence/mandatory-screenshots/`（root.png, login-page.png, after-login.png, after-reload-*.png, destructive-test-*.png）
@@ -519,6 +520,7 @@ Phase 7 完了後、プロジェクトは「保守状態」に移行する。保
 | Gate 5G | テスト仕様書の全テストケースIDが結果報告書に記載され、各IDにPASS/FAIL判定が紐づくよう全テストを実行する |
 | Gate 5H | 結合テスト結果報告書にHTTPステータスコードを記載する。ITエビデンスディレクトリに実行ログを保存する |
 | Gate 5I | spec-summary.json を配置する（invoke-external-framework.js Step 6.6 で自動生成）。ソースコード内に仕様IDを含める（コメント等）。カバレッジ率80%以上にする |
+| Gate 5J | プロダクションコードからスタブ/TODO/NotImplemented/hardcoded responseを除去する |
 | Gate 6 | 未完了タスクを完了させる |
 
 ---

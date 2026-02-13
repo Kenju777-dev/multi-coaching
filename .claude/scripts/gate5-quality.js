@@ -36,6 +36,14 @@
  *   - 結合テスト結果報告書にHTTPステータスコード存在
  *   - ITエビデンスディレクトリに実ファイル存在
  *   - テスト環境情報の記載確認
+ *
+ * - Gate 5I: 仕様カバレッジ率チェック（v13追加）
+ *   - spec-summary.json vs ソースコード内の仕様ID突合
+ *
+ * - Gate 5J: プロダクションコード スタブ/TODOスキャン（v18追加）
+ *   - TODO/FIXME/HACK/XXX/STUB検出（全言語共通）
+ *   - NotImplemented/return null/return {}/hardcoded response検出（言語別）
+ *   - NickQ-dev G5-2-C08 とは独立した二重チェック
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -1957,6 +1965,150 @@ function checkGate5I(projectPath) {
   return { passed, errors, skipped };
 }
 
+/**
+ * Gate 5J: プロダクションコード スタブ/TODO スキャン（v18追加）
+ *
+ * NickQ-dev G5-2-C08 とは独立した二重チェック（原則3: 独立検証）。
+ * プロダクションコード（テストファイル除外）に残存するスタブ/TODO/NotImplemented/
+ * hardcoded response パターンを検出し、1件でも検出されれば FAIL。
+ */
+function checkGate5J(projectPath) {
+  console.log('\n--- Gate 5J: プロダクションコード スタブ/TODO スキャン（v18） ---');
+  const errors = [];
+  let passed = true;
+
+  // プロダクションコードのディレクトリ候補
+  const srcDirs = [
+    join(projectPath, 'src'),
+    join(projectPath, 'backend'),
+    join(projectPath, 'frontend'),
+    join(projectPath, 'app'),
+  ];
+
+  const existingSrcDirs = srcDirs.filter(d => existsSync(d));
+  if (existingSrcDirs.length === 0) {
+    console.log('⚠ ソースディレクトリが見つかりません（src/, backend/, frontend/, app/）');
+    console.log('  Gate 5J スキップ');
+    return { passed: true, errors: [], skipped: true };
+  }
+
+  // 言語自動判定
+  const allFiles = [];
+  for (const dir of existingSrcDirs) {
+    allFiles.push(...findSourceFiles(dir, ['.ts', '.tsx', '.js', '.jsx', '.py']));
+  }
+
+  const hasPython = allFiles.some(f => f.endsWith('.py'));
+  const hasTS = allFiles.some(f => /\.(ts|tsx|js|jsx)$/.test(f));
+  console.log(`  検出言語: ${[hasTS ? 'TypeScript/JavaScript' : '', hasPython ? 'Python' : ''].filter(Boolean).join(', ')}`);
+
+  // テストファイル除外パターン
+  const testFilePatterns = [
+    /\.test\.(ts|tsx|js|jsx)$/,
+    /\.spec\.(ts|tsx|js|jsx)$/,
+    /test_.*\.py$/,
+    /.*_test\.py$/,
+    /conftest\.py$/,
+    /__tests__/,
+    /__mocks__/,
+    /\.d\.ts$/,
+  ];
+
+  function isTestFile(filePath) {
+    const normalized = filePath.replace(/\\/g, '/');
+    return testFilePatterns.some(p => p.test(normalized));
+  }
+
+  // universal patterns（全言語共通）
+  const universalPatterns = [
+    { regex: /\bTODO(?!\(E-)/, label: 'TODO' },
+    { regex: /\bFIXME\b/, label: 'FIXME' },
+    { regex: /\bHACK\b/, label: 'HACK' },
+    { regex: /\bXXX\b/, label: 'XXX' },
+    { regex: /\bSTUB\b/, label: 'STUB' },
+  ];
+
+  // TypeScript/JavaScript固有パターン
+  const tsPatterns = [
+    { regex: /throw new Error\(['"]Not implemented['"]\)/, label: 'throw NotImplemented' },
+    { regex: /throw new Error\(['"].*not initialized['"]\)/, label: 'throw not initialized' },
+    { regex: /throw new Error\(`.*not implemented`\)/, label: 'throw not implemented (template)' },
+    { regex: /\bnotImplemented\b/, label: 'notImplemented' },
+    { regex: /return\s+null\s*;?\s*$/, label: 'return null' },
+    { regex: /return\s+undefined\s*;?\s*$/, label: 'return undefined' },
+    { regex: /return\s*\{\}\s*;?\s*$/, label: 'return {}' },
+    { regex: /return\s*\[\]\s*;?\s*$/, label: 'return []' },
+  ];
+
+  // Python固有パターン
+  const pyPatterns = [
+    { regex: /raise NotImplementedError/, label: 'raise NotImplementedError' },
+    { regex: /return\s+None\s*$/, label: 'return None' },
+    { regex: /return\s*\{\}\s*$/, label: 'return {}' },
+    { regex: /return\s*\[\]\s*$/, label: 'return []' },
+    { regex: /^\s*pass\s*$/, label: 'pass (empty body)' },
+  ];
+
+  // hardcoded patterns
+  const hardcodedPatterns = [
+    { regex: /compliant.*(?:True|true)/, label: 'hardcoded compliant' },
+    { regex: /return\s*(?:Response|JsonResponse|jsonify)\s*\(\s*\{\s*\}\s*\)/, label: 'empty response' },
+  ];
+
+  const violations = [];
+
+  for (const file of allFiles) {
+    if (isTestFile(file)) continue;
+
+    const isPython = file.endsWith('.py');
+    const isTS = /\.(ts|tsx|js|jsx)$/.test(file);
+
+    // 適用パターン決定
+    const applicable = [...universalPatterns, ...hardcodedPatterns];
+    if (isTS) applicable.push(...tsPatterns);
+    if (isPython) applicable.push(...pyPatterns);
+
+    try {
+      const content = readFileSync(file, 'utf-8');
+      const lines = content.split('\n');
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        for (const pat of applicable) {
+          if (pat.regex.test(line)) {
+            const relPath = file.replace(projectPath, '').replace(/\\/g, '/').replace(/^\//, '');
+            violations.push({
+              file: relPath,
+              line: i + 1,
+              pattern: pat.label,
+              snippet: line.trim().substring(0, 80),
+            });
+            break; // 同一行で複数マッチしても1件
+          }
+        }
+      }
+    } catch (e) {
+      // ファイル読み込みエラーは無視
+    }
+  }
+
+  if (violations.length === 0) {
+    console.log('✓ プロダクションコードにスタブ/TODO残存なし');
+  } else {
+    console.log(`❌ スタブ/TODO ${violations.length}件検出:`);
+    for (const v of violations.slice(0, 15)) {
+      console.log(`   ${v.file}:${v.line} [${v.pattern}] ${v.snippet}`);
+    }
+    if (violations.length > 15) {
+      console.log(`   ... 他 ${violations.length - 15}件`);
+    }
+    passed = false;
+    errors.push(`プロダクションコードにスタブ/TODO が ${violations.length}件残存しています。全件除去してください。`);
+  }
+
+  return { passed, errors };
+}
+
 function checkGate5(projectPath) {
   let passed = true;
   const errors = [];
@@ -1972,6 +2124,8 @@ function checkGate5(projectPath) {
   console.log(`  - Gate 5F: テスト品質メトリクス検証`);
   console.log(`  - Gate 5G: テストケースID突合検証`);
   console.log(`  - Gate 5H: IT実行証跡の独立検証`);
+  console.log(`  - Gate 5I: 仕様カバレッジ率チェック`);
+  console.log(`  - Gate 5J: スタブ/TODOスキャン`);
   console.log(`========================================\n`);
 
   // H-24/BYPASS-09補足: Gate 4.5 結果ファイルの存在を前提条件としてチェック
@@ -2227,12 +2381,20 @@ function checkGate5(projectPath) {
     errors.push(...specCovResult.errors);
   }
 
+  // Gate 5J: プロダクションコード スタブ/TODOスキャン（v18追加）
+  const stubScanResult = checkGate5J(projectPath);
+  if (!stubScanResult.passed) {
+    passed = false;
+    errors.push(...stubScanResult.errors);
+  }
+
   // スキップ集計（v4: A-07/A-08対応）
   const skipResults = [
     { name: '5E', result: implResult },
     { name: '5G', result: idMatchResult },
     { name: '5H', result: itEvidenceResult },
     { name: '5I', result: specCovResult },
+    { name: '5J', result: stubScanResult },
   ];
   const skippedGates = skipResults.filter(s => s.result.skipped);
   if (skippedGates.length >= 2) {
