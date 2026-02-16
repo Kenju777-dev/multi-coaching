@@ -327,23 +327,23 @@ Step 6: 再テスト結果を確認
 
 ### 開発・テストタスクのWBS構成
 
-フェーズ5のWBS作成時、以下の12ステップに従うこと：
+フェーズ5のWBS作成時、以下の10ステップに従うこと：
 
-#### 1. WBS作成時のタスク構成（12ステップ）
+> **v20変更**: IT/ST仕様書作成（旧Task-003/004）はPhase 4 Step 19/20に移動。Phase 5は10ステップ構成に。
+
+#### 1. WBS作成時のタスク構成（10ステップ）
 
 | タスク順序 | 対応ステップ | タスク内容 | 担当 | 実行FW |
 |-----------|-------------|-----------|------|:------:|
 | Task-001 | Step 1 | 開発準備・仕様書確認 | orchestrator | NickQ-system |
 | Task-002 | Step 2 | 仕様駆動開発計画 | orchestrator | NickQ-system |
-| Task-003 | Step 3 | **結合テスト仕様書作成**（v17: NickQ-system担当） | **test-writer** | **NickQ-system** |
-| Task-004 | Step 4 | **システムテスト仕様書作成**（v17: NickQ-system担当） | **test-writer** | **NickQ-system** |
-| Task-005 | Step 5 | NickQ-dev呼出し・成果物取り込み | orchestrator | NickQ-system→dev |
-| Task-006 | Step 6 | コードレビュー | code-reviewer | NickQ-dev |
-| Task-007 | **Step 7** | **データ移行開発**（移行ありの場合） | **orchestrator** | NickQ-dev |
-| Task-008 | Step 8 | 結合テスト実行 | test-executor | NickQ-dev |
-| Task-009 | Step 9 | システムテスト実行（**移行データ使用**、**Playwright MCP**） | test-executor | NickQ-dev |
-| Task-010 | Step 10 | 最終品質確認（テスト結果サマリー作成） | inspector | NickQ-dev |
-| Task-011 | Step 11 | 品質ゲート検証・ユーザーレビュー | inspector + orchestrator | NickQ-system |
+| Task-003 | Step 3 | NickQ-dev呼出し・成果物取り込み | orchestrator | NickQ-system→dev |
+| Task-004 | Step 4 | コードレビュー | code-reviewer | NickQ-dev |
+| Task-005 | **Step 5** | **データ移行開発**（移行ありの場合） | **orchestrator** | NickQ-dev |
+| Task-006 | Step 6 | 結合テスト実行 | test-executor | NickQ-dev |
+| Task-007 | Step 7 | システムテスト実行（**移行データ使用**、**Playwright MCP**） | test-executor | NickQ-dev |
+| Task-008 | Step 8 | 最終品質確認（テスト結果サマリー作成） | inspector | NickQ-dev |
+| Task-009 | Step 9 | 品質ゲート検証・ユーザーレビュー | inspector + orchestrator | NickQ-system |
 
 #### 2. 本番相当データの取得（データ移行ありの場合）
 
@@ -368,23 +368,20 @@ Step 6: 再テスト結果を確認
 - [ ] 移行検証（件数・サンプルチェック）PASS
 - [ ] 移行データ/生成完了
 
-#### 4. テスト仕様書作成の成果物（v17: NickQ-system担当）
+#### 4. テスト仕様書の成果物（v17/v20: Phase 4で作成済み）
 
-**結合テスト仕様書作成（Step 3 — NickQ-system test-writer）:**
-- 結合テスト計画書
-- 結合テスト仕様書（インターフェースごとのテストケース）
-- **結合テストデータ/**（正常系/境界値/異常系）← テスト用に別途作成
+> **v20変更**: IT/ST仕様書の作成はPhase 4 Step 19/20に移動。Phase 5開始時にはPhase 4の承認済み成果物として存在する。
 
-**システムテスト仕様書作成（Step 4 — NickQ-system test-writer）:**
-- システムテスト計画書
-- システムテスト仕様書（業務シナリオ、非機能テストケース）
-- **移行データ/**を使用（移行ありの場合）← 移行プログラムで変換されたデータ
+**Phase 4で作成済みの成果物（phase4-詳細設計/3_承認済み成果物/ に格納）:**
 
-> **注意**: テスト仕様書はPhase 3/4設計書に基づいて作成する（実装依存禁止）。レビュー（test-reviewer）PASS後にStep 5でNickQ-devに提供する。
+- IT仕様書/: ITテストパターン一覧表、結合テスト計画書、結合テスト仕様書、結合テストデータ/
+- ST仕様書/: STテストパターン一覧表、システムテスト計画書、システムテスト仕様書、システムテストデータ/
+
+> **注意**: IT/ST仕様書はPhase 3/4設計書に基づいてPhase 4で作成済み（実装依存禁止）。invoke-external-framework.jsがNickQ-devに自動コピーする。
 
 #### 5. 重要ルール
 
-- **Phase 5もユーザー承認が必要** — 品質ゲート通過 + ユーザー承認で完了（Step 11-4）
+- **Phase 5もユーザー承認が必要** — 品質ゲート通過 + ユーザー承認で完了（Step 9-4）
 - 仕様駆動ワークフロー（DESIGN → IMPLEMENT → TEST → VERIFY）を遵守すること
 - 全ユニットテストがPASS状態でなければ結合テストに進まない
 - **データ移行ありの場合、本番相当データを取得してから移行開発を行うこと**
@@ -398,25 +395,26 @@ Step 6: 再テスト結果を確認
 
 **データ移行開発入口基準（Step 5開始前）:**
 - [ ] コードレビュー完了（Step 4）
+- [ ] IT/ST仕様書がPhase 4で承認済み
 - [ ] 本番相当データ取得済み
 - [ ] Phase 4のデータマッピング表が存在
 
-**結合テスト入口基準（Step 7開始前）:**
+**結合テスト入口基準（Step 6開始前）:**
 - [ ] 単体テスト完了（カバレッジ目標達成）
 - [ ] データ移行開発完了（移行ありの場合）
 - [ ] 結合環境構築完了
 - [ ] 結合テスト仕様書作成完了
 - [ ] **結合テストデータ/準備完了**
 
-**システムテスト入口基準（Step 9開始前）:**
+**システムテスト入口基準（Step 7開始前）:**
 - [ ] 結合テスト完了（重大欠陥解消）
 - [ ] テスト環境構築完了
 - [ ] システムテスト仕様書作成完了
 - [ ] **移行データ/準備完了**（移行ありの場合）
 
-#### 7. 品質ゲート（Step 11）
+#### 7. 品質ゲート（Step 9）
 
-> 全項目PASSでStep 12（デプロイ）へ進む。ユーザー承認は不要。
+> 全項目PASSでStep 10（フェーズ完了）へ進む。ユーザー承認は必要。
 
 - [ ] 全ユニットテストPASS（カバレッジ80%以上）
 - [ ] 結合テストPASS率100%（Critical/Major = 0件）
@@ -426,7 +424,7 @@ Step 6: 再テスト結果を確認
 - [ ] 回帰テスト完了（先祖返りなし）
 - [ ] 全エビデンス保存済み
 
-#### 8. デプロイ・データ移行（Step 12）
+#### 8. デプロイ・データ移行（Phase 6で実施）
 
 **成果物:**
 - デプロイ結果.md

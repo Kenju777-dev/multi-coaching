@@ -212,27 +212,8 @@ function resolveFrameworkPath(framework, config) {
   throw new Error(`不明なリポジトリポリシー: ${policy}`);
 }
 
-/**
- * ディレクトリを再帰的にコピー
- */
-function copyDirectoryRecursive(src, dest) {
-  if (!fs.existsSync(src)) return 0;
-  fs.mkdirSync(dest, { recursive: true });
-  let count = 0;
-  const entries = fs.readdirSync(src, { withFileTypes: true });
-  for (const entry of entries) {
-    const srcPath = path.join(src, entry.name);
-    const destPath = path.join(dest, entry.name);
-    if (entry.isDirectory()) {
-      if (entry.name === 'node_modules' || entry.name === '.git') continue;
-      count += copyDirectoryRecursive(srcPath, destPath);
-    } else {
-      fs.copyFileSync(srcPath, destPath);
-      count++;
-    }
-  }
-  return count;
-}
+// v18: copyDirectoryRecursive を copy-utils.js に抽出
+const { copyDirectoryRecursive } = require('./copy-utils');
 
 /**
  * 承認済み成果物から仕様IDを抽出し、spec-summary.json を生成
@@ -1122,21 +1103,13 @@ async function main() {
         protoSources.forEach(p => log('WARN', `  検索パス: ${p}`));
       }
 
-      // 6.6.3. IT/ST仕様書の物理コピー（v17追加: P4SD教訓対応）
+      // 6.6.3. IT/ST仕様書の物理コピー（v17追加: P4SD教訓対応、v20: Phase 4承認済み成果物から取得に変更）
       const currentProjectRoot = process.cwd();
-      const wipBase = path.join(currentProjectRoot, 'phase5-開発テスト', '3_Work in progress');
-      // WIPフォルダ名が異なる可能性があるので、存在チェック（phase5フォルダ内で '3_' プレフィックスを探索）
-      const phase5Dir = path.join(currentProjectRoot, 'phase5-開発テスト');
-      let wipDir = wipBase;
-      if (!fs.existsSync(wipBase) && fs.existsSync(phase5Dir)) {
-        const phase5Entries = fs.readdirSync(phase5Dir);
-        const wipCandidate = phase5Entries.find(e => e.startsWith('3_') && e.includes('Work'));
-        if (wipCandidate) wipDir = path.join(phase5Dir, wipCandidate);
-      }
+      const phase4ApprovedBase = path.join(currentProjectRoot, 'phase4-詳細設計', '3_承認済み成果物');
 
       const itStSpecSources = [
-        { srcDir: path.join(wipDir, '2_結合テスト'), destDir: path.join(frameworkPath, 'projects', projectSlug, 'integration-tests'), label: 'IT仕様書' },
-        { srcDir: path.join(wipDir, '3_システムテスト'), destDir: path.join(frameworkPath, 'projects', projectSlug, 'system-tests'), label: 'ST仕様書' }
+        { srcDir: path.join(phase4ApprovedBase, 'IT仕様書'), destDir: path.join(frameworkPath, 'projects', projectSlug, 'integration-tests'), label: 'IT仕様書' },
+        { srcDir: path.join(phase4ApprovedBase, 'ST仕様書'), destDir: path.join(frameworkPath, 'projects', projectSlug, 'system-tests'), label: 'ST仕様書' }
       ];
 
       let itStCopyFailures = [];
@@ -1174,8 +1147,8 @@ async function main() {
 
       if (itStCopyFailures.length > 0) {
         for (const msg of itStCopyFailures) log('ERROR', msg);
-        log('ERROR', 'IT/ST仕様書のコピーに失敗しました。NickQ-system Phase 5 Step 3/4 でIT/ST仕様書を作成してから再実行してください。');
-        throw new Error('IT/ST仕様書コピー失敗: NickQ-devへの委譲を中止します。Step 3（IT仕様書作成）・Step 4（ST仕様書作成）を先に完了してください。');
+        log('ERROR', 'IT/ST仕様書のコピーに失敗しました。Phase 4 Step 19/20 でIT/ST仕様書を作成・承認してから再実行してください。');
+        throw new Error('IT/ST仕様書コピー失敗: NickQ-devへの委譲を中止します。Phase 4 Step 19（IT仕様書作成）・Step 20（ST仕様書作成）を先に完了してください。');
       }
 
       // 6.6.4. spec-summary.json の生成と配置
@@ -1269,6 +1242,25 @@ async function main() {
       frameworkName,
       projectSlug
     });
+
+    // 8.5. frameworkProjectPath を state に記録（v18: 成果物自動コピー用）
+    if (frameworkName === 'NickQ-dev' && projectSlug) {
+      const frameworkProjectPath = path.join(frameworkPath, 'projects', projectSlug).replace(/\\/g, '/');
+      try {
+        const stateFile = path.join(__dirname, '..', 'external-fw-state.json');
+        if (fs.existsSync(stateFile)) {
+          const state = JSON.parse(fs.readFileSync(stateFile, 'utf-8'));
+          const link = state.activeLinks.find(l => l.taskId === taskId);
+          if (link) {
+            link.frameworkProjectPath = frameworkProjectPath;
+            fs.writeFileSync(stateFile, JSON.stringify(state, null, 2));
+            log('INFO', `frameworkProjectPath を state に記録: ${frameworkProjectPath}`);
+          }
+        }
+      } catch (e) {
+        log('WARN', `frameworkProjectPath の state 記録に失敗（処理は続行）: ${e.message}`);
+      }
+    }
 
     // バックグラウンド実行の場合
     if (cliResult.background) {

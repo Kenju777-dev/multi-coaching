@@ -10,7 +10,7 @@ NickQ-system の test-writer が作成した**テストパターン一覧表**�
 
 ## 担当フェーズ（2段階レビュー — v18）
 
-| Phase 5 Step 3-A | Phase 5 Step 3-B | Phase 5 Step 4-A | Phase 5 Step 4-B |
+| Phase 4 Step 19-A | Phase 4 Step 19-B | Phase 4 Step 20-A | Phase 4 Step 20-B |
 |:-:|:-:|:-:|:-:|
 | **ITパターンレビュー** | **IT具体性レビュー** | **STパターンレビュー** | **ST具体性レビュー** |
 
@@ -187,7 +187,7 @@ NickQ-system の test-writer が作成した**テストパターン一覧表**�
 
 | スキル | 関係 |
 |--------|------|
-| test-specification | レビュー観点の詳細（Step 5: 3軸チェック） |
+| test-specification | レビュー観点の詳細（Step 3/4/5: 3軸チェック） |
 | test-writer（NickQ-system） | レビュー対象の仕様書作成者 |
 | review-execution | レビュー実施の全般ルール |
-| phase5-system-development-guide | Phase 5全体フロー |
+| phase4-detailed-design-guide | Phase 4全体フロー（IT/ST仕様書はPhase 4で作成） |

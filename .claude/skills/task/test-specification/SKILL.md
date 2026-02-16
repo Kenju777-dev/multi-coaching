@@ -2,16 +2,16 @@
 
 ## 目的
 
-Phase 5 のテスト仕様書（単体・結合・システム）を品質基準に従って作成するための統合スキル。
+テスト仕様書（単体・結合・システム）を品質基準に従って作成するための統合スキル。
 AI駆動開発における「テストすり抜け」を防止するため、CUD操作テストの必須検証パターン、
 破壊テスト、リロード検証を仕様書レベルで義務化する。
 
 ## 使用タイミング
 
-Phase 5 の以下のステップで使用:
-- Step 2: 単体テスト設計（NickQ-devに委任）
-- Step 3: 結合テスト仕様書作成（★NickQ-system担当 — v17追加）
-- Step 4: システムテスト仕様書作成（★NickQ-system担当 — v17追加）
+以下のステップで使用:
+- **Phase 4 Step 19**: 結合テスト仕様書作成（★NickQ-system担当 — v17追加、v20: Phase 4移動）
+- **Phase 4 Step 20**: システムテスト仕様書作成（★NickQ-system担当 — v17追加、v20: Phase 4移動）
+- Phase 5 Step 2: 単体テスト設計（NickQ-devに委任）
 
 ## テスト観点カタログ（必須参照）
 
@@ -701,4 +701,5 @@ Step 2〜5 の全てが成功した場合のみPASS。
 | test-writer | NickQ-dev | UTコード作成・ITテストコード変換（仕様書作成は担当外） |
 | test-reviewer | NickQ-dev | テストコード品質レビュー（仕様書レビューは担当外） |
 | review-execution | NickQ-system | テスト結果のレビュー観点を提供 |
-| phase5-system-development-guide | NickQ-system | Phase 5 全体のフローを統制 |
+| phase4-detailed-design-guide | NickQ-system | Phase 4 全体のフロー（IT/ST仕様書はPhase 4 Step 19/20で作成 — v20移動） |
+| phase5-system-development-guide | NickQ-system | Phase 5 全体のフロー（UT設計・テスト実行を統制） |
