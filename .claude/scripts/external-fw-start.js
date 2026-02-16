@@ -93,7 +93,7 @@ function main() {
     status: 'in_progress',
     startedAt: new Date().toISOString(),
     completedAt: null,
-    tddVerification: null,
+    devVerification: null,
   };
 
   state.activeLinks.push(newLink);
@@ -112,7 +112,7 @@ function main() {
   console.log('');
   console.log('────────────────────────────────────────────────────────────');
   console.log('  このパスへの書き込みが許可されました。');
-  console.log('  外部FWでTDD開発を実行してください。');
+  console.log('  外部FWで仕様駆動開発を実行してください。');
   console.log('');
   console.log('  完了後:');
   console.log(`    node .claude/scripts/external-fw-complete.js ${taskId}`);

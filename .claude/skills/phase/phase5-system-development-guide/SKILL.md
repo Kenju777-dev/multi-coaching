@@ -5,7 +5,7 @@ description: 開発・テストフェーズの進め方ガイド
 
 # フェーズ5：開発・テスト
 
-> **目的**：詳細設計に基づき、本番相当のシステムをTDDで開発し、結合テスト・システムテストを実施する
+> **目的**：詳細設計に基づき、本番相当のシステムを仕様駆動で開発し、結合テスト・システムテストを実施する
 > **出力**：本番相当システム一式、結合テスト結果、システムテスト結果
 
 ## 役割分担
@@ -174,7 +174,7 @@ node .claude/scripts/check-external-fw.js --type development
 ユーザーに以下を通知：
 ```
 開発・テストを開始します。
-外部フレームワーク（NickQ-dev）を使用してTDD開発を実行します。
+外部フレームワーク（NickQ-dev）を使用して仕様駆動開発を実行します。
 IT/ST仕様書をPhase 3/4設計書に基づいて作成した後、NickQ-devに委譲します。
 ```
 
@@ -196,11 +196,11 @@ cat "プロジェクト/phase4-詳細設計/3_承認済み成果物/development-
 
 > **Gate 2.5**: `node .claude/scripts/gate2-5-spec-registration.js` — PASSED でなければ開発を開始してはならない。マニフェストの全ファイルが承認済み成果物フォルダに存在することを検証する。
 
-### Step 2｜TDD開発計画
+### Step 2｜仕様駆動開発計画
 
-> TDD開発自体は NickQ-dev に委任。詳細は NickQ-dev SKILL.md Step 2 参照。
+> 仕様駆動開発自体は NickQ-dev に委任。詳細は NickQ-dev SKILL.md Step 2 参照。
 
-TDDサイクル（DESIGN → TEST(RED) → IMPLEMENT(GREEN) → REFACTOR）を3層（BE → API → FE）で実行する。
+仕様駆動サイクル（DESIGN → IMPLEMENT → TEST → VERIFY）を3層（BE → API → FE）で実行する。
 計画段階では、テスト対象の洗い出し、テスト層の割り当て、テストデータ設計の方針を策定する。
 
 ### Step 3｜結合テスト仕様書作成（★NickQ-system担当 — v17追加、v18: 2ステップ化）
@@ -399,12 +399,19 @@ node .claude/scripts/invoke-external-framework.js \
 
 **失敗時**: エラー内容を確認し、再実行またはユーザーに報告して対応を相談
 
-##### 5-4. 成果物取り込み
+##### 5-4. 成果物取り込み（v18: 自動コピー対応）
 
 ```bash
-# TDD証跡の検証
+# 開発証跡の検証 + 成果物自動コピー
 node .claude/scripts/external-fw-complete.js Task-DEV-001
 ```
+
+> **v18**: `external-fw-complete.js` は検証成功後、NickQ-dev の成果物を WIP ディレクトリに自動コピーする。
+> `invoke-external-framework.js` が state に記録した `frameworkProjectPath` をコピー元パスとして使用する。
+> 自動コピーが不要な場合は `--no-copy` オプションを指定する:
+> ```bash
+> node .claude/scripts/external-fw-complete.js Task-DEV-001 --no-copy
+> ```
 
 **NickQ-dev → NickQ-system 成果物マッピング:**
 
@@ -417,6 +424,13 @@ node .claude/scripts/external-fw-complete.js Task-DEV-001
 | `reviews/` | `reviews/` | code-review-result.md, security-review-result.md, test-review-result.md |
 | `.test-quality-metrics.json` | `1_開発/` | 品質メトリクス |
 | `.gates/` | `.gates/` | NickQ-dev Gate 5-1〜5-8 結果（Gate 5 クロスチェック用） |
+| `bug-ledger.md` | `bug-ledger.md` | バグ台帳 |
+| `coverage/` | `1_開発/coverage/` | カバレッジレポート |
+
+<details>
+<summary>手動コピーが必要な場合（参考）</summary>
+
+> 旧バージョンの state（`frameworkProjectPath` なし）や `--no-copy` 使用時は手動コピーが必要。
 
 ```bash
 # NickQ-dev のプロジェクトパス（invoke-external-framework.js の出力で確認）
@@ -444,6 +458,8 @@ cp "$NICKQ_DEV_PROJECT/.test-quality-metrics.json" "$WIP/1_開発/"
 # NickQ-dev ゲート結果（Gate 5 クロスチェック用）
 cp -r "$NICKQ_DEV_PROJECT/.gates/" "$WIP/.gates/"
 ```
+
+</details>
 
 ### （旧Step 2〜3 は Step 1-2 / Step 2 / Step 5 に統合済み — v17リナンバリング）
 
@@ -476,7 +492,7 @@ const docsUrl = import.meta.env.VITE_DOCS_URL
 #### 4-2. 開発品質ゲート
 
 - [ ] 全機能実装完了
-- [ ] 全ユニットテストPASS（GREEN状態）
+- [ ] 全ユニットテストPASS
 - [ ] code-reviewer PASS
 - [ ] frontend-reviewer PASS（FEあり時）
 - [ ] セキュリティチェック完了
@@ -845,7 +861,7 @@ Phase 6（UAT）で以下を実施する：
 
 | 問題 | 対処 |
 |------|------|
-| テストを先に書かない | TDDの原則を守る。RED→GREEN→REFACTOR |
+| 仕様から乖離した実装 | 仕様駆動の原則を守る。DESIGN→IMPLEMENT→TEST→VERIFY |
 | 一度に大きく実装 | 小さなサイクルで進める |
 | レビューをスキップ | 各段階でレビュー必須 |
 | 詳細設計との乖離 | 設計変更は変更管理で対応 |

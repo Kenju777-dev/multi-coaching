@@ -334,7 +334,7 @@ Step 6: 再テスト結果を確認
 | タスク順序 | 対応ステップ | タスク内容 | 担当 | 実行FW |
 |-----------|-------------|-----------|------|:------:|
 | Task-001 | Step 1 | 開発準備・仕様書確認 | orchestrator | NickQ-system |
-| Task-002 | Step 2 | TDD開発計画 | orchestrator | NickQ-system |
+| Task-002 | Step 2 | 仕様駆動開発計画 | orchestrator | NickQ-system |
 | Task-003 | Step 3 | **結合テスト仕様書作成**（v17: NickQ-system担当） | **test-writer** | **NickQ-system** |
 | Task-004 | Step 4 | **システムテスト仕様書作成**（v17: NickQ-system担当） | **test-writer** | **NickQ-system** |
 | Task-005 | Step 5 | NickQ-dev呼出し・成果物取り込み | orchestrator | NickQ-system→dev |
@@ -385,8 +385,8 @@ Step 6: 再テスト結果を確認
 #### 5. 重要ルール
 
 - **Phase 5もユーザー承認が必要** — 品質ゲート通過 + ユーザー承認で完了（Step 11-4）
-- TDDワークフロー（DESIGN → TEST → IMPLEMENT → REFACTOR）を遵守すること
-- 全ユニットテストがGREEN状態でなければ結合テストに進まない
+- 仕様駆動ワークフロー（DESIGN → IMPLEMENT → TEST → VERIFY）を遵守すること
+- 全ユニットテストがPASS状態でなければ結合テストに進まない
 - **データ移行ありの場合、本番相当データを取得してから移行開発を行うこと**
 - **テスト準備を完了してからテスト実行に進むこと**
 - **システムテストは移行プログラムで変換された移行データを使用すること**（移行ありの場合）

@@ -32,7 +32,7 @@ NickQ-system（品質管理）          NickQ-dev（開発・テスト実行）
 │                    │           │                    │
 │ 3. 移行データ作成   │    ──→   │ 4. 移行データ受領   │
 │                    │           │                    │
-│ 5. タスク委譲      │    ──→   │ 6. TDD開発         │
+│ 5. タスク委譲      │    ──→   │ 6. 仕様駆動開発     │
 │                    │           │                    │
 │                    │           │ 7. 結合テスト実行   │
 │                    │           │    （仕様書に従う）  │
@@ -696,8 +696,8 @@ Step 4: invoke-external-framework.js 実行
     - NickQ-dev起動
     - external-fw-state.json更新（status: in_progress）
     ↓
-Step 5: NickQ-devでTDD開発
-    - Design → Test → Implement → Refactor
+Step 5: NickQ-devで仕様駆動開発
+    - Design → Implement → Test → Verify
     - ユニットテスト（L1-L3）作成・実行
     ↓
 Step 6: NickQ-devで結合テスト実行
@@ -715,7 +715,7 @@ Step 8: NickQ-dev結果出力
     - output-result.js実行
     ↓
 Step 9: external-fw-complete.js 実行
-    - TDD証跡検証
+    - 開発証跡検証
     - テスト結果検証
     - 品質ゲート事前チェック
     - external-fw-state.json更新（status: verified）
@@ -921,7 +921,7 @@ Phase 6開始時のタスク：
 **現状フロー**:
 ```
 Phase 5
-├── TDD開発
+├── 仕様駆動開発
 ├── 結合テスト
 ├── システムテスト
 ├── デモ環境デプロイ ← ここで実施
@@ -937,7 +937,7 @@ Phase 6
 **変更後フロー**:
 ```
 Phase 5
-├── TDD開発
+├── 仕様駆動開発
 ├── 結合テスト
 ├── システムテスト
 ├── 品質ゲート通過
