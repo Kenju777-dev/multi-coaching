@@ -716,7 +716,6 @@ Read-Host
       const cleanEnv = getCleanEnv();
 
       const claude = spawn('claude', [
-        '-p',
         '--dangerously-skip-permissions'
       ], {
         cwd: frameworkPath,
@@ -1050,6 +1049,10 @@ async function main() {
     log('INFO', `タスクID: ${taskId}`);
     if (projectSlug) {
       log('INFO', `プロジェクトスラッグ: ${projectSlug}`);
+    } else {
+      log('WARN', 'プロジェクトスラッグが抽出できませんでした');
+      log('WARN', 'タスク指示書のメタデータに「プロジェクトスラッグ: <slug>」を追加してください');
+      log('WARN', 'スラッグなしの場合、Phase 3/4 成果物の自動コピーがスキップされます');
     }
 
     // 5.5. タスク指示書の事前品質チェック

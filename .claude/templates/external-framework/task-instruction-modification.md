@@ -2,6 +2,8 @@
 
 ## メタデータ
 - タスクID: Task-CHG-0001-PROTO
+- プロジェクトスラッグ: <kebab-case-slug>
+- プロジェクト名: <プロジェクト名>
 - 変更管理ID: CHG-0001
 - 発行元: NickQ-system
 - タスク種別: modification

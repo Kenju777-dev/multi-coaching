@@ -2,6 +2,8 @@
 
 ## メタデータ
 - タスクID: Task-PROTO-001
+- プロジェクトスラッグ: <kebab-case-slug>
+- プロジェクト名: <プロジェクト名>
 - 発行元: NickQ-system
 - タスク種別: prototype
 - タイムアウト: 600000
