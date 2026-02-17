@@ -2,6 +2,8 @@
 
 ## メタデータ
 - タスクID: Task-DEV-XXX
+- プロジェクトスラッグ: <kebab-case-slug>
+- プロジェクト名: <プロジェクト名>
 - 発行元: NickQ-system
 - タスク種別: development
 - タイムアウト: 900000

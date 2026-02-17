@@ -406,6 +406,17 @@ function extractProjectSlug(taskContent) {
   const nameMatch = taskContent.match(/プロジェクト名:\s*(.+?)[\r\n]/);
   if (nameMatch) return generateProjectSlug(nameMatch[1].trim());
 
+  // プロジェクトディレクトリ名からスラッグを推定（最終フォールバック）
+  const cwd = process.cwd();
+  const dirName = path.basename(cwd);
+  if (dirName && dirName !== '.' && dirName !== '/') {
+    const slug = generateProjectSlug(dirName);
+    if (slug && slug !== 'unknown-project') {
+      log('INFO', `プロジェクトスラッグをディレクトリ名から推定: ${slug} (元: ${dirName})`);
+      return slug;
+    }
+  }
+
   return null;
 }
 
