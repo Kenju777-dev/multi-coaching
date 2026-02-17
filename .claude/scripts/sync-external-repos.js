@@ -20,6 +20,7 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 const { expandEnv, checkRequiredEnvVars } = require('./expand-env');
+const { getCleanEnv } = require('./clean-env');
 
 // =============================================================================
 // 定数
@@ -89,7 +90,8 @@ function getSessionId() {
   try {
     const ttyResult = execSync('tty 2>/dev/null || echo notty', {
       encoding: 'utf-8',
-      stdio: ['pipe', 'pipe', 'pipe']
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env: getCleanEnv()
     }).trim().replace(/\n/g, '').replace(/\s+/g, '-');
     // TTYパスを短縮（/dev/pts/0 → pts-0）
     ttyName = ttyResult.replace('/dev/', '').replace(/\//g, '-');
@@ -122,7 +124,8 @@ function syncRepository(frameworkName, source) {
     try {
       fs.mkdirSync(path.dirname(localPath), { recursive: true });
       execSync(`git clone --branch ${branch} "${source.githubUrl}" "${localPath}"`, {
-        stdio: quietMode ? 'pipe' : 'inherit'
+        stdio: quietMode ? 'pipe' : 'inherit',
+        env: getCleanEnv()
       });
       log('SUCCESS', `${frameworkName}: Clone完了`);
       return true;
@@ -137,7 +140,8 @@ function syncRepository(frameworkName, source) {
 
   try {
     execSync(`git -C "${localPath}" pull origin ${branch}`, {
-      stdio: quietMode ? 'pipe' : 'inherit'
+      stdio: quietMode ? 'pipe' : 'inherit',
+      env: getCleanEnv()
     });
     log('SUCCESS', `${frameworkName}: 同期完了`);
     return true;

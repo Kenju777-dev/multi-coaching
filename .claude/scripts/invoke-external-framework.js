@@ -15,6 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const { execSync, spawn, exec } = require('child_process');
 const { expandEnv, checkRequiredEnvVars } = require('./expand-env');
+const { getCleanEnv } = require('./clean-env');
 
 // =============================================================================
 // 定数
@@ -547,6 +548,17 @@ Write-Host "Claude CLI: $claudePath"
 Write-Host "Starting Claude CLI (interactive mode)..."
 Write-Host ""
 
+# ===== Bug Fix: CLAUDECODE 環境変数をクリア =====
+# Claude Code は CLAUDECODE=1 を設定してネスト起動を禁止する。
+# 外部FW連携では独立プロセスとして起動するため、この変数を除去する。
+if ($env:CLAUDECODE) {
+    Write-Host "[INFO] Clearing CLAUDECODE env var (was: $env:CLAUDECODE)" -ForegroundColor Yellow
+}
+$env:CLAUDECODE = $null
+Remove-Item Env:\\CLAUDECODE -ErrorAction SilentlyContinue
+$env:CLAUDE_CODE_ENTRYPOINT = $null
+Remove-Item Env:\\CLAUDE_CODE_ENTRYPOINT -ErrorAction SilentlyContinue
+
 $prompt = Get-Content -Path "${promptFileName}" -Raw -Encoding UTF8
 & $claudePath --dangerously-skip-permissions $prompt
 
@@ -607,11 +619,16 @@ Read-Host
 
       log('INFO', `実行コマンド: ${command}`);
 
+      // Bug Fix: CLAUDECODE 環境変数を除去して子プロセスに渡す
+      // PS1 スクリプト内でもクリアしているが、cmd.exe → powershell の経路でも念のため除去
+      const cleanEnvForWindow = getCleanEnv();
+
       // execSync を使用して別ウィンドウを開く（start コマンドはすぐ戻る）
       let windowExitCode = 0;
       try {
         execSync(command, {
           cwd: frameworkPath,
+          env: cleanEnvForWindow,
           windowsHide: false,
           stdio: 'inherit'
         });
@@ -643,13 +660,17 @@ Read-Host
       }
     } else {
       // 同一ウィンドウで実行（従来の動作）
+      // Bug Fix: CLAUDECODE 環境変数を除去して子プロセスに渡す
+      const cleanEnv = getCleanEnv();
+
       const claude = spawn('claude', [
         '--cwd', frameworkPath,
         '-p', prompt
       ], {
         shell: true,
         stdio: ['pipe', 'pipe', 'pipe'],
-        timeout: timeout
+        timeout: timeout,
+        env: cleanEnv
       });
 
       let stdout = '';

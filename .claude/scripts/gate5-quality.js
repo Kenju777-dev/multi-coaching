@@ -50,6 +50,9 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path'; // v12: H-15/BYPASS-30 resolve追加
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto'; // v12: H-17/BYPASS-35 SSハッシュ検証用
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { getCleanEnv } = require('./clean-env.js');
 
 // v12: H-15/BYPASS-30 — Windows対応のプロジェクトルート検出
 // `dir !== '/'` はWindowsで無限ループするため、resolve比較でルート判定
@@ -2195,7 +2198,7 @@ function checkGate5(projectPath) {
   if (existsSync(packageJsonPath)) {
     console.log('\n--- ビルドチェック ---');
     try {
-      execSync('npm run build', { cwd: projectPath, stdio: 'pipe' });
+      execSync('npm run build', { cwd: projectPath, stdio: 'pipe', env: getCleanEnv() });
       console.log('✓ ビルド成功');
     } catch (e) {
       console.log('❌ ビルド失敗');
@@ -2208,7 +2211,7 @@ function checkGate5(projectPath) {
   if (existsSync(packageJsonPath)) {
     console.log('\n--- テストチェック ---');
     try {
-      execSync('npm test', { cwd: projectPath, stdio: 'pipe' });
+      execSync('npm test', { cwd: projectPath, stdio: 'pipe', env: getCleanEnv() });
       console.log('✓ テスト成功');
     } catch (e) {
       console.log('❌ テスト失敗');
@@ -2245,7 +2248,7 @@ function checkGate5(projectPath) {
       // Vitest
       try {
         execSync(`npx vitest run --reporter=json --outputFile=${JSON.stringify(jsonOutputPath)}`, {
-          cwd: projectPath, stdio: 'pipe', timeout: 120000,
+          cwd: projectPath, stdio: 'pipe', timeout: 120000, env: getCleanEnv(),
         });
         if (existsSync(jsonOutputPath)) {
           const results = JSON.parse(readFileSync(jsonOutputPath, 'utf-8'));
@@ -2256,7 +2259,7 @@ function checkGate5(projectPath) {
         // Vitest がない場合は Jest を試す
         try {
           execSync(`npx jest --json --outputFile=${JSON.stringify(jsonOutputPath)}`, {
-            cwd: projectPath, stdio: 'pipe', timeout: 120000,
+            cwd: projectPath, stdio: 'pipe', timeout: 120000, env: getCleanEnv(),
           });
           if (existsSync(jsonOutputPath)) {
             const results = JSON.parse(readFileSync(jsonOutputPath, 'utf-8'));
