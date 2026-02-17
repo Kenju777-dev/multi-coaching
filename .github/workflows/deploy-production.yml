@@ -1,0 +1,125 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches: [production]
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://${{ vars.AZURE_WEB_APP_NAME }}.azurewebsites.net
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build nickq CLI
+        run: |
+          cd .claude/skills/task/system-development
+          pnpm install --ignore-workspace
+          pnpm build
+
+      - name: Login to Azure (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Setup Azure Infrastructure
+        env:
+          CUSTOMER_NAME: ${{ vars.CUSTOMER_NAME || github.event.repository.name }}
+          AZURE_KEYVAULT_NAME: wishbox-kv
+        run: |
+          # Idempotent: 既存リソースがあればスキップ、なければ作成
+          node .claude/skills/task/system-development/bin/nickq.js infra create-prod || true
+
+      - name: Discover Azure Resources
+        run: |
+          # Customer name を取得（vars 優先、なければリポジトリ名からハイフン除去）
+          CUSTOMER="${{ vars.CUSTOMER_NAME }}"
+          if [ -z "$CUSTOMER" ]; then
+            CUSTOMER=$(echo "${{ github.event.repository.name }}" | tr -d '-')
+          fi
+
+          # Resource Group 名
+          RG="${CUSTOMER}-prod-rg"
+
+          # Key Vault は組織共有（ORG_DEFAULTS）
+          KV="wishbox-kv"
+
+          # App Service 名を検出
+          API_APP=$(az webapp list --resource-group "$RG" --query "[?contains(name, 'api')].name" -o tsv 2>/dev/null || echo "${CUSTOMER}-prod-api")
+          WEB_APP=$(az webapp list --resource-group "$RG" --query "[?contains(name, 'web')].name" -o tsv 2>/dev/null || echo "${CUSTOMER}-prod-web")
+
+          # GITHUB_ENV に書き込んで後続ステップで使用可能にする
+          echo "CUSTOMER_NAME=$CUSTOMER" >> $GITHUB_ENV
+          echo "AZURE_RESOURCE_GROUP=$RG" >> $GITHUB_ENV
+          echo "AZURE_KEYVAULT_NAME=$KV" >> $GITHUB_ENV
+          echo "AZURE_API_APP_NAME=$API_APP" >> $GITHUB_ENV
+          echo "AZURE_WEB_APP_NAME=$WEB_APP" >> $GITHUB_ENV
+          echo "DB_SCHEMA=public" >> $GITHUB_ENV
+
+      - name: Set secrets
+        run: node .claude/skills/task/system-development/bin/nickq.js secret set --production
+
+      - name: Ensure Database Exists
+        run: |
+          PG_SERVER="${{ env.CUSTOMER_NAME }}-prod-pg"
+          DB_NAME="${{ env.CUSTOMER_NAME }}"
+          az postgres flexible-server db show \
+            --resource-group "${{ env.AZURE_RESOURCE_GROUP }}" \
+            --server-name "$PG_SERVER" \
+            --database-name "$DB_NAME" 2>/dev/null \
+          || az postgres flexible-server db create \
+            --resource-group "${{ env.AZURE_RESOURCE_GROUP }}" \
+            --server-name "$PG_SERVER" \
+            --database-name "$DB_NAME"
+
+      - name: Open PostgreSQL Firewall for CI
+        run: |
+          RUNNER_IP=$(curl -s https://api.ipify.org)
+          PG_SERVER="${{ env.CUSTOMER_NAME }}-prod-pg"
+          az postgres flexible-server firewall-rule create \
+            --resource-group "${{ env.AZURE_RESOURCE_GROUP }}" \
+            --name "$PG_SERVER" \
+            --rule-name allow-github-actions \
+            --start-ip-address "$RUNNER_IP" \
+            --end-ip-address "$RUNNER_IP" || true
+
+      - name: Deploy to Production
+        run: node .claude/skills/task/system-development/bin/nickq.js deploy --production --target all
+
+      - name: Close PostgreSQL Firewall
+        if: always()
+        run: |
+          PG_SERVER="${{ env.CUSTOMER_NAME }}-prod-pg"
+          az postgres flexible-server firewall-rule delete \
+            --resource-group "${{ env.AZURE_RESOURCE_GROUP }}" \
+            --name "$PG_SERVER" \
+            --rule-name allow-github-actions \
+            --yes || true
+
+      - name: Azure Logout
+        if: always()
+        uses: azure/cli@v2
+        with:
+          inlineScript: az logout

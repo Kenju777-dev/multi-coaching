@@ -1,0 +1,138 @@
+name: Deploy to Demo
+
+on:
+  push:
+    branches: [develop]
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-develop
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: development
+      url: https://${{ vars.AZURE_WEB_APP_NAME }}.azurewebsites.net
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build nickq CLI
+        run: |
+          cd .claude/skills/task/system-development
+          pnpm install --ignore-workspace
+          pnpm build
+
+      - name: Login to Azure (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Discover Azure Resources (Demo)
+        run: |
+          # Project name を取得（vars 優先、なければリポジトリ名）
+          PROJECT="${{ vars.CUSTOMER_NAME }}"
+          if [ -z "$PROJECT" ]; then
+            PROJECT="${{ github.event.repository.name }}"
+          fi
+
+          # Schema 名（ハイフン削除）
+          SCHEMA=$(echo "$PROJECT" | tr -d '-')
+
+          # Demo 環境は ORG_DEFAULTS の共有リソースを使用
+          RG="wishbox-demo-rg"
+          KV="wishbox-kv"
+          API_APP="${PROJECT}-demo-api"
+          WEB_APP="${PROJECT}-demo-web"
+
+          # GITHUB_ENV に書き込んで後続ステップで使用可能にする
+          echo "CUSTOMER_NAME=$PROJECT" >> $GITHUB_ENV
+          echo "AZURE_RESOURCE_GROUP=$RG" >> $GITHUB_ENV
+          echo "AZURE_KEYVAULT_NAME=$KV" >> $GITHUB_ENV
+          echo "AZURE_API_APP_NAME=$API_APP" >> $GITHUB_ENV
+          echo "AZURE_WEB_APP_NAME=$WEB_APP" >> $GITHUB_ENV
+          echo "DB_SCHEMA=$SCHEMA" >> $GITHUB_ENV
+
+      - name: Ensure App Service Exists (Demo)
+        run: |
+          PLAN="wishbox-demo-plan"
+          RG="${{ env.AZURE_RESOURCE_GROUP }}"
+
+          # API App Service
+          az webapp show --name "${{ env.AZURE_API_APP_NAME }}" --resource-group "$RG" 2>/dev/null \
+          || az webapp create \
+            --name "${{ env.AZURE_API_APP_NAME }}" \
+            --resource-group "$RG" \
+            --plan "$PLAN" \
+            --runtime "NODE:20-lts"
+
+          # Web App Service
+          az webapp show --name "${{ env.AZURE_WEB_APP_NAME }}" --resource-group "$RG" 2>/dev/null \
+          || az webapp create \
+            --name "${{ env.AZURE_WEB_APP_NAME }}" \
+            --resource-group "$RG" \
+            --plan "$PLAN" \
+            --runtime "NODE:20-lts"
+
+      - name: Set secrets
+        run: node .claude/skills/task/system-development/bin/nickq.js secret set --demo
+
+      - name: Ensure Database Exists
+        run: |
+          PG_SERVER="wishbox-demo-pg"
+          # Demo DB 名: resource group から派生 (wishbox-demo-rg → wishbox)
+          DB_NAME=$(echo "${{ env.AZURE_RESOURCE_GROUP }}" | sed 's/-rg$//' | sed 's/-demo$//')
+          az postgres flexible-server db show \
+            --resource-group "${{ env.AZURE_RESOURCE_GROUP }}" \
+            --server-name "$PG_SERVER" \
+            --database-name "$DB_NAME" 2>/dev/null \
+          || az postgres flexible-server db create \
+            --resource-group "${{ env.AZURE_RESOURCE_GROUP }}" \
+            --server-name "$PG_SERVER" \
+            --database-name "$DB_NAME"
+
+      - name: Open PostgreSQL Firewall for CI
+        run: |
+          RUNNER_IP=$(curl -s https://api.ipify.org)
+          PG_SERVER="wishbox-demo-pg"
+          az postgres flexible-server firewall-rule create \
+            --resource-group "${{ env.AZURE_RESOURCE_GROUP }}" \
+            --name "$PG_SERVER" \
+            --rule-name allow-github-actions \
+            --start-ip-address "$RUNNER_IP" \
+            --end-ip-address "$RUNNER_IP" || true
+
+      - name: Deploy to Demo
+        run: node .claude/skills/task/system-development/bin/nickq.js deploy --demo --target all
+
+      - name: Close PostgreSQL Firewall
+        if: always()
+        run: |
+          PG_SERVER="wishbox-demo-pg"
+          az postgres flexible-server firewall-rule delete \
+            --resource-group "${{ env.AZURE_RESOURCE_GROUP }}" \
+            --name "$PG_SERVER" \
+            --rule-name allow-github-actions \
+            --yes || true
+
+      - name: Azure Logout
+        if: always()
+        uses: azure/cli@v2
+        with:
+          inlineScript: az logout
