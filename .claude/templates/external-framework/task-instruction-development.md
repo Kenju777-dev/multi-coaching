@@ -2,8 +2,6 @@
 
 ## メタデータ
 - タスクID: Task-DEV-XXX
-- プロジェクトスラッグ: <kebab-case-slug>
-- プロジェクト名: <プロジェクト名>
 - 発行元: NickQ-system
 - タスク種別: development
 - タイムアウト: 900000
@@ -13,22 +11,8 @@
 
 ## 実行範囲
 
-本タスクは NickQ-dev のフルパイプライン（Step 1〜7、Gate 5-1〜5-8）を全て実行してください。
-途中のステップで停止せず、最終品質ゲート（Gate 5-8）まで完遂すること。
-
-### IT/ST仕様書について（v17: P4SD教訓対応）
-
-> **重要**: 結合テスト仕様書（IT）およびシステムテスト仕様書（ST）は、NickQ-systemが Phase 3/4 設計書に基づいて作成・レビュー済みのものを提供しています。
-> NickQ-dev は提供された仕様書をそのまま使用し、**独自にIT/ST仕様書を作成することは禁止**です。
-> test-writer は IT仕様書のテストケースをテストコードに変換する作業のみを行ってください。
-> test-executor は ST仕様書に記載されたテストケースIDの手順に忠実に従い実行してください。
-
-| 提供済み仕様書 | 配置先（NickQ-dev） | 注意 |
-|--------------|---------------------|------|
-| 結合テスト計画書.md | `integration-tests/` | **読み取り専用** |
-| 結合テスト仕様書.md | `integration-tests/` | **読み取り専用** |
-| システムテスト計画書.md | `system-tests/` | **読み取り専用** |
-| システムテスト仕様書.md | `system-tests/` | **読み取り専用** |
+本タスクは NickQ-dev のフルパイプライン（Step 1〜7、Gate 1〜8）を全て実行してください。
+途中のステップで停止せず、最終品質ゲート（Gate 8）まで完遂すること。
 
 ---
 
@@ -54,97 +38,70 @@ Phase 3/4（基本設計・詳細設計）の成果物に基づき、システ�
 
 ---
 
-## コンテキストファイル（NickQ-dev パス）
+## コンテキストファイル
 
-> NickQ-system の invoke-external-framework.js が Phase 3/4 成果物を以下のパスに自動コピー済み。
-> 実ファイル名はプロジェクトごとに異なる。`.project-config.json` のパス変数で解決すること。
-
-### Phase 3（基本設計）— `specs/phase3/` 配下
-| パス変数 | デフォルトファイル名 | 説明 |
-|---------|---------------------|------|
-| `${SCREEN_DESIGN_SPEC}` | `specs/phase3/*画面仕様書*.md` | 画面設計（SCR-ID定義） |
-| `${SCREEN_TRANSITION_SPEC}` | `specs/phase3/*画面遷移*.md` | 画面遷移・URL体系 |
-| — | `specs/phase3/*方式設計書*.md` | 技術スタック定義 |
-| — | `specs/phase3/*テスト基本設計*.md` | テスト方針・品質基準 |
-
-### Phase 4（詳細設計）— `specs/phase4/` 配下
-| パス変数 | デフォルトファイル名 | 説明 |
-|---------|---------------------|------|
-| `${API_SPEC}` | `specs/phase4/*API*仕様*.md` | API詳細仕様（エンドポイント定義） |
-| `${DB_DESIGN_SPEC}` | `specs/phase4/*DB*設計*.md` | DB物理設計（テーブル・カラム・制約） |
-| `${CLASS_DESIGN_SPEC}` | `specs/phase4/*クラス設計*.md` | クラス設計・モジュール構成 |
-| `${UT_SPEC}` | `specs/phase4/*UT仕様*.md` | ユニットテスト観点 |
-
-### マニフェスト・仕様サマリー
+### Phase 3（基本設計）
 | ファイル | 説明 |
 |---------|------|
-| `specs/phase3/development-handoff.json` | Phase 3 マニフェスト（ファイル一覧 + specFiles マッピング） |
-| `specs/phase4/development-handoff.json` | Phase 4 マニフェスト（ファイル一覧 + specFiles マッピング） |
-| `specs/spec-summary.json` | 仕様ID集計（SCR-/API-/TBL- の全IDと件数） |
-| `specs/endpoint-spec.json` | エンドポイント定義（CUDカバレッジ検証用） |
+| `phase3-基本設計/3_承認済み成果物/01_システム構成図.md` | 全体アーキテクチャ |
+| `phase3-基本設計/3_承認済み成果物/05_画面仕様書.md` | 画面設計 |
+| `phase3-基本設計/3_承認済み成果物/07_API基本仕様書.md` | API設計 |
 
-> spec-summary.json には画面ID(SCR-)、API ID(API-)、テーブルID(TBL-)の全IDと件数が含まれる。開発完了時に全IDがカバーされていること。
-
-### プロトタイプ — `specs/phase3/prototype/` 配下
+### Phase 4（詳細設計）
 | ファイル | 説明 |
 |---------|------|
-| `specs/phase3/prototype/` | プロトタイプ一式（NickQ-systemが自動コピー） |
-| `specs/phase3/prototype/package.json` | プロトタイプ依存関係（技術スタック検出用） |
-| `specs/phase3/prototype/src/templates/` | 画面テンプレート（流用対象） |
-| `specs/phase3/prototype/design/` | デザイントークン・画面マッピング |
+| `phase4-詳細設計/3_承認済み成果物/01_API詳細仕様書.md` | API詳細設計 |
+| `phase4-詳細設計/3_承認済み成果物/02_DB詳細設計書.md` | DB設計 |
+| `phase4-詳細設計/3_承認済み成果物/03_画面詳細仕様書.md` | 画面詳細設計 |
 
-> **プロトタイプ流用ルール**: プロトタイプが存在する場合、そのフロントエンド資産（テンプレート、CSS、デザイントークン）を必ず流用すること。プロトタイプの技術スタックと異なるフレームワークで作り直すことは**禁止**。
+### テスト関連仕様（Phase 3/4）
+| ファイル | 説明 |
+|---------|------|
+| `phase3-基本設計/3_承認済み成果物/12_テスト基本設計.md` | テスト方針・品質基準 |
+| `phase4-詳細設計/3_承認済み成果物/16_UT仕様.md` | ユニットテスト仕様 |
 
-### テスト仕様書テンプレート（NickQ-system 参照）
+### テスト仕様書テンプレート
 | ファイル | 説明 |
 |---------|------|
 | `.claude/docs/成果物テンプレート/05_開発テスト/結合テスト仕様書.md` | 結合テスト仕様書テンプレート（ITa/ITb） |
 | `.claude/docs/成果物テンプレート/05_開発テスト/システムテスト仕様書.md` | システムテスト仕様書テンプレート（Playwright MCP必須） |
 
-### データ移行仕様 — `specs/phase4/` 配下（※移行対象がある場合）
+### データ移行仕様（Phase 4）※移行対象がある場合
 | ファイル | 説明 |
 |---------|------|
-| `specs/phase4/*移行対象データ一覧*.md` | 移行対象定義 |
-| `specs/phase4/*データマッピング表*.md` | データマッピング |
-| `specs/phase4/*移行プログラム設計書*.md` | ETLパイプライン設計 |
-| `specs/phase4/*データ移行手順書*.md` | 移行手順・検証SQL |
+| `phase4-詳細設計/3_承認済み成果物/17_移行対象データ一覧.md` | 移行対象定義 |
+| `phase4-詳細設計/3_承認済み成果物/18_データマッピング表.md` | データマッピング |
+| `phase4-詳細設計/3_承認済み成果物/20_移行プログラム設計書.md` | ETLパイプライン設計 |
+| `phase4-詳細設計/3_承認済み成果物/21_データ移行手順書.md` | 移行手順・検証SQL |
 
 ---
 
-## 成果物（NickQ-dev 出力パス）
+## 成果物
 
-> パスは `.project-config.json` の変数で解決される。以下は一般的な構成。
-
-### ソースコード
 | パス | 説明 |
 |------|------|
-| `src/backend/src/routes/**/*.ts` | APIエンドポイント |
-| `src/backend/src/services/**/*.ts` | ビジネスロジック |
-| `src/backend/src/db/schema.ts` | DBスキーマ |
-| `src/frontend/src/components/**/*.tsx` | UIコンポーネント |
-| `src/frontend/src/app/**/*.tsx` | 画面（ページ） |
-| `src/**/*.test.ts` | ユニットテスト（コロケーション） |
+| `src/api/**/*.ts` | APIエンドポイント |
+| `src/services/**/*.ts` | ビジネスロジック |
+| `src/repositories/**/*.ts` | データアクセス |
+| `src/components/**/*.tsx` | UIコンポーネント |
+| `src/pages/**/*.tsx` | 画面 |
+| `tests/unit/**/*.test.ts` | ユニットテスト |
+| `tests/e2e/**/*.spec.ts` | E2Eテスト |
+| `drizzle/schema.ts` | DBスキーマ |
+| `apps/api/drizzle/*.sql` | DB migration ファイル（drizzle-kit generate で生成） |
+| `apps/api/src/db/seed.ts` | seed スクリプト（初期データ投入、冪等） |
 
 ### テスト成果物
-| パス | 説明 | 提供元 |
-|------|------|:------:|
-| `integration-tests/結合テスト計画書.md` | 結合テスト計画 | **NickQ-system提供** |
-| `integration-tests/結合テスト仕様書.md` | 結合テストケース | **NickQ-system提供** |
-| `integration-tests/結合テスト結果報告書.md` | 結合テスト結果 | NickQ-dev出力 |
-| `integration-tests/evidence/` | 結合テストエビデンス | NickQ-dev出力 |
-| `system-tests/システムテスト計画書.md` | システムテスト計画 | **NickQ-system提供** |
-| `system-tests/システムテスト仕様書.md` | システムテストケース | **NickQ-system提供** |
-| `system-tests/システムテスト結果報告書.md` | システムテスト結果 | NickQ-dev出力 |
-| `system-tests/evidence/mandatory-screenshots/` | 必須スクリーンショット（3枚以上） | NickQ-dev出力 |
-| `evidence/tool-usage-log.json` | Playwright MCP使用証跡 | NickQ-dev出力 |
-| `evidence/spec-verification.json` | 仕様確認結果（全ID列挙） | NickQ-dev出力 |
-
-### レビュー成果物
 | パス | 説明 |
 |------|------|
-| `reviews/code-review-result.md` | コードレビュー結果 |
-| `reviews/security-review-result.md` | セキュリティレビュー結果 |
-| `reviews/test-review-result.md` | テストレビュー結果 |
+| `2_結合テスト/結合テスト計画書.md` | 結合テスト計画 |
+| `2_結合テスト/結合テスト仕様書.md` | 結合テストケース |
+| `2_結合テスト/evidence/` | 結合テストエビデンス |
+| `3_システムテスト/システムテスト計画書.md` | システムテスト計画 |
+| `3_システムテスト/システムテスト仕様書.md` | システムテストケース |
+| `3_システムテスト/evidence/mandatory-screenshots/` | 必須スクリーンショット（3枚以上） |
+| `test-summary.md` | テスト結果サマリー |
+| `bug-ledger.md` | バグ台帳 |
 
 ### データ移行成果物（※移行対象がある場合）
 | パス | 説明 |
@@ -161,6 +118,9 @@ Phase 3/4（基本設計・詳細設計）の成果物に基づき、システ�
 - [ ] 全画面が実装されている
 - [ ] npm install / npm run build が成功する
 - [ ] ユニットテスト全PASS（カバレッジ: 行80%以上、ブランチ70%以上）
+- [ ] migration ファイルがコミットされている（apps/api/drizzle/）
+- [ ] drizzle-kit migrate がローカル DB で成功する
+- [ ] seed.ts が migration 後に正常実行できる
 
 ### コードレビュー（Step 3）
 - [ ] code-reviewer: Critical/Major指摘 = 0件
@@ -182,7 +142,7 @@ Phase 3/4（基本設計・詳細設計）の成果物に基づき、システ�
 - [ ] Critical/Major不具合 = 0件
 
 ### 最終品質（Step 7）
-- [ ] NickQ-dev Gate 5-1〜5-8 全PASS
+- [ ] NickQ-dev Gate 1-8 全PASS
 
 ---
 
@@ -241,4 +201,4 @@ Phase 3「02_方式設計書.md」の「技術スタック」セクションか�
 1. 仕様書に忠実に従うこと
 2. TDDワークフローを遵守すること
 3. セキュリティルールを遵守すること
-4. 完了後は必ず `node .claude/scripts/complete-task.js` を実行すること
+4. 完了後は必ず `node .claude/scripts/output-result.js` を実行すること

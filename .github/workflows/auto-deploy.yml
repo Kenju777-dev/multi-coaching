@@ -1,0 +1,75 @@
+name: Auto Deploy (New Customer)
+
+on:
+  workflow_dispatch:
+    inputs:
+      customer:
+        description: 'Customer name (lowercase alphanumeric + hyphens)'
+        required: true
+        type: string
+      owner:
+        description: 'GitHub repo owner (org or user account)'
+        required: true
+        type: string
+      repo-name:
+        description: 'Repository name (defaults to customer name)'
+        required: false
+        type: string
+      dry-run:
+        description: 'Dry run (show plan without executing)'
+        required: false
+        type: boolean
+        default: false
+      skip-oidc:
+        description: 'Skip OIDC setup (use existing App Registration)'
+        required: false
+        type: boolean
+        default: true
+      oidc-app-id:
+        description: 'App Registration appId (required when skip-oidc is true)'
+        required: false
+        type: string
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: auto-deploy
+  cancel-in-progress: false
+
+jobs:
+  auto-deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Login to Azure (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Run auto-deploy
+        env:
+          GH_TOKEN: ${{ secrets.GH_DEPLOY_PAT }}
+          SKIP_OIDC: ${{ inputs.skip-oidc }}
+          OIDC_APP_ID: ${{ inputs.oidc-app-id }}
+        run: |
+          node .claude/scripts/auto-deploy.mjs \
+            --customer ${{ inputs.customer }} \
+            --owner ${{ inputs.owner }} \
+            ${{ inputs.repo-name && format('--repo-name {0}', inputs.repo-name) || '' }} \
+            ${{ inputs.dry-run && '--dry-run' || '' }}
+
+      - name: Azure Logout
+        if: always()
+        uses: azure/cli@v2
+        with:
+          inlineScript: az logout

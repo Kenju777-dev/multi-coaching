@@ -1,0 +1,41 @@
+# auto-deploy: ファイル除外パターン
+# rsync --exclude で使用
+# 注意: ビルド成果物（dist/, .next/）は zip deploy に必要なため除外しない
+
+# 開発環境固有
+.mesh/
+.claude/
+.local-db/
+deliverables/
+phase*-*/
+
+# テスト・CI
+tests/
+__tests__/
+*.test.ts
+*.test.tsx
+*.spec.ts
+jest.config.*
+vitest.config.*
+playwright.config.*
+
+# 開発ツール
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# git
+.git/
+
+# 環境変数
+.env
+.env.*
+!.env.example
+
+# キャッシュ
+node_modules/
+.turbo/
+
+# ドキュメント（README以外）
+LICENSE

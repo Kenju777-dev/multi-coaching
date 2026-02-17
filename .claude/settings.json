@@ -1,79 +1,12 @@
 {
-  "permissions": {
-    "allow": [
-      "Bash(node *)",
-      "Bash(pnpm *)",
-      "Bash(npm run *)",
-      "Bash(npm test*)",
-      "Bash(npm audit*)",
-      "Bash(npm install*)",
-      "Bash(npm i *)",
-      "Bash(npm ci*)",
-      "Bash(yarn *)",
-      "Bash(npx *)",
-      "Bash(mkdir *)",
-      "Bash(cp *)",
-      "Bash(mv *)",
-      "Bash(cat *)",
-      "Bash(ls *)",
-      "Bash(ls)",
-      "Bash(pwd)",
-      "Bash(git status*)",
-      "Bash(git log*)",
-      "Bash(git diff*)",
-      "Bash(git branch*)",
-      "Bash(git show*)",
-      "Bash(choco install*)",
-      "Bash(choco uninstall*)",
-      "Bash(winget install*)",
-      "Bash(winget uninstall*)"
-    ],
-    "deny": [
-      "Bash(rm -rf /)",
-      "Bash(rm -rf /*)",
-      "Bash(rm -rf ~)",
-      "Bash(rm -rf ~/*)",
-      "Bash(git config --global*)",
-      "Bash(git config --system*)",
-      "Bash(gh repo delete*)",
-      "Bash(chmod 777*)",
-      "Bash(chmod -R 777*)",
-      "Bash(shutdown*)",
-      "Bash(reboot*)",
-      "Bash(poweroff*)",
-      "Bash(halt*)",
-      "Bash(reg delete*)",
-      "Bash(reg add*)"
-    ]
-  },
   "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "mcp__playwright__.*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node .claude/scripts/log-mcp-usage.js"
-          }
-        ]
-      }
-    ],
     "PreToolUse": [
       {
-        "matcher": "Write|Edit",
+        "matcher": "Edit|Write",
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/scripts/gate3-check.js"
-          }
-        ]
-      },
-      {
-        "matcher": "Bash|Read|Glob",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node .claude/scripts/sync-external-repos.js --quiet"
+            "command": ".claude/hooks/check-state-edit.sh"
           }
         ]
       }

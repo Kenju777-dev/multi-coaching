@@ -15,7 +15,6 @@ const fs = require('fs');
 const path = require('path');
 const { execSync, spawn, exec } = require('child_process');
 const { expandEnv, checkRequiredEnvVars } = require('./expand-env');
-const { getCleanEnv } = require('./clean-env');
 
 // =============================================================================
 // 定数
@@ -55,33 +54,6 @@ function generateProjectSlug(projectName) {
 // =============================================================================
 // ヘルパー関数
 // =============================================================================
-
-/**
- * フェーズディレクトリを解決するヘルパー
- * <root>/<phase> または <root>/プロジェクト/<phase> を探索する
- */
-function resolvePhaseDir(rootDir, phaseDirName) {
-  // 直接配下を優先
-  const directPath = path.join(rootDir, phaseDirName);
-  if (fs.existsSync(directPath)) return directPath;
-
-  // プロジェクト/配下を探索
-  const projectPath = path.join(rootDir, 'プロジェクト', phaseDirName);
-  if (fs.existsSync(projectPath)) return projectPath;
-
-  // PJ*_*/配下を探索（NickQ-system v18: マルチプロジェクト対応）
-  try {
-    const entries = fs.readdirSync(rootDir);
-    for (const entry of entries) {
-      if (/^PJ\d+_/.test(entry)) {
-        const pjPath = path.join(rootDir, entry, phaseDirName);
-        if (fs.existsSync(pjPath)) return pjPath;
-      }
-    }
-  } catch (e) { /* ignore */ }
-
-  return directPath; // フォールバック（存在しなくてもそのまま返す）
-}
 
 function log(level, message) {
   const timestamp = new Date().toISOString();
@@ -240,118 +212,6 @@ function resolveFrameworkPath(framework, config) {
   throw new Error(`不明なリポジトリポリシー: ${policy}`);
 }
 
-// v18: copyDirectoryRecursive を copy-utils.js に抽出
-const { copyDirectoryRecursive } = require('./copy-utils');
-
-/**
- * 承認済み成果物から仕様IDを抽出し、spec-summary.json を生成
- */
-function generateSpecSummary(projectRoot) {
-  const summary = {
-    generatedAt: new Date().toISOString(),
-    screens: { ids: [], total: 0 },
-    apis: { ids: [], total: 0 },
-    tables: { ids: [], total: 0 },
-    allIds: [],
-    totalSpecItems: 0
-  };
-
-  const phaseDirs = ['phase3-基本設計', 'phase4-詳細設計'];
-  for (const phaseDir of phaseDirs) {
-    const approvedPath = path.join(resolvePhaseDir(projectRoot, phaseDir), '3_承認済み成果物');
-    if (!fs.existsSync(approvedPath)) continue;
-
-    const scanDir = (dir) => {
-      const entries = fs.readdirSync(dir, { withFileTypes: true });
-      for (const entry of entries) {
-        const fullPath = path.join(dir, entry.name);
-        if (entry.isDirectory()) {
-          scanDir(fullPath);
-        } else if (entry.name.endsWith('.md')) {
-          try {
-            const content = fs.readFileSync(fullPath, 'utf-8');
-            // 画面ID
-            const scrMatches = content.match(/SCR-\d+/g);
-            if (scrMatches) summary.screens.ids.push(...scrMatches);
-            // API ID
-            const apiMatches = content.match(/API-\d+/g);
-            if (apiMatches) summary.apis.ids.push(...apiMatches);
-            // テーブルID
-            const tblMatches = content.match(/TBL-\d+/g);
-            if (tblMatches) summary.tables.ids.push(...tblMatches);
-          } catch (e) { /* skip unreadable files */ }
-        }
-      }
-    };
-
-    scanDir(approvedPath);
-  }
-
-  // 一意化
-  summary.screens.ids = [...new Set(summary.screens.ids)].sort();
-  summary.apis.ids = [...new Set(summary.apis.ids)].sort();
-  summary.tables.ids = [...new Set(summary.tables.ids)].sort();
-  summary.screens.total = summary.screens.ids.length;
-  summary.apis.total = summary.apis.ids.length;
-  summary.tables.total = summary.tables.ids.length;
-  summary.allIds = [...summary.screens.ids, ...summary.apis.ids, ...summary.tables.ids];
-  summary.totalSpecItems = summary.allIds.length;
-
-  return summary;
-}
-
-/**
- * プロジェクトの技術スタックを動的検出
- * 方式設計書 → プロトタイプのpackage.json → フォールバック
- */
-function detectProjectTechStack(projectRoot) {
-  // 1. 方式設計書から検出
-  const phase3Approved = resolvePhaseDir(projectRoot, 'phase3-基本設計') + path.sep + '3_承認済み成果物';
-  if (fs.existsSync(phase3Approved)) {
-    const entries = fs.readdirSync(phase3Approved);
-    const designDoc = entries.find(f => /方式設計書/.test(f) && f.endsWith('.md'));
-    if (designDoc) {
-      const content = fs.readFileSync(path.join(phase3Approved, designDoc), 'utf-8');
-      const uiMatch = content.match(/UI(?:ライブラリ|フレームワーク)[：:\s]*(.+)/m);
-      const apiMatch = content.match(/(?:API|バックエンド)(?:フレームワーク)[：:\s]*(.+)/m);
-      if (uiMatch || apiMatch) {
-        const parts = [];
-        if (uiMatch) parts.push(uiMatch[1].trim());
-        if (apiMatch) parts.push(apiMatch[1].trim());
-        return parts.join(' + ');
-      }
-    }
-  }
-
-  // 2. プロトタイプの package.json から検出
-  const protoDir = path.join(phase3Approved || '', 'プロトタイプ');
-  if (fs.existsSync(path.join(protoDir, 'package.json'))) {
-    try {
-      const pkg = JSON.parse(fs.readFileSync(path.join(protoDir, 'package.json'), 'utf-8'));
-      const deps = { ...pkg.dependencies, ...pkg.devDependencies };
-      const detected = [];
-      if (deps.react) detected.push('React');
-      if (deps.vue) detected.push('Vue.js');
-      if (deps.svelte) detected.push('Svelte');
-      if (deps['@mui/material']) detected.push('MUI');
-      if (deps.next) detected.push('Next.js');
-      if (detected.length > 0) return detected.join(' + ');
-      // HTML/CSS/JS（依存なし）
-      return 'Vanilla HTML/CSS/JS';
-    } catch (e) { /* fall through */ }
-  }
-
-  // 3. プロトタイプに .html があればVanilla
-  if (fs.existsSync(protoDir)) {
-    try {
-      const files = fs.readdirSync(protoDir);
-      if (files.some(f => f.endsWith('.html'))) return 'Vanilla HTML/CSS/JS';
-    } catch (e) { /* fall through */ }
-  }
-
-  return null; // 検出不能
-}
-
 function checkRequiredFiles(frameworkPath, requiredFiles) {
   const missing = [];
   for (const file of requiredFiles) {
@@ -370,28 +230,6 @@ function readTaskFile(taskPath) {
   return fs.readFileSync(taskPath, 'utf-8');
 }
 
-function preValidateTaskInstruction(taskContent, frameworkName) {
-  // NickQ-prototype向けタスク指示書の品質チェック
-  if (frameworkName !== 'NickQ-prototype') return;
-
-  const warnings = [];
-
-  if (!taskContent.includes('グローバルナビゲーション構造')) {
-    warnings.push('[WARN] タスク指示書に「グローバルナビゲーション構造」セクションがありません。画面遷移図のナビ構造を転記してください。');
-  }
-
-  if (!taskContent.includes('URL体系')) {
-    warnings.push('[WARN] タスク指示書に「URL体系」セクションがありません。画面遷移図のURL一覧を転記してください。');
-  }
-
-  if (warnings.length > 0) {
-    log('WARN', '━━━ タスク指示書 品質チェック ━━━');
-    warnings.forEach(w => log('WARN', w));
-    log('WARN', '上記セクションが欠落しています。プロトタイプのナビ構造・URL体系が設計書と乖離するリスクがあります。');
-    log('WARN', '━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  }
-}
-
 function extractTaskId(taskContent) {
   const match = taskContent.match(/タスクID:\s*(Task-[A-Z0-9-]+)/);
   return match ? match[1] : `Task-EXT-${Date.now()}`;
@@ -405,17 +243,6 @@ function extractProjectSlug(taskContent) {
   // プロジェクト名からスラッグを生成（フォールバック）
   const nameMatch = taskContent.match(/プロジェクト名:\s*(.+?)[\r\n]/);
   if (nameMatch) return generateProjectSlug(nameMatch[1].trim());
-
-  // プロジェクトディレクトリ名からスラッグを推定（最終フォールバック）
-  const cwd = process.cwd();
-  const dirName = path.basename(cwd);
-  if (dirName && dirName !== '.' && dirName !== '/') {
-    const slug = generateProjectSlug(dirName);
-    if (slug && slug !== 'unknown-project') {
-      log('INFO', `プロジェクトスラッグをディレクトリ名から推定: ${slug} (元: ${dirName})`);
-      return slug;
-    }
-  }
 
   return null;
 }
@@ -437,7 +264,7 @@ function resolveClaudePath() {
   return 'claude';
 }
 
-function buildPrompt(taskContent, frameworkPath, taskId, projectSlug, frameworkName) {
+function buildPrompt(taskContent, frameworkPath, taskId, projectSlug) {
   const completeCmd = projectSlug
     ? `node .claude/scripts/complete-task.js --task-id ${taskId} --project-dir projects/${projectSlug}`
     : `node .claude/scripts/complete-task.js --task-id ${taskId}`;
@@ -452,24 +279,10 @@ function buildPrompt(taskContent, frameworkPath, taskId, projectSlug, frameworkN
 1. タスク指示書の「プロジェクト固有」技術スタック ← 最優先
 2. タスク指示書の「デフォルト」技術スタック
 3. 本フレームワークの標準定義（prototype-rules.md / TECH-STACK.md）
-${frameworkName === 'NickQ-dev' ? (() => {
-    const detectedStack = detectProjectTechStack(process.cwd());
-    const stackLabel = detectedStack || '（方式設計書/プロトタイプから自動検出）';
-    return `※ タスク指示書で「プロトタイプ流用」が指定されている場合、プロトタイプの技術スタック（${stackLabel}）をそのまま本番フロントエンドとする。\n※ プロトタイプの技術と異なるフレームワークで作り直すことは禁止。`;
-  })() : ''}
-
-【コンテンツの優先順位 - 厳守】
-タスク指示書の内容とコンテキストファイル（設計書原典）が矛盾する場合、以下のルールに従うこと:
-- SCR-ID体系（画面ID） → コンテキストファイル（画面仕様書）が正
-- URL体系 → コンテキストファイル（画面遷移図）が正
-- サイドバーメニュー構成 → コンテキストファイル（画面遷移図）が正
-- 各画面のUI構成 → コンテキストファイル（画面仕様書）が正
-- 作成対象画面リスト → タスク指示書が正
-矛盾を検出した場合は specs/矛盾検出レポート.md に記録すること。
+※ 参考資料（HTMLモックアップ等）の技術は使用禁止。指定された技術スタックで再実装すること。
+※ 参考資料のclassName, CSSクラス, HTMLタグ構造をそのままコピーしないこと。
 
 以下のタスク指示書に従って作業を実行してください。
-
-**重要: 全ステップ完了後、必ず \`node .claude/scripts/complete-task.js\` を実行すること。このスクリプトを実行しないと NickQ-system 側で成果物を認識できない。**
 
 ---
 ${taskContent}
@@ -493,8 +306,8 @@ ${taskContent}
 
 ## このコマンドが行うこと
 
-1. フレームワーク固有の品質ゲート検証（テスト実行含む）
-2. 成果物の整合性検証（画面対応・カバレッジ等）
+1. ゲート3検証（画面数=Template数 + npm run test）
+2. 画面ID対応検証（各画面にTemplateが存在するか）
 3. 成果物の自動収集
 4. 結果JSONの出力
 
@@ -560,16 +373,6 @@ function invokeClaudeCli(frameworkPath, prompt, timeout, options = {}) {
       }
       const scriptContent = `
 $ErrorActionPreference = 'Continue'
-
-# ===== Bug Fix: UTF-8 エンコーディング強制 =====
-# 日本語 Windows のデフォルトは Shift-JIS (cp932) のため、
-# PowerShell のパイプでネイティブコマンドに渡す際に日本語が文字化けする。
-# $OutputEncoding は PowerShell → ネイティブコマンドのパイプエンコーディング
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-[Console]::InputEncoding = [System.Text.Encoding]::UTF8
-$OutputEncoding = [System.Text.Encoding]::UTF8
-chcp 65001 | Out-Null
-
 Set-Location "${frameworkPath}"
 Write-Host "========================================"
 Write-Host "  NickQ External Framework"
@@ -577,17 +380,6 @@ Write-Host "  Project: ${projectName}"
 Write-Host "  Task: ${options.taskPath || 'unknown'}"
 Write-Host "========================================"
 Write-Host ""
-
-# ===== Bug Fix: CLAUDECODE 環境変数をクリア =====
-# Claude Code は CLAUDECODE=1 を設定してネスト起動を禁止する。
-# 外部FW連携では独立プロセスとして起動するため、この変数を除去する。
-if ($env:CLAUDECODE) {
-    Write-Host "[INFO] Clearing CLAUDECODE env var (was: $env:CLAUDECODE)" -ForegroundColor Yellow
-}
-$env:CLAUDECODE = $null
-Remove-Item Env:\\CLAUDECODE -ErrorAction SilentlyContinue
-$env:CLAUDE_CODE_ENTRYPOINT = $null
-Remove-Item Env:\\CLAUDE_CODE_ENTRYPOINT -ErrorAction SilentlyContinue
 
 # Claude CLI のパスを PowerShell 内で動的に解決（日本語パスの文字化け対策）
 $claudeCmd = Get-Command claude -ErrorAction SilentlyContinue
@@ -604,13 +396,11 @@ if (-not $claudePath) {
     exit 1
 }
 Write-Host "Claude CLI: $claudePath"
-Write-Host "Starting Claude CLI (interactive mode with --dangerously-skip-permissions)..."
+Write-Host "Starting Claude CLI (interactive mode)..."
 Write-Host ""
 
-# 対話モード: 進捗が見えるようにインタラクティブモードで起動
-# プロンプトファイルの内容を初期メッセージとして渡す
-$promptContent = Get-Content -Path "${promptFileName}" -Raw -Encoding UTF8
-& $claudePath --dangerously-skip-permissions $promptContent
+$prompt = Get-Content -Path "${promptFileName}" -Raw -Encoding UTF8
+& $claudePath --dangerously-skip-permissions $prompt
 
 # ===== Post-completion processing =====
 $taskId = "${taskId}"
@@ -669,16 +459,11 @@ Read-Host
 
       log('INFO', `実行コマンド: ${command}`);
 
-      // Bug Fix: CLAUDECODE 環境変数を除去して子プロセスに渡す
-      // PS1 スクリプト内でもクリアしているが、cmd.exe → powershell の経路でも念のため除去
-      const cleanEnvForWindow = getCleanEnv();
-
       // execSync を使用して別ウィンドウを開く（start コマンドはすぐ戻る）
       let windowExitCode = 0;
       try {
         execSync(command, {
           cwd: frameworkPath,
-          env: cleanEnvForWindow,
           windowsHide: false,
           stdio: 'inherit'
         });
@@ -710,24 +495,13 @@ Read-Host
       }
     } else {
       // 同一ウィンドウで実行（従来の動作）
-      // Bug Fix: CLAUDECODE 環境変数を除去して子プロセスに渡す
-      // Bug Fix: --cwd は Claude CLI に存在しない → spawn の cwd オプションを使用
-      // Bug Fix: プロンプトは stdin 経由でパイプ入力する（引数長制限回避）
-      const cleanEnv = getCleanEnv();
-
-      const claude = spawn('claude', [
-        '--dangerously-skip-permissions'
-      ], {
+      // プロンプトファイルをstdinとして直接渡す（shell escaping問題を回避）
+      const promptFd = fs.openSync(promptFile, 'r');
+      const claude = spawn('claude', ['--dangerously-skip-permissions'], {
         cwd: frameworkPath,
-        env: cleanEnv,
-        shell: true,
-        stdio: ['pipe', 'pipe', 'pipe'],
+        stdio: [promptFd, 'pipe', 'pipe'],
         timeout: timeout
       });
-
-      // プロンプトをstdin経由で送信
-      claude.stdin.write(prompt);
-      claude.stdin.end();
 
       let stdout = '';
       let stderr = '';
@@ -745,7 +519,8 @@ Read-Host
       claude.on('close', (code) => {
         const duration = Date.now() - startTime;
         log('INFO', `Claude CLI 終了: code=${code}, duration=${duration}ms`);
-        // プロンプトファイル削除
+        // プロンプトファイル・fd削除
+        try { fs.closeSync(promptFd); } catch (e) {}
         try { fs.unlinkSync(promptFile); } catch (e) {}
 
         if (code === 0) {
@@ -756,6 +531,7 @@ Read-Host
       });
 
       claude.on('error', (err) => {
+        try { fs.closeSync(promptFd); } catch (e) {}
         try { fs.unlinkSync(promptFile); } catch (e) {}
         reject(new Error(`Claude CLI 実行エラー: ${err.message}`));
       });
@@ -763,6 +539,7 @@ Read-Host
       // タイムアウト処理
       setTimeout(() => {
         claude.kill('SIGTERM');
+        try { fs.closeSync(promptFd); } catch (e) {}
         try { fs.unlinkSync(promptFile); } catch (e) {}
         reject(new Error(`タイムアウト: ${timeout}ms を超過しました`));
       }, timeout);
@@ -1049,17 +826,10 @@ async function main() {
     log('INFO', `タスクID: ${taskId}`);
     if (projectSlug) {
       log('INFO', `プロジェクトスラッグ: ${projectSlug}`);
-    } else {
-      log('WARN', 'プロジェクトスラッグが抽出できませんでした');
-      log('WARN', 'タスク指示書のメタデータに「プロジェクトスラッグ: <slug>」を追加してください');
-      log('WARN', 'スラッグなしの場合、Phase 3/4 成果物の自動コピーがスキップされます');
     }
 
-    // 5.5. タスク指示書の事前品質チェック
-    preValidateTaskInstruction(taskContent, frameworkName);
-
     // 6. プロンプト生成
-    const prompt = buildPrompt(taskContent, frameworkPath, taskId, projectSlug, frameworkName);
+    const prompt = buildPrompt(taskContent, frameworkPath, taskId, projectSlug);
 
     // 6.5. endpoint-spec.json をフレームワークの .task-handoff/ に配置（NickQ-dev 向け）
     if (frameworkName === 'NickQ-dev') {
@@ -1100,156 +870,6 @@ async function main() {
         log('WARN', 'endpoint-spec.json が見つかりません（エンドポイントカバレッジチェックはスキップされます）');
         log('WARN', '  配置先候補:');
         endpointSpecSources.forEach(s => log('WARN', `    - ${s}`));
-      }
-    }
-
-    // 6.6. Phase 3/4 全成果物 + プロトタイプの物理コピー（NickQ-dev 向け）
-    if (frameworkName === 'NickQ-dev' && projectSlug) {
-      log('INFO', '=== Step 6.6: Phase 3/4 成果物 + プロトタイプのNickQ-devへのコピー ===');
-
-      const specsBase = path.join(frameworkPath, 'projects', projectSlug, 'specs');
-
-      // 6.6.1. development-handoff.json を読み、マニフェスト記載ファイルをコピー
-      const phaseDirs = [
-        { phase: 'phase3-基本設計', dest: 'phase3' },
-        { phase: 'phase4-詳細設計', dest: 'phase4' }
-      ];
-
-      let manifestFound = false;
-      for (const { phase, dest } of phaseDirs) {
-        const approvedPath = path.join(resolvePhaseDir(process.cwd(), phase), '3_承認済み成果物');
-        if (!fs.existsSync(approvedPath)) {
-          log('WARN', `${phase}/3_承認済み成果物 が存在しません`);
-          continue;
-        }
-
-        const manifestPath = path.join(approvedPath, 'development-handoff.json');
-        const destDir = path.join(specsBase, dest);
-        fs.mkdirSync(destDir, { recursive: true });
-
-        if (fs.existsSync(manifestPath)) {
-          manifestFound = true;
-          const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
-          log('INFO', `マニフェスト読み込み: ${manifestPath} (${manifest.totalFiles}ファイル)`);
-
-          // マニフェスト記載ファイルをコピー
-          let copiedCount = 0;
-          for (const file of manifest.files) {
-            const srcFile = path.join(approvedPath, file);
-            const destFile = path.join(destDir, file);
-            if (fs.existsSync(srcFile)) {
-              fs.mkdirSync(path.dirname(destFile), { recursive: true });
-              fs.copyFileSync(srcFile, destFile);
-              copiedCount++;
-            } else {
-              log('WARN', `マニフェスト記載ファイルが不在: ${file}`);
-            }
-          }
-          // マニフェスト自体もコピー（NickQ-dev Gate 5-1a / detectSpecFiles が参照）
-          const manifestDest = path.join(destDir, 'development-handoff.json');
-          fs.copyFileSync(manifestPath, manifestDest);
-          copiedCount++;
-          log('SUCCESS', `${phase} 成果物コピー: ${copiedCount}ファイル（manifest含む） → ${destDir}`);
-        } else {
-          // マニフェストなし: ディレクトリ全体をコピー（フォールバック）
-          log('WARN', `マニフェストが見つかりません: ${manifestPath} — ディレクトリ全体をコピーします`);
-          const count = copyDirectoryRecursive(approvedPath, destDir);
-          log('INFO', `${phase} 成果物コピー（フォールバック）: ${count}ファイル → ${destDir}`);
-        }
-      }
-
-      if (!manifestFound) {
-        log('WARN', 'development-handoff.json が見つかりませんでした。Phase 3/4 完了時にマニフェストを生成してください。');
-      }
-
-      // 6.6.2. プロトタイプの物理コピー
-      const resolvedPhase3 = resolvePhaseDir(process.cwd(), 'phase3-基本設計');
-      const protoSources = [
-        path.join(resolvedPhase3, '3_承認済み成果物', 'プロトタイプ'),
-        path.join(resolvedPhase3, '3_承認済み成果物', 'prototype'),
-      ];
-      let protoSrc = protoSources.find(p => fs.existsSync(p));
-      if (protoSrc) {
-        const protoDest = path.join(specsBase, 'phase3', 'prototype');
-        const protoCount = copyDirectoryRecursive(protoSrc, protoDest);
-        log('SUCCESS', `プロトタイプコピー: ${protoCount}ファイル → ${protoDest}`);
-
-        // コピー後の検証: package.json or .html が存在するか
-        const hasPackageJson = fs.existsSync(path.join(protoDest, 'package.json'));
-        const hasHtml = fs.readdirSync(protoDest).some(f => f.endsWith('.html'));
-        if (!hasPackageJson && !hasHtml) {
-          log('WARN', 'プロトタイプに package.json も .html も見つかりません。プロトタイプ構造を確認してください。');
-        }
-      } else {
-        log('WARN', 'プロトタイプディレクトリが見つかりません（プロトタイプなしプロジェクトの可能性）');
-        protoSources.forEach(p => log('WARN', `  検索パス: ${p}`));
-      }
-
-      // 6.6.3. IT/ST仕様書の物理コピー（v17追加: P4SD教訓対応）
-      const currentProjectRoot = process.cwd();
-      const phase5Dir = resolvePhaseDir(currentProjectRoot, 'phase5-開発テスト');
-      const wipBase = path.join(phase5Dir, '3_Work in progress');
-      // WIPフォルダ名が異なる可能性があるので、存在チェック（phase5フォルダ内で '3_' プレフィックスを探索）
-      let wipDir = wipBase;
-      if (!fs.existsSync(wipBase) && fs.existsSync(phase5Dir)) {
-        const phase5Entries = fs.readdirSync(phase5Dir);
-        const wipCandidate = phase5Entries.find(e => e.startsWith('3_') && e.includes('Work'));
-        if (wipCandidate) wipDir = path.join(phase5Dir, wipCandidate);
-      }
-
-      const itStSpecSources = [
-        { srcDir: path.join(wipDir, '2_結合テスト'), destDir: path.join(frameworkPath, 'projects', projectSlug, 'integration-tests'), label: 'IT仕様書' },
-        { srcDir: path.join(wipDir, '3_システムテスト'), destDir: path.join(frameworkPath, 'projects', projectSlug, 'system-tests'), label: 'ST仕様書' }
-      ];
-
-      let itStCopyFailures = [];
-      for (const { srcDir, destDir, label } of itStSpecSources) {
-        if (!fs.existsSync(srcDir)) {
-          itStCopyFailures.push(`${label}ソースディレクトリが見つかりません: ${srcDir}`);
-          continue;
-        }
-
-        fs.mkdirSync(destDir, { recursive: true });
-        let specCopied = 0;
-
-        const srcEntries = fs.readdirSync(srcDir);
-        for (const entry of srcEntries) {
-          // .md ファイル（仕様書・計画書）とテストデータディレクトリをコピー
-          const srcPath = path.join(srcDir, entry);
-          const destPath = path.join(destDir, entry);
-          const stat = fs.statSync(srcPath);
-
-          if (stat.isFile() && (entry.endsWith('.md') || entry.endsWith('.json'))) {
-            fs.copyFileSync(srcPath, destPath);
-            specCopied++;
-          } else if (stat.isDirectory() && (entry.includes('テストデータ') || entry === 'evidence')) {
-            const dirCount = copyDirectoryRecursive(srcPath, destPath);
-            specCopied += dirCount;
-          }
-        }
-
-        if (specCopied > 0) {
-          log('SUCCESS', `${label}コピー: ${specCopied}ファイル → ${destDir}`);
-        } else {
-          itStCopyFailures.push(`${label}がコピーされませんでした（仕様書が未作成の可能性）: ${srcDir}`);
-        }
-      }
-
-      if (itStCopyFailures.length > 0) {
-        for (const msg of itStCopyFailures) log('ERROR', msg);
-        log('ERROR', 'IT/ST仕様書のコピーに失敗しました。NickQ-system Phase 5 Step 3/4 でIT/ST仕様書を作成してから再実行してください。');
-        throw new Error('IT/ST仕様書コピー失敗: NickQ-devへの委譲を中止します。Step 3（IT仕様書作成）・Step 4（ST仕様書作成）を先に完了してください。');
-      }
-
-      // 6.6.4. spec-summary.json の生成と配置
-      const specSummary = generateSpecSummary(process.cwd());
-      const specSummaryPath = path.join(specsBase, 'spec-summary.json');
-      fs.writeFileSync(specSummaryPath, JSON.stringify(specSummary, null, 2), 'utf-8');
-      log('SUCCESS', `spec-summary.json 生成: 画面${specSummary.screens.total}件, API${specSummary.apis.total}件, テーブル${specSummary.tables.total}件`);
-      log('INFO', `  配置先: ${specSummaryPath}`);
-
-      if (specSummary.totalSpecItems === 0) {
-        log('WARN', '仕様IDが1件も抽出されませんでした。成果物に SCR-/API-/TBL- 形式のIDが含まれているか確認してください。');
       }
     }
 

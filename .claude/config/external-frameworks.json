@@ -5,11 +5,13 @@
   "taskTypeSettings": {
     "prototype": {
       "useExternalFramework": true,
-      "framework": "NickQ-prototype"
+      "framework": "NickQ-prototype",
+      "fallbackSkill": "prototype-framework"
     },
     "development": {
       "useExternalFramework": true,
-      "framework": "NickQ-dev"
+      "framework": "NickQ-dev",
+      "fallbackSkill": "system-development"
     }
   },
 
@@ -27,7 +29,7 @@
       "source": {
         "type": "local",
         "localPath": "$NICKQ_PROJECTS_DIR/NickQ-prototype",
-        "githubUrl": "https://github.com/Cizimy/NickQ-prototype",
+        "githubUrl": "https://github.com/k-yoshizawa-Quontier/NickQ-prototype",
         "branch": "master"
       },
       "timeout": 600000,
@@ -55,8 +57,7 @@
       "projectSlugField": "projectSlug",
       "requiredFiles": [
         ".claude/rules/task-receiver.md",
-        ".claude/scripts/output-result.js",
-        ".claude/scripts/complete-task.js"
+        ".claude/scripts/output-result.js"
       ]
     },
     "NickQ-dev": {
@@ -66,30 +67,16 @@
       "source": {
         "type": "local",
         "localPath": "$NICKQ_PROJECTS_DIR/NickQ-dev",
-        "githubUrl": "https://github.com/Cizimy/NickQ-dev",
+        "githubUrl": "https://github.com/k-yoshizawa-Quontier/NickQ-dev",
         "branch": "master"
       },
       "timeout": 900000,
       "setupScript": "scripts/setup-mesh.sh",
-      "prototypeDir": "phase3-基本設計/3_承認済み成果物/プロトタイプ",
       "inputFiles": {
         "specs": [
-          "phase3-基本設計/3_承認済み成果物/01_システム構成図.md",
-          "phase3-基本設計/3_承認済み成果物/02_方式設計書.md",
-          "phase3-基本設計/3_承認済み成果物/05_画面仕様書.md",
-          "phase3-基本設計/3_承認済み成果物/07_API基本仕様書.md",
-          "phase3-基本設計/3_承認済み成果物/12_テスト基本設計.md",
-          "phase4-詳細設計/3_承認済み成果物/01_API詳細仕様書.md",
-          "phase4-詳細設計/3_承認済み成果物/02_DB詳細設計書.md",
-          "phase4-詳細設計/3_承認済み成果物/03_画面詳細仕様書.md",
-          "phase4-詳細設計/3_承認済み成果物/16_UT仕様.md"
-        ],
-        "prototype": [
-          "phase3-基本設計/3_承認済み成果物/プロトタイプ/"
-        ],
-        "manifest": [
-          "phase3-基本設計/3_承認済み成果物/development-handoff.json",
-          "phase4-詳細設計/3_承認済み成果物/development-handoff.json"
+          "詳細設計書",
+          "API仕様",
+          "The Mesh仕様書"
         ]
       },
       "projectsDir": "projects",
@@ -131,5 +118,11 @@
   },
   "directories": {
     "taskHandoff": ".task-handoff"
+  },
+  "fallback": {
+    "enabled": true,
+    "onTimeout": true,
+    "onError": true,
+    "onConfigMissing": true
   }
 }

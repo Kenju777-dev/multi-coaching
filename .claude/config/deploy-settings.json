@@ -1,0 +1,101 @@
+{
+  "_template": "Template file. Placeholders are resolved by auto-deploy.mjs: {project}, {schema}, {customer}, {keyVault}, {demoResourceGroup}, {demoAppServicePlan}, {demoPostgresHost}, {demoDatabase}, {demoPostgresSecret}, {owner}, {repo}",
+  "project": {
+    "name": "{project}",
+    "schema": "{schema}"
+  },
+  "azure": {
+    "location": "japaneast",
+    "keyVault": "{keyVault}"
+  },
+  "environments": {
+    "demo": {
+      "resourceGroup": "{demoResourceGroup}",
+      "appServicePlan": "{demoAppServicePlan}",
+      "api": { "name": "{project}-demo-api" },
+      "web": { "name": "{project}-demo-web" },
+      "postgres": {
+        "host": "{demoPostgresHost}",
+        "database": "{demoDatabase}",
+        "user": "pgadmin",
+        "schema": "{schema}",
+        "keyVaultSecret": "{demoPostgresSecret}"
+      }
+    },
+    "production": {
+      "resourceGroup": "{customer}-prod-rg",
+      "api": { "name": "{customer}-prod-api" },
+      "web": { "name": "{customer}-prod-web" },
+      "postgres": {
+        "host": "{customer}-prod-pg.postgres.database.azure.com",
+        "database": "{project}",
+        "user": "pgadmin",
+        "schema": "public",
+        "keyVaultSecret": "{customer}-prod-pg-password"
+      }
+    }
+  },
+  "deploy": {
+    "healthCheck": {
+      "path": "/health",
+      "maxRetries": 30,
+      "retryIntervalMs": 10000
+    }
+  },
+  "infra": {
+    "appServiceSku": "B1",
+    "postgresSku": "Standard_B1ms",
+    "postgresTier": "Burstable",
+    "postgresStorage": 32,
+    "postgresVersion": "16",
+    "nodeRuntime": "NODE:20-lts"
+  },
+  "oidc": {
+    "appRegistrationSuffix": "-github-deploy",
+    "federatedCredentials": [
+      {
+        "name": "github-production",
+        "subject": "repo:{owner}/{repo}:ref:refs/heads/production"
+      },
+      {
+        "name": "github-develop",
+        "subject": "repo:{owner}/{repo}:ref:refs/heads/develop"
+      }
+    ]
+  },
+  "github": {
+    "collaborators": [
+      { "username": "{owner}", "permission": "admin" }
+    ],
+    "environments": {
+      "production": {
+        "variables": {
+          "CUSTOMER_NAME": "{customer}",
+          "AZURE_API_APP_NAME": "{customer}-prod-api",
+          "AZURE_WEB_APP_NAME": "{customer}-prod-web",
+          "AZURE_RESOURCE_GROUP": "{customer}-prod-rg",
+          "AZURE_KEYVAULT_NAME": "{keyVault}"
+        }
+      },
+      "development": {
+        "variables": {
+          "CUSTOMER_NAME": "{project}",
+          "AZURE_API_APP_NAME": "{project}-demo-api",
+          "AZURE_WEB_APP_NAME": "{project}-demo-web",
+          "AZURE_RESOURCE_GROUP": "{demoResourceGroup}",
+          "AZURE_KEYVAULT_NAME": "{keyVault}"
+        }
+      }
+    }
+  },
+  "rbac": {
+    "roles": [
+      { "role": "Contributor", "scope": "{customer}-prod-rg" },
+      { "role": "Contributor", "scope": "{demoResourceGroup}" }
+    ],
+    "keyVaultPolicies": {
+      "permissions": ["get", "list"],
+      "vault": "{keyVault}"
+    }
+  }
+}
