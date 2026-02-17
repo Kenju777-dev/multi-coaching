@@ -272,7 +272,28 @@ function buildPrompt(taskContent, frameworkPath, taskId, projectSlug) {
     ? `projects/${projectSlug}/.tasks/${taskId}/result.json`
     : `.task-results/${taskId}.json`;
 
-  return `
+  // プロジェクトアンカー（コンテキスト圧縮耐性）
+  const projectAnchor = projectSlug ? `
+<!-- PROJECT ANCHOR - DO NOT MODIFY -->
+################################################################################
+##  CRITICAL: プロジェクト固定情報（コンテキスト圧縮後も最優先で参照すること）  ##
+################################################################################
+
+| 項目 | 値 |
+|------|-----|
+| PROJECT_SLUG | **${projectSlug}** |
+| TASK_ID | **${taskId}** |
+| PROJECT_DIR | \`projects/${projectSlug}/\` |
+| FRAMEWORK | ${frameworkName} |
+
+> **警告**: このセッションの対象プロジェクトは \`${projectSlug}\` のみです。
+> 他のプロジェクトの設計書・ソースコード・テストへのアクセスは禁止です。
+> プロジェクト不明時: \`echo $NICKQ_PROJECT_SLUG\` で環境変数を確認してください。
+
+---
+` : '';
+
+  return `${projectAnchor}
 あなたはタスク受信モードで動作しています。
 
 【技術スタックの優先順位 - 厳守】
@@ -380,6 +401,24 @@ Write-Host "  Project: ${projectName}"
 Write-Host "  Task: ${options.taskPath || 'unknown'}"
 Write-Host "========================================"
 Write-Host ""
+
+# ===== プロジェクトスラッグ環境変数の設定 =====
+# コンテキスト圧縮耐性: 環境変数はプロセスレベルで保持され、
+# Claude のコンテキスト圧縮の影響を受けない。
+# 並行安全: 各 run.ps1 は独立プロセスなので他タスクに影響しない。
+$env:NICKQ_PROJECT_SLUG = "${projectSlug || ''}"
+Write-Host "[INFO] NICKQ_PROJECT_SLUG = $env:NICKQ_PROJECT_SLUG" -ForegroundColor Cyan
+
+# ===== Bug Fix: CLAUDECODE 環境変数をクリア =====
+# Claude Code は CLAUDECODE=1 を設定してネスト起動を禁止する。
+# 外部FW連携では独立プロセスとして起動するため、この変数を除去する。
+if ($env:CLAUDECODE) {
+    Write-Host "[INFO] Clearing CLAUDECODE env var (was: $env:CLAUDECODE)" -ForegroundColor Yellow
+}
+$env:CLAUDECODE = $null
+Remove-Item Env:\\CLAUDECODE -ErrorAction SilentlyContinue
+$env:CLAUDE_CODE_ENTRYPOINT = $null
+Remove-Item Env:\\CLAUDE_CODE_ENTRYPOINT -ErrorAction SilentlyContinue
 
 # Claude CLI のパスを PowerShell 内で動的に解決（日本語パスの文字化け対策）
 $claudeCmd = Get-Command claude -ErrorAction SilentlyContinue
