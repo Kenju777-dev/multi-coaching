@@ -56,6 +56,33 @@ function generateProjectSlug(projectName) {
 // ヘルパー関数
 // =============================================================================
 
+/**
+ * フェーズディレクトリを解決するヘルパー
+ * <root>/<phase> または <root>/プロジェクト/<phase> を探索する
+ */
+function resolvePhaseDir(rootDir, phaseDirName) {
+  // 直接配下を優先
+  const directPath = path.join(rootDir, phaseDirName);
+  if (fs.existsSync(directPath)) return directPath;
+
+  // プロジェクト/配下を探索
+  const projectPath = path.join(rootDir, 'プロジェクト', phaseDirName);
+  if (fs.existsSync(projectPath)) return projectPath;
+
+  // PJ*_*/配下を探索（NickQ-system v18: マルチプロジェクト対応）
+  try {
+    const entries = fs.readdirSync(rootDir);
+    for (const entry of entries) {
+      if (/^PJ\d+_/.test(entry)) {
+        const pjPath = path.join(rootDir, entry, phaseDirName);
+        if (fs.existsSync(pjPath)) return pjPath;
+      }
+    }
+  } catch (e) { /* ignore */ }
+
+  return directPath; // フォールバック（存在しなくてもそのまま返す）
+}
+
 function log(level, message) {
   const timestamp = new Date().toISOString();
   const prefix = {
@@ -231,7 +258,7 @@ function generateSpecSummary(projectRoot) {
 
   const phaseDirs = ['phase3-基本設計', 'phase4-詳細設計'];
   for (const phaseDir of phaseDirs) {
-    const approvedPath = path.join(projectRoot, phaseDir, '3_承認済み成果物');
+    const approvedPath = path.join(resolvePhaseDir(projectRoot, phaseDir), '3_承認済み成果物');
     if (!fs.existsSync(approvedPath)) continue;
 
     const scanDir = (dir) => {
@@ -279,7 +306,7 @@ function generateSpecSummary(projectRoot) {
  */
 function detectProjectTechStack(projectRoot) {
   // 1. 方式設計書から検出
-  const phase3Approved = path.join(projectRoot, 'phase3-基本設計', '3_承認済み成果物');
+  const phase3Approved = resolvePhaseDir(projectRoot, 'phase3-基本設計') + path.sep + '3_承認済み成果物';
   if (fs.existsSync(phase3Approved)) {
     const entries = fs.readdirSync(phase3Approved);
     const designDoc = entries.find(f => /方式設計書/.test(f) && f.endsWith('.md'));
@@ -522,6 +549,16 @@ function invokeClaudeCli(frameworkPath, prompt, timeout, options = {}) {
       }
       const scriptContent = `
 $ErrorActionPreference = 'Continue'
+
+# ===== Bug Fix: UTF-8 エンコーディング強制 =====
+# 日本語 Windows のデフォルトは Shift-JIS (cp932) のため、
+# PowerShell のパイプでネイティブコマンドに渡す際に日本語が文字化けする。
+# $OutputEncoding は PowerShell → ネイティブコマンドのパイプエンコーディング
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+[Console]::InputEncoding = [System.Text.Encoding]::UTF8
+$OutputEncoding = [System.Text.Encoding]::UTF8
+chcp 65001 | Out-Null
+
 Set-Location "${frameworkPath}"
 Write-Host "========================================"
 Write-Host "  NickQ External Framework"
@@ -529,6 +566,17 @@ Write-Host "  Project: ${projectName}"
 Write-Host "  Task: ${options.taskPath || 'unknown'}"
 Write-Host "========================================"
 Write-Host ""
+
+# ===== Bug Fix: CLAUDECODE 環境変数をクリア =====
+# Claude Code は CLAUDECODE=1 を設定してネスト起動を禁止する。
+# 外部FW連携では独立プロセスとして起動するため、この変数を除去する。
+if ($env:CLAUDECODE) {
+    Write-Host "[INFO] Clearing CLAUDECODE env var (was: $env:CLAUDECODE)" -ForegroundColor Yellow
+}
+$env:CLAUDECODE = $null
+Remove-Item Env:\\CLAUDECODE -ErrorAction SilentlyContinue
+$env:CLAUDE_CODE_ENTRYPOINT = $null
+Remove-Item Env:\\CLAUDE_CODE_ENTRYPOINT -ErrorAction SilentlyContinue
 
 # Claude CLI のパスを PowerShell 内で動的に解決（日本語パスの文字化け対策）
 $claudeCmd = Get-Command claude -ErrorAction SilentlyContinue
@@ -545,22 +593,13 @@ if (-not $claudePath) {
     exit 1
 }
 Write-Host "Claude CLI: $claudePath"
-Write-Host "Starting Claude CLI (interactive mode)..."
+Write-Host "Starting Claude CLI (print mode with --dangerously-skip-permissions)..."
 Write-Host ""
 
-# ===== Bug Fix: CLAUDECODE 環境変数をクリア =====
-# Claude Code は CLAUDECODE=1 を設定してネスト起動を禁止する。
-# 外部FW連携では独立プロセスとして起動するため、この変数を除去する。
-if ($env:CLAUDECODE) {
-    Write-Host "[INFO] Clearing CLAUDECODE env var (was: $env:CLAUDECODE)" -ForegroundColor Yellow
-}
-$env:CLAUDECODE = $null
-Remove-Item Env:\\CLAUDECODE -ErrorAction SilentlyContinue
-$env:CLAUDE_CODE_ENTRYPOINT = $null
-Remove-Item Env:\\CLAUDE_CODE_ENTRYPOINT -ErrorAction SilentlyContinue
-
-$prompt = Get-Content -Path "${promptFileName}" -Raw -Encoding UTF8
-& $claudePath --dangerously-skip-permissions $prompt
+# Bug Fix: -p (print mode) を使い、プロンプトをファイルからパイプ入力する
+# 旧: & $claudePath --dangerously-skip-permissions $prompt （引数渡し・対話モード）
+# 新: Get-Content file | & $claudePath -p --dangerously-skip-permissions（パイプ・printモード）
+Get-Content -Path "${promptFileName}" -Raw -Encoding UTF8 | & $claudePath -p --dangerously-skip-permissions
 
 # ===== Post-completion processing =====
 $taskId = "${taskId}"
@@ -661,17 +700,24 @@ Read-Host
     } else {
       // 同一ウィンドウで実行（従来の動作）
       // Bug Fix: CLAUDECODE 環境変数を除去して子プロセスに渡す
+      // Bug Fix: --cwd は Claude CLI に存在しない → spawn の cwd オプションを使用
+      // Bug Fix: プロンプトは stdin 経由でパイプ入力する（引数長制限回避）
       const cleanEnv = getCleanEnv();
 
       const claude = spawn('claude', [
-        '--cwd', frameworkPath,
-        '-p', prompt
+        '-p',
+        '--dangerously-skip-permissions'
       ], {
+        cwd: frameworkPath,
+        env: cleanEnv,
         shell: true,
         stdio: ['pipe', 'pipe', 'pipe'],
-        timeout: timeout,
-        env: cleanEnv
+        timeout: timeout
       });
+
+      // プロンプトをstdin経由で送信
+      claude.stdin.write(prompt);
+      claude.stdin.end();
 
       let stdout = '';
       let stderr = '';
@@ -1057,7 +1103,7 @@ async function main() {
 
       let manifestFound = false;
       for (const { phase, dest } of phaseDirs) {
-        const approvedPath = path.join(process.cwd(), phase, '3_承認済み成果物');
+        const approvedPath = path.join(resolvePhaseDir(process.cwd(), phase), '3_承認済み成果物');
         if (!fs.existsSync(approvedPath)) {
           log('WARN', `${phase}/3_承認済み成果物 が存在しません`);
           continue;
@@ -1103,9 +1149,10 @@ async function main() {
       }
 
       // 6.6.2. プロトタイプの物理コピー
+      const resolvedPhase3 = resolvePhaseDir(process.cwd(), 'phase3-基本設計');
       const protoSources = [
-        path.join(process.cwd(), 'phase3-基本設計', '3_承認済み成果物', 'プロトタイプ'),
-        path.join(process.cwd(), 'phase3-基本設計', '3_承認済み成果物', 'prototype'),
+        path.join(resolvedPhase3, '3_承認済み成果物', 'プロトタイプ'),
+        path.join(resolvedPhase3, '3_承認済み成果物', 'prototype'),
       ];
       let protoSrc = protoSources.find(p => fs.existsSync(p));
       if (protoSrc) {
@@ -1124,13 +1171,21 @@ async function main() {
         protoSources.forEach(p => log('WARN', `  検索パス: ${p}`));
       }
 
-      // 6.6.3. IT/ST仕様書の物理コピー（v17追加: P4SD教訓対応、v20: Phase 4承認済み成果物から取得に変更）
+      // 6.6.3. IT/ST仕様書の物理コピー（v17追加: P4SD教訓対応）
       const currentProjectRoot = process.cwd();
-      const phase4ApprovedBase = path.join(currentProjectRoot, 'phase4-詳細設計', '3_承認済み成果物');
+      const phase5Dir = resolvePhaseDir(currentProjectRoot, 'phase5-開発テスト');
+      const wipBase = path.join(phase5Dir, '3_Work in progress');
+      // WIPフォルダ名が異なる可能性があるので、存在チェック（phase5フォルダ内で '3_' プレフィックスを探索）
+      let wipDir = wipBase;
+      if (!fs.existsSync(wipBase) && fs.existsSync(phase5Dir)) {
+        const phase5Entries = fs.readdirSync(phase5Dir);
+        const wipCandidate = phase5Entries.find(e => e.startsWith('3_') && e.includes('Work'));
+        if (wipCandidate) wipDir = path.join(phase5Dir, wipCandidate);
+      }
 
       const itStSpecSources = [
-        { srcDir: path.join(phase4ApprovedBase, 'IT仕様書'), destDir: path.join(frameworkPath, 'projects', projectSlug, 'integration-tests'), label: 'IT仕様書' },
-        { srcDir: path.join(phase4ApprovedBase, 'ST仕様書'), destDir: path.join(frameworkPath, 'projects', projectSlug, 'system-tests'), label: 'ST仕様書' }
+        { srcDir: path.join(wipDir, '2_結合テスト'), destDir: path.join(frameworkPath, 'projects', projectSlug, 'integration-tests'), label: 'IT仕様書' },
+        { srcDir: path.join(wipDir, '3_システムテスト'), destDir: path.join(frameworkPath, 'projects', projectSlug, 'system-tests'), label: 'ST仕様書' }
       ];
 
       let itStCopyFailures = [];
@@ -1168,8 +1223,8 @@ async function main() {
 
       if (itStCopyFailures.length > 0) {
         for (const msg of itStCopyFailures) log('ERROR', msg);
-        log('ERROR', 'IT/ST仕様書のコピーに失敗しました。Phase 4 Step 19/20 でIT/ST仕様書を作成・承認してから再実行してください。');
-        throw new Error('IT/ST仕様書コピー失敗: NickQ-devへの委譲を中止します。Phase 4 Step 19（IT仕様書作成）・Step 20（ST仕様書作成）を先に完了してください。');
+        log('ERROR', 'IT/ST仕様書のコピーに失敗しました。NickQ-system Phase 5 Step 3/4 でIT/ST仕様書を作成してから再実行してください。');
+        throw new Error('IT/ST仕様書コピー失敗: NickQ-devへの委譲を中止します。Step 3（IT仕様書作成）・Step 4（ST仕様書作成）を先に完了してください。');
       }
 
       // 6.6.4. spec-summary.json の生成と配置
@@ -1263,25 +1318,6 @@ async function main() {
       frameworkName,
       projectSlug
     });
-
-    // 8.5. frameworkProjectPath を state に記録（v18: 成果物自動コピー用）
-    if (frameworkName === 'NickQ-dev' && projectSlug) {
-      const frameworkProjectPath = path.join(frameworkPath, 'projects', projectSlug).replace(/\\/g, '/');
-      try {
-        const stateFile = path.join(__dirname, '..', 'external-fw-state.json');
-        if (fs.existsSync(stateFile)) {
-          const state = JSON.parse(fs.readFileSync(stateFile, 'utf-8'));
-          const link = state.activeLinks.find(l => l.taskId === taskId);
-          if (link) {
-            link.frameworkProjectPath = frameworkProjectPath;
-            fs.writeFileSync(stateFile, JSON.stringify(state, null, 2));
-            log('INFO', `frameworkProjectPath を state に記録: ${frameworkProjectPath}`);
-          }
-        }
-      } catch (e) {
-        log('WARN', `frameworkProjectPath の state 記録に失敗（処理は続行）: ${e.message}`);
-      }
-    }
 
     // バックグラウンド実行の場合
     if (cliResult.background) {

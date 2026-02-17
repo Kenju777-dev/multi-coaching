@@ -2,7 +2,7 @@
 /**
  * 外部フレームワーク連携完了確認スクリプト
  *
- * 外部FWの開発証跡を確認し、検証済みステータスに更新する。
+ * 外部FWのTDD証跡を確認し、検証済みステータスに更新する。
  *
  * Usage:
  *   node .claude/scripts/external-fw-complete.js <task-id>
@@ -17,11 +17,6 @@ import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-
-// v18: 成果物自動コピー用
-import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url);
-const { copyArtifacts } = require('./copy-utils.js');
 
 const STATE_FILE = join(__dirname, '..', 'external-fw-state.json');
 
@@ -70,9 +65,9 @@ function saveState(state) {
 }
 
 /**
- * NickQ-dev の開発証跡を確認
+ * NickQ-dev の TDD 証跡を確認
  */
-function verifyNickqDevEvidence(outputPath) {
+function verifyNickqDevTdd(outputPath) {
   // NickQ-dev の証跡を検証する
   // 優先順位: 1) result.json（complete-task.js出力）→ 2) .gates/ + .test-quality-metrics.json
 
@@ -344,13 +339,13 @@ function verifyNickqPrototype(outputPath, taskId) {
 }
 
 /**
- * フレームワーク別の開発証跡確認
+ * フレームワーク別の TDD 証跡確認
  */
-function verifyDevEvidence(framework, outputPath, taskId) {
+function verifyTddEvidence(framework, outputPath, taskId) {
   const fw = framework.toLowerCase();
   switch (fw) {
     case 'nickq-dev':
-      return verifyNickqDevEvidence(outputPath);
+      return verifyNickqDevTdd(outputPath);
     case 'nickq-prototype':
       return verifyNickqPrototype(outputPath, taskId);
     default:
@@ -374,9 +369,7 @@ function main() {
     process.exit(1);
   }
 
-  const noCopy = args.includes('--no-copy');
-  const filteredArgs = args.filter(a => a !== '--no-copy');
-  const [taskId] = filteredArgs;
+  const [taskId] = args;
 
   // v7: E-17 — ロック取得
   const releaseLock = acquireLock(STATE_FILE);
@@ -410,25 +403,20 @@ function main() {
 
   console.log('');
   console.log('════════════════════════════════════════════════════════════');
-  console.log('  外部フレームワーク 開発証跡を確認中...');
+  console.log('  外部フレームワーク TDD 証跡を確認中...');
   console.log('════════════════════════════════════════════════════════════');
   console.log('');
   console.log(`  Task ID:    ${link.taskId}`);
   console.log(`  Framework:  ${link.framework}`);
   console.log(`  Output:     ${link.outputPath}`);
-  if (link.frameworkProjectPath) {
-    console.log(`  NickQ-dev:  ${link.frameworkProjectPath}`);
-  }
   console.log('');
 
-  // 開発証跡を確認
-  // v18: frameworkProjectPath が存在する場合はそちらで検証（パス不一致修正）
-  const verificationPath = link.frameworkProjectPath || link.outputPath;
-  const verification = verifyDevEvidence(link.framework, verificationPath, link.taskId);
+  // TDD 証跡を確認
+  const verification = verifyTddEvidence(link.framework, link.outputPath, link.taskId);
 
   if (!verification.success) {
     console.error('────────────────────────────────────────────────────────────');
-    console.error('  ❌ 開発証跡の確認に失敗しました');
+    console.error('  ❌ TDD 証跡の確認に失敗しました');
     console.error('────────────────────────────────────────────────────────────');
     console.error('');
     console.error(`  エラー: ${verification.error}`);
@@ -442,76 +430,16 @@ function main() {
       console.error('  Test Results:', JSON.stringify(verification.testResults));
     }
     console.error('');
-    console.error('  外部FWで開発を完了させてから再実行してください。');
+    console.error('  外部FWでTDD開発を完了させてから再実行してください。');
     console.error('════════════════════════════════════════════════════════════');
     console.error('');
     process.exit(1);
   }
 
-  // v18: 成果物自動コピー
-  let artifactCopy = null;
-  if (!noCopy && link.frameworkProjectPath) {
-    console.log('');
-    console.log('────────────────────────────────────────────────────────────');
-    console.log('  成果物を自動コピー中...');
-    console.log('────────────────────────────────────────────────────────────');
-    console.log('');
-
-    if (!existsSync(link.frameworkProjectPath)) {
-      console.error(`  ⚠ NickQ-dev プロジェクトパスが存在しません: ${link.frameworkProjectPath}`);
-      console.error('  手動コピーが必要です。SKILL.md Step 5-4 の手順を参照してください。');
-    } else {
-      try {
-        const copySummary = copyArtifacts(link.frameworkProjectPath, link.outputPath);
-        artifactCopy = {
-          totalFiles: copySummary.totalFiles,
-          errors: copySummary.errors,
-          copiedAt: new Date().toISOString(),
-        };
-
-        console.log(`  コピー完了: ${copySummary.totalFiles} ファイル`);
-        for (const m of copySummary.mappings) {
-          if (m.skipped) {
-            console.log(`    - ${m.src} → (スキップ: 存在しない)`);
-          } else if (m.error) {
-            console.log(`    ✗ ${m.src} → ${m.dest}: ${m.error}`);
-          } else {
-            console.log(`    ✓ ${m.src} → ${m.dest}: ${m.files} ファイル`);
-          }
-        }
-
-        if (copySummary.errors.length > 0) {
-          console.log('');
-          console.error(`  ⚠ コピーエラー: ${copySummary.errors.length} 件`);
-          copySummary.errors.forEach(e => console.error(`    - ${e}`));
-        }
-      } catch (e) {
-        console.error(`  ✗ 成果物コピーに失敗: ${e.message}`);
-        console.error('  手動コピーが必要です。SKILL.md Step 5-4 の手順を参照してください。');
-        artifactCopy = {
-          totalFiles: 0,
-          errors: [e.message],
-          copiedAt: new Date().toISOString(),
-        };
-      }
-    }
-    console.log('');
-  } else if (!noCopy && !link.frameworkProjectPath) {
-    console.log('');
-    console.log('  ⚠ frameworkProjectPath が state にありません（旧バージョンで起動された連携）');
-    console.log('  自動コピーはスキップされます。手動コピーが必要です。');
-    console.log('  SKILL.md Step 5-4 の手順を参照してください。');
-    console.log('');
-  } else if (noCopy) {
-    console.log('');
-    console.log('  --no-copy: 成果物コピーをスキップしました。');
-    console.log('');
-  }
-
   // 連携を完了状態に更新
   link.status = 'verified';
   link.completedAt = new Date().toISOString();
-  link.devVerification = {
+  link.tddVerification = {
     allGatesComplete: verification.allGatesComplete || false,
     completedGates: verification.completedGates,
     totalGates: verification.totalGates,
@@ -525,11 +453,6 @@ function main() {
     artifactCount: verification.artifactCount,
     verifiedAt: new Date().toISOString(),
   };
-
-  // v18: コピー結果を記録
-  if (artifactCopy) {
-    link.artifactCopy = artifactCopy;
-  }
 
   // activeLinks から completedLinks に移動
   state.activeLinks.splice(linkIndex, 1);
@@ -570,15 +493,7 @@ function main() {
   console.log('  Status: verified');
   console.log('');
   console.log('────────────────────────────────────────────────────────────');
-  if (artifactCopy && artifactCopy.totalFiles > 0) {
-    console.log(`  成果物が自動コピーされました（${artifactCopy.totalFiles} ファイル）。`);
-  } else if (noCopy) {
-    console.log('  成果物コピーはスキップされました（--no-copy）。');
-    console.log('  手動コピーが必要です。SKILL.md Step 5-4 の手順を参照してください。');
-  } else {
-    console.log('  deliverables/ への成果物コピーが許可されました。');
-    console.log('  手動コピーが必要です。SKILL.md Step 5-4 の手順を参照してください。');
-  }
+  console.log('  deliverables/ への成果物コピーが許可されました。');
   console.log('════════════════════════════════════════════════════════════');
   console.log('');
 }

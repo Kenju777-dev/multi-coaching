@@ -21,7 +21,7 @@
 |------|------|
 | フェーズ制 | Phase 1→2→3→4→5→6→7 の順序と各フェーズの完了条件 |
 | ゲートシステム | Gate 1〜6 の検証と通過条件 |
-| 仕様駆動ワークフロー | DESIGN → IMPLEMENT → TEST → VERIFY |
+| TDDワークフロー | DESIGN → TEST(RED) → IMPLEMENT(GREEN) → REFACTOR |
 | レビュープロセス | 作成者とレビュアーの分離、PASS/FAIL判定基準 |
 | テスト実行方式 | Playwright MCP必須、コードベース検証禁止、BLOCKED禁止 |
 | 品質ゲート | Gate 5 の全サブゲート（5A〜5I） |
@@ -52,7 +52,7 @@
 | 対象FW | 適用フェーズ | ノンストップ範囲 | フェーズ承認 |
 |--------|------------|----------------|:----------:|
 | NickQ-prototype | Phase 3 Step 17 | 仕様理解→設計→実装→テスト→成果物格納 | **Step 18で必要** |
-| NickQ-dev | Phase 5 Step 3で呼出（内部で一気に完了） | 仕様駆動開発→コードレビュー→結合テスト→システムテスト→品質ゲート | **Step 9-4で必要** |
+| NickQ-dev | Phase 5 Step 5で呼出（内部で一気に完了） | TDD開発→コードレビュー→結合テスト→システムテスト→品質ゲート | **Step 11-4で必要** |
 
 - 外部FW実行中にユーザーにフィードバックを求めない
 - レビューサイクル（code-reviewer、test-reviewer等）はエージェント間で自動実行
@@ -63,7 +63,7 @@
 |-----|------|-----------|
 | 成果物を直接作成・修正 | 品質管理の分離 | サブエージェントに依頼 |
 | WBSなしでタスク実行 | 追跡不能 | 先にWBS作成 |
-| Phase 5で外部FW連携なし | 仕様駆動開発プロセス違反 | external-fw-start.jsで連携開始 |
+| Phase 5で外部FW連携なし | TDD違反 | external-fw-start.jsで連携開始 |
 
 ### 承認の定義
 - **承認とみなす**: 「承認します」「OKです」「次フェーズに進んでください」
@@ -220,21 +220,21 @@ node .claude/scripts/generate-handoff-manifest.js <phase-number> --approve
 |-----------|-------------|---------|
 | NickQ-system内ソースコード | 外部FW連携開始済み | external-fw-state.json確認 |
 | 外部FW出力先 | 連携開始済み | external-fw-state.json確認 |
-| deliverables/ | 開発証跡検証済み | external-fw-state.json確認 |
+| deliverables/ | TDD証跡検証済み | external-fw-state.json確認 |
 
 **設定ファイル**: `.claude/settings.json`
 
 #### 外部フレームワーク連携時のワークフロー
 
-外部FW（NickQ-dev等）を使用する場合、以下の手順で開発証跡を管理する：
+外部FW（NickQ-dev等）を使用する場合、以下の手順でTDD証跡を管理する：
 
 ```bash
 # 1. 連携開始（外部FWパスへの書き込みを許可）
 node .claude/scripts/external-fw-start.js <task-id> <framework> <output-path>
 
-# 2. 外部FWで仕様駆動開発を実行
+# 2. 外部FWでTDD開発を実行
 
-# 3. 連携完了（開発証跡を確認、deliverables/への取り込みを許可）
+# 3. 連携完了（TDD証跡を確認、deliverables/への取り込みを許可）
 node .claude/scripts/external-fw-complete.js <task-id>
 ```
 
@@ -388,9 +388,9 @@ invoke-external-framework.js でタスク実行
     ↓
 external-fw-start.js で連携開始（状態記録）
     ↓
-外部FWで仕様駆動開発
+外部FWでTDD開発
     ↓
-external-fw-complete.js で開発証跡確認
+external-fw-complete.js でTDD証跡確認
     ↓
 deliverables/ に成果物コピー
 
@@ -421,12 +421,12 @@ Gate 1 → スキル読込 → WBS作成 → Gate 2 → タスク実行 → Gate
 ```
 Gate 1 → スキル読込 → WBS作成 → Gate 2
     → 仕様書確認 → Gate 2.5 → 外部FW連携 → Gate 3（自動チェック）
-    → Gate 4.5（環境チェック）
+    → テスト仕様策定 → Gate 4.5（環境チェック）
     → テスト実行（NickQ-devに委譲） → Gate 5（品質ゲート）
     → ユーザーレビュー → 承認 → Gate 6
 ```
 
-> **注意**: IT/ST仕様書はPhase 4で作成済み（v20移動）。NickQ-devによる開発・テスト実行（Step 1〜9）はノンストップで一気に完了する。ただしPhase 5のユーザーレビュー・承認は必須。
+> **注意**: NickQ-devによる開発・テスト実行（Step 1〜11）はノンストップで一気に完了する。ただしPhase 5のユーザーレビュー・承認は必須。
 
 ---
 

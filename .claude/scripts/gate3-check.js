@@ -218,7 +218,7 @@ async function main() {
       if (activeLink) {
         block(
           '外部FW連携が未完了',
-          `Task ${activeLink.taskId} の外部FW連携は開始されていますが、\n開発証跡の確認が完了していません。`,
+          `Task ${activeLink.taskId} の外部FW連携は開始されていますが、\nTDD証跡の確認が完了していません。`,
           `node .claude/scripts/external-fw-complete.js ${activeLink.taskId}`
         );
       }

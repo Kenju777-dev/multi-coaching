@@ -53,7 +53,7 @@ mkdir -p "プロジェクト/phase6-UAT/4_ユーザ確認"
 | Phase 5 完了済み（ユーザー承認済み） | PROJECT_STATUS.md確認 |
 | 結合テスト・システムテストPASS | phase5-開発テスト/3_承認済み成果物/ 確認 |
 | 移行データ準備完了（移行ありの場合） | phase5-開発テスト/3_承認済み成果物/移行データ/ 確認 |
-| 外部IF UAT方針確定済み（外部連携がある場合） | Phase 5 Step 9-4 で確認済み（Sandbox継続 or 本番接続） |
+| 外部IF UAT方針確定済み（外部連携がある場合） | Phase 5 Step 11-4 で確認済み（Sandbox継続 or 本番接続） |
 | UATユーザーが確定している | ステークホルダー登録簿確認 |
 
 > **注意**: UATはデモ環境（demo）で実施する。開発環境・ステージング環境は使用しない。
@@ -136,7 +136,7 @@ Phase 5 で受領したデータ（受領日: YYYY-MM-DD）がございます。
 
 **外部IF接続準備（外部連携がある場合）:**
 
-> Phase 5 Step 9-4 でユーザーが選択した方針に基づき準備する
+> Phase 5 Step 11-4 でユーザーが選択した方針に基づき準備する
 
 | 連携先 | UAT方針 | 準備項目 | 完了 |
 |--------|---------|---------|:----:|
@@ -146,7 +146,16 @@ Phase 5 で受領したデータ（受領日: YYYY-MM-DD）がございます。
 #### 2-2. デモ環境へのデプロイ
 
 > **方式**: GitHub Actions ワークフロー
-> **テンプレート**: `.claude/docs/成果物テンプレート/06_本番移行/github-actions-deploy.yml`
+> **デプロイ管理スキル**: `.claude/skills/task/deployment-management/SKILL.md`
+
+**デプロイ構成パターンの選択:**
+
+| パターン | テンプレート | 適用条件 |
+|---------|-------------|---------|
+| **A: Container Apps（推奨）** | `github-actions-deploy-container-apps.yml` | Docker コンテナベース。Tech Stack 非依存 |
+| B: App Service（レガシー） | `github-actions-deploy.yml` | Turborepo + Node.js 固定 |
+
+> **新規プロジェクトではパターン A を推奨**。詳細はデプロイ管理スキルを参照。
 
 **デプロイ手順:**
 
@@ -612,7 +621,10 @@ cp -r "プロジェクト/phase6-UAT/3_Work in progress/"* "プロジェクト/p
 |--------|-------------|
 | UAT計画書 | `.claude/docs/成果物テンプレート/05_UAT/UAT計画書.md` |
 | UAT結果報告書 | `.claude/docs/成果物テンプレート/05_UAT/UAT結果報告書.md` |
-| デプロイワークフロー | `.claude/docs/成果物テンプレート/06_本番移行/github-actions-deploy.yml` |
+| デプロイワークフロー（Container Apps） | `.claude/docs/成果物テンプレート/06_本番移行/github-actions-deploy-container-apps.yml` |
+| デプロイワークフロー（App Service） | `.claude/docs/成果物テンプレート/06_本番移行/github-actions-deploy.yml` |
+| インフラ構築ワークフロー | `.claude/docs/成果物テンプレート/06_本番移行/github-actions-setup-infra.yml` |
+| デプロイ設定テンプレート | `.claude/docs/成果物テンプレート/06_本番移行/deploy-config.template.json` |
 
 ---
 

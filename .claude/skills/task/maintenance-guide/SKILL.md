@@ -102,7 +102,7 @@ patches/PATCH-XXX_概要/
 ### 手順
 
 1. **バグ調査・原因特定**（`master-specs/` で仕様を確認）
-2. **修正実装**（NickQ-dev で仕様駆動開発）
+2. **修正実装**（NickQ-dev で TDD）
 3. **レビュー**（Gate 4 実行）
 4. **本番デプロイ**（Step 4 のデプロイ手順に従う）
 5. **仕様変更がある場合** → `master-specs/` を直接更新 + `spec-changelog.md` に追記
@@ -147,7 +147,7 @@ PJXXX_機能名/
 ├── phase2-要件定義/         ← master-specs/ を参照して既存仕様との差分を明確化
 ├── phase3-基本設計/
 ├── phase4-詳細設計/         ← 既存データへの影響分析必須
-├── phase5-開発テスト/       ← NickQ-dev で仕様駆動開発。既存テストの回帰テスト必須
+├── phase5-開発テスト/       ← NickQ-dev で TDD。既存テストの回帰テスト必須
 ├── phase6-UAT/              ← 既存機能のデグレ確認含む
 └── phase7-本番移行/         ← 完了後 → master-specs に反映
 ```
