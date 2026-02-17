@@ -604,14 +604,13 @@ if (-not $claudePath) {
     exit 1
 }
 Write-Host "Claude CLI: $claudePath"
-Write-Host "Starting Claude CLI (print mode with --dangerously-skip-permissions)..."
+Write-Host "Starting Claude CLI (interactive mode with --dangerously-skip-permissions)..."
 Write-Host ""
 
-# Bug Fix: -p (print mode) でプロンプトファイルの内容を引数として渡す
-# パイプ方式（Get-Content | claude -p）はPowerShellでstdinが正しく渡らない問題がある
-# 代替: ファイル内容を変数に読み込んで引数渡し
+# 対話モード: 進捗が見えるようにインタラクティブモードで起動
+# プロンプトファイルの内容を初期メッセージとして渡す
 $promptContent = Get-Content -Path "${promptFileName}" -Raw -Encoding UTF8
-& $claudePath -p --dangerously-skip-permissions $promptContent
+& $claudePath --dangerously-skip-permissions $promptContent
 
 # ===== Post-completion processing =====
 $taskId = "${taskId}"
