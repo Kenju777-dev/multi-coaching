@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>パターンA: ミニマル＆モノトーン - 画面一覧</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #FFFFFF;
+    color: #1A1A1A;
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E0E0E0;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 16px;
+  }
+  .header h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1A1A1A;
+  }
+  .content {
+    padding: 24px 16px 32px;
+  }
+  .pattern-badge {
+    display: inline-block;
+    background: #2196F3;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 4px;
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
+  }
+  .pattern-title {
+    font-size: 28px;
+    font-weight: 700;
+    color: #1A1A1A;
+    margin-bottom: 4px;
+  }
+  .pattern-subtitle {
+    font-size: 13px;
+    color: #666666;
+    margin-bottom: 24px;
+  }
+  .color-palette {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+  .color-swatch {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    border: 1px solid #E0E0E0;
+  }
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #666666;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #E0E0E0;
+  }
+  .screen-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  .screen-card {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    background: #F5F5F5;
+    border-radius: 12px;
+    padding: 16px;
+    transition: background 0.2s;
+  }
+  .screen-card:active {
+    background: #EEEEEE;
+  }
+  .screen-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .screen-card-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1A1A1A;
+  }
+  .screen-card-arrow {
+    font-size: 16px;
+    color: #999999;
+  }
+  .screen-card-id {
+    font-size: 11px;
+    color: #999999;
+    margin-bottom: 4px;
+  }
+  .screen-card-desc {
+    font-size: 13px;
+    color: #666666;
+  }
+  .design-info {
+    background: #F5F5F5;
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .design-info h3 {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .design-info-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid #E0E0E0;
+    font-size: 13px;
+  }
+  .design-info-row:last-child {
+    border-bottom: none;
+  }
+  .design-info-label {
+    color: #666666;
+  }
+  .design-info-value {
+    color: #1A1A1A;
+    font-weight: 500;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <h1>戦績管理</h1>
+  </div>
+
+  <div class="content">
+    <div class="pattern-badge">PATTERN A</div>
+    <div class="pattern-title">ミニマル＆モノトーン</div>
+    <div class="pattern-subtitle">クリーンで情報に集中できるデザイン</div>
+
+    <div class="color-palette">
+      <div class="color-swatch" style="background: #FFFFFF;"></div>
+      <div class="color-swatch" style="background: #F5F5F5; border-color: #E0E0E0;"></div>
+      <div class="color-swatch" style="background: #1A1A1A;"></div>
+      <div class="color-swatch" style="background: #666666;"></div>
+      <div class="color-swatch" style="background: #2196F3; border-color: transparent;"></div>
+      <div class="color-swatch" style="background: #F44336; border-color: transparent;"></div>
+      <div class="color-swatch" style="background: #9E9E9E; border-color: transparent;"></div>
+    </div>
+
+    <div class="section-title">モックアップ画面</div>
+    <div class="screen-list">
+      <a href="list.html" class="screen-card">
+        <div class="screen-card-header">
+          <span class="screen-card-title">戦績一覧画面</span>
+          <span class="screen-card-arrow">&#8594;</span>
+        </div>
+        <div class="screen-card-id">SCR-0002 / list.html</div>
+        <div class="screen-card-desc">フィルタ・検索付きの戦績リスト。ホーム画面を兼ねる。サンプルデータ5件表示。</div>
+      </a>
+      <a href="register.html" class="screen-card">
+        <div class="screen-card-header">
+          <span class="screen-card-title">戦績登録画面</span>
+          <span class="screen-card-arrow">&#8594;</span>
+        </div>
+        <div class="screen-card-id">SCR-0003 / register.html</div>
+        <div class="screen-card-desc">入力フォーム。必須3項目（ジャンル・ゲーム名・勝敗）＋任意5項目。</div>
+      </a>
+      <a href="stats.html" class="screen-card">
+        <div class="screen-card-header">
+          <span class="screen-card-title">基本集計画面</span>
+          <span class="screen-card-arrow">&#8594;</span>
+        </div>
+        <div class="screen-card-id">SCR-0006 / stats.html</div>
+        <div class="screen-card-desc">勝率円グラフ風表示、ジャンル別・ゲーム別集計。</div>
+      </a>
+    </div>
+
+    <div class="design-info">
+      <h3>デザイン仕様</h3>
+      <div class="design-info-row">
+        <span class="design-info-label">テーマ</span>
+        <span class="design-info-value">ライトテーマ</span>
+      </div>
+      <div class="design-info-row">
+        <span class="design-info-label">アクセントカラー</span>
+        <span class="design-info-value">#2196F3 ブルー</span>
+      </div>
+      <div class="design-info-row">
+        <span class="design-info-label">フォント</span>
+        <span class="design-info-value">system-ui, sans-serif</span>
+      </div>
+      <div class="design-info-row">
+        <span class="design-info-label">想定幅</span>
+        <span class="design-info-value">375px (モバイル)</span>
+      </div>
+      <div class="design-info-row">
+        <span class="design-info-label">ナビゲーション</span>
+        <span class="design-info-value">ボトムナビ4項目+FAB</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

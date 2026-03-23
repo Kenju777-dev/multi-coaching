@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>パターンB - 戦績登録画面</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #0D0D1A;
+    color: #E0E0E0;
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    font-size: 16px;
+    line-height: 1.5;
+    padding-bottom: 88px;
+  }
+
+  /* ===== Header ===== */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #12122B;
+    border-bottom: 1px solid #2A2A4A;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 12px;
+  }
+  .header-back {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: none;
+    background: none;
+    color: #8888AA;
+    font-size: 22px;
+    border-radius: 50%;
+    text-decoration: none;
+    flex-shrink: 0;
+  }
+  .header-back:active {
+    background: #1A1A2E;
+  }
+  .header-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #00E5FF;
+    flex: 1;
+  }
+
+  /* ===== Form ===== */
+  .form-content {
+    padding: 16px;
+  }
+
+  /* ===== Section Card ===== */
+  .form-section {
+    background: #1A1A2E;
+    border: 1px solid #2A2A4A;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .form-section-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #00E5FF;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #2A2A4A;
+  }
+  .form-group {
+    margin-bottom: 16px;
+  }
+  .form-group:last-child {
+    margin-bottom: 0;
+  }
+  .form-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #8888AA;
+    margin-bottom: 6px;
+  }
+  .required-mark {
+    color: #FF4081;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(255,64,129,0.15);
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+  .form-select {
+    width: 100%;
+    height: 48px;
+    border: 1px solid #2A2A4A;
+    border-radius: 8px;
+    padding: 0 16px;
+    font-size: 16px;
+    background: #0D0D1A;
+    color: #E0E0E0;
+    font-family: inherit;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238888AA' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+  }
+  .form-select:focus {
+    outline: 2px solid #7C4DFF;
+    border-color: #7C4DFF;
+  }
+  .form-input {
+    width: 100%;
+    height: 48px;
+    border: 1px solid #2A2A4A;
+    border-radius: 8px;
+    padding: 0 16px;
+    font-size: 16px;
+    background: #0D0D1A;
+    color: #E0E0E0;
+    font-family: inherit;
+  }
+  .form-input:focus {
+    outline: 2px solid #7C4DFF;
+    border-color: #7C4DFF;
+  }
+  .form-input::placeholder {
+    color: #555577;
+  }
+  .form-textarea {
+    width: 100%;
+    min-height: 100px;
+    border: 1px solid #2A2A4A;
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 16px;
+    background: #0D0D1A;
+    color: #E0E0E0;
+    font-family: inherit;
+    resize: vertical;
+  }
+  .form-textarea:focus {
+    outline: 2px solid #7C4DFF;
+    border-color: #7C4DFF;
+  }
+  .form-textarea::placeholder {
+    color: #555577;
+  }
+  .form-hint {
+    font-size: 11px;
+    color: #555577;
+    margin-top: 4px;
+  }
+
+  /* ===== Result Segment (Win/Lose/Draw) ===== */
+  .result-segment {
+    display: flex;
+    gap: 8px;
+  }
+  .result-segment-item {
+    flex: 1;
+    height: 48px;
+    border: 1px solid #2A2A4A;
+    background: #0D0D1A;
+    color: #8888AA;
+    font-size: 16px;
+    font-family: inherit;
+    cursor: pointer;
+    font-weight: 600;
+    border-radius: 8px;
+    transition: all 0.15s ease;
+  }
+  .result-segment-item.active-win {
+    background: #00E5FF;
+    color: #0D0D1A;
+    border-color: #00E5FF;
+    box-shadow: 0 0 12px rgba(0,229,255,0.3);
+  }
+  .result-segment-item.active-lose {
+    background: #FF4081;
+    color: #FFFFFF;
+    border-color: #FF4081;
+    box-shadow: 0 0 12px rgba(255,64,129,0.3);
+  }
+  .result-segment-item.active-draw {
+    background: #666688;
+    color: #FFFFFF;
+    border-color: #666688;
+    box-shadow: 0 0 12px rgba(102,102,136,0.3);
+  }
+
+  /* ===== Save Button ===== */
+  .save-bar {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 480px;
+    width: 100%;
+    padding: 12px 16px;
+    background: #12122B;
+    border-top: 1px solid #2A2A4A;
+    z-index: 100;
+  }
+  .save-button {
+    width: 100%;
+    height: 48px;
+    background: #7C4DFF;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(124,77,255,0.3);
+    letter-spacing: 0.5px;
+  }
+  .save-button:active {
+    background: #651FFF;
+  }
+
+  /* datetime-local dark mode fix */
+  input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.6);
+  }
+</style>
+</head>
+<body>
+  <!-- Header -->
+  <div class="header">
+    <a href="list.html" class="header-back">&#8592;</a>
+    <span class="header-title">戦績登録</span>
+  </div>
+
+  <!-- Form -->
+  <div class="form-content">
+
+    <!-- ===== Required Section ===== -->
+    <div class="form-section">
+      <div class="form-section-label">必須項目</div>
+
+      <!-- ジャンル -->
+      <div class="form-group">
+        <label class="form-label">
+          ジャンル <span class="required-mark">必須</span>
+        </label>
+        <select class="form-select">
+          <option value="" disabled>選択してください</option>
+          <option value="game" selected>ゲーム</option>
+          <option value="card">カードゲーム</option>
+          <option value="sports">スポーツ</option>
+          <option value="other">その他</option>
+        </select>
+      </div>
+
+      <!-- ゲーム・競技名 -->
+      <div class="form-group">
+        <label class="form-label">
+          ゲーム・競技名 <span class="required-mark">必須</span>
+        </label>
+        <select class="form-select">
+          <option value="" disabled>選択してください</option>
+          <option value="sf6">ストリートファイター6</option>
+          <option value="sp3">スプラトゥーン3</option>
+        </select>
+      </div>
+
+      <!-- 勝敗 -->
+      <div class="form-group">
+        <label class="form-label">
+          勝敗 <span class="required-mark">必須</span>
+        </label>
+        <div class="result-segment">
+          <button class="result-segment-item active-win">勝ち</button>
+          <button class="result-segment-item">負け</button>
+          <button class="result-segment-item">引分</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Optional Section ===== -->
+    <div class="form-section">
+      <div class="form-section-label">任意項目</div>
+
+      <!-- 日時 -->
+      <div class="form-group">
+        <label class="form-label">日時</label>
+        <input type="datetime-local" class="form-input" value="2026-03-07T18:30">
+      </div>
+
+      <!-- 対戦相手 -->
+      <div class="form-group">
+        <label class="form-label">対戦相手</label>
+        <input type="text" class="form-input" placeholder="対戦相手の名前" maxlength="50">
+        <div class="form-hint">最大50文字</div>
+      </div>
+
+      <!-- スコア -->
+      <div class="form-group">
+        <label class="form-label">スコア</label>
+        <input type="text" class="form-input" placeholder="例: 3-1" maxlength="20">
+        <div class="form-hint">最大20文字</div>
+      </div>
+
+      <!-- 使用キャラ/デッキ -->
+      <div class="form-group">
+        <label class="form-label">使用キャラ/デッキ</label>
+        <input type="text" class="form-input" placeholder="使用したキャラクターやデッキ名" maxlength="50">
+        <div class="form-hint">最大50文字</div>
+      </div>
+
+      <!-- メモ -->
+      <div class="form-group">
+        <label class="form-label">メモ</label>
+        <textarea class="form-textarea" placeholder="対戦のメモや感想" maxlength="500"></textarea>
+        <div class="form-hint">最大500文字</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Save Button -->
+  <div class="save-bar">
+    <button class="save-button">保存</button>
+  </div>
+</body>
+</html>

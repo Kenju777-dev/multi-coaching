@@ -28,7 +28,18 @@
       "Bash(git fetch:*)",
       "Bash(git pull:*)",
       "Bash(git rm:*)",
-      "Bash(git mv:*)"
+      "Bash(git mv:*)",
+      "Bash(mv 3_Work in progress:*)",
+      "Bash(cp:*)",
+      "Bash(rm:*)",
+      "Bash(powershell:*)",
+      "Bash(netstat:*)",
+      "Bash(tasklist:*)",
+      "Bash(taskkill:*)",
+      "Bash(xargs -I{} taskkill //PID {} //F)",
+      "Bash(mv:*)",
+      "Bash(grep:*)",
+      "Bash(xargs cat:*)"
     ]
   }
 }

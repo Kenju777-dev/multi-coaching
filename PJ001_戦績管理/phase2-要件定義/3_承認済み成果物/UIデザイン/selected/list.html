@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>パターンB - 戦績一覧画面</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #0D0D1A;
+    color: #E0E0E0;
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    font-size: 16px;
+    line-height: 1.5;
+    padding-bottom: 80px;
+  }
+
+  /* ===== Header ===== */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #12122B;
+    border-bottom: 1px solid #2A2A4A;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+  }
+  .header-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #00E5FF;
+  }
+  .header-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .header-icon {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: none;
+    background: none;
+    color: #8888AA;
+    font-size: 20px;
+    border-radius: 50%;
+  }
+  .header-icon:active {
+    background: #1A1A2E;
+  }
+
+  /* ===== Filter Panel ===== */
+  .filter-panel {
+    background: #12122B;
+    border-bottom: 1px solid #2A2A4A;
+    padding: 12px 16px;
+  }
+  .filter-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .filter-row:last-child {
+    margin-bottom: 0;
+  }
+  .filter-select {
+    flex: 1;
+    height: 44px;
+    border: 1px solid #2A2A4A;
+    border-radius: 8px;
+    padding: 0 12px;
+    font-size: 13px;
+    background: #1A1A2E;
+    color: #E0E0E0;
+    font-family: inherit;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238888AA' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+  }
+
+  /* ===== Record List ===== */
+  .record-list {
+    list-style: none;
+    padding: 8px 16px;
+  }
+  .record-card {
+    background: #1A1A2E;
+    border: 1px solid #2A2A4A;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    cursor: pointer;
+  }
+  .record-card:active {
+    background: #222240;
+  }
+  .record-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .record-date {
+    font-size: 12px;
+    color: #8888AA;
+  }
+  .record-result-badge {
+    min-width: 48px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 0 10px;
+  }
+  .badge-win {
+    background: rgba(0,229,255,0.15);
+    color: #00E5FF;
+    border: 1px solid rgba(0,229,255,0.3);
+  }
+  .badge-lose {
+    background: rgba(255,64,129,0.15);
+    color: #FF4081;
+    border: 1px solid rgba(255,64,129,0.3);
+  }
+  .badge-draw {
+    background: rgba(102,102,136,0.15);
+    color: #8888AA;
+    border: 1px solid rgba(102,102,136,0.3);
+  }
+  .record-game {
+    font-size: 16px;
+    font-weight: 600;
+    color: #E0E0E0;
+    margin-bottom: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .record-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    color: #8888AA;
+  }
+  .record-meta-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .record-meta-icon {
+    font-size: 12px;
+    opacity: 0.7;
+  }
+
+  /* ===== FAB ===== */
+  .fab {
+    position: fixed;
+    bottom: 80px;
+    right: 16px;
+    width: 56px;
+    height: 56px;
+    background: #7C4DFF;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 50%;
+    font-size: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(124,77,255,0.4);
+    z-index: 90;
+    text-decoration: none;
+    line-height: 1;
+  }
+  .fab:active {
+    background: #651FFF;
+  }
+
+  /* ===== Bottom Nav ===== */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 480px;
+    width: 100%;
+    height: 56px;
+    background: #12122B;
+    border-top: 1px solid #2A2A4A;
+    display: flex;
+    z-index: 100;
+  }
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    text-decoration: none;
+    color: #555577;
+    font-size: 10px;
+    font-weight: 500;
+    cursor: pointer;
+    min-height: 44px;
+  }
+  .nav-item.active {
+    color: #00E5FF;
+  }
+  .nav-icon {
+    font-size: 20px;
+    line-height: 1;
+  }
+  .nav-label {
+    line-height: 1;
+  }
+
+  @media (min-width: 481px) {
+    .fab {
+      right: calc(50% - 240px + 16px);
+    }
+  }
+</style>
+</head>
+<body>
+  <!-- Header -->
+  <div class="header">
+    <span class="header-title">戦績一覧</span>
+    <div class="header-actions">
+      <button class="header-icon" title="検索">&#128269;</button>
+      <button class="header-icon" title="フィルタ">&#9776;</button>
+    </div>
+  </div>
+
+  <!-- Filter Panel -->
+  <div class="filter-panel">
+    <div class="filter-row">
+      <select class="filter-select">
+        <option>すべてのジャンル</option>
+        <option>ゲーム</option>
+        <option>カードゲーム</option>
+        <option>スポーツ</option>
+        <option>その他</option>
+      </select>
+      <select class="filter-select">
+        <option>すべてのゲーム</option>
+      </select>
+      <select class="filter-select">
+        <option>すべての勝敗</option>
+        <option>勝ち</option>
+        <option>負け</option>
+        <option>引分</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Record List -->
+  <ul class="record-list">
+    <!-- Record 1 -->
+    <li class="record-card">
+      <div class="record-card-top">
+        <span class="record-date">2026/03/07</span>
+        <span class="record-result-badge badge-win">勝ち</span>
+      </div>
+      <div class="record-game">ストリートファイター6</div>
+      <div class="record-meta">
+        <span class="record-meta-item">
+          <span class="record-meta-icon">&#9876;</span> vs CPU
+        </span>
+        <span class="record-meta-item">
+          <span class="record-meta-icon">&#9734;</span> 2-1
+        </span>
+      </div>
+    </li>
+
+    <!-- Record 2 -->
+    <li class="record-card">
+      <div class="record-card-top">
+        <span class="record-date">2026/03/06</span>
+        <span class="record-result-badge badge-lose">負け</span>
+      </div>
+      <div class="record-game">ポケモンカード</div>
+      <div class="record-meta">
+        <span class="record-meta-item">
+          <span class="record-meta-icon">&#9876;</span> vs 田中
+        </span>
+        <span class="record-meta-item">
+          <span class="record-meta-icon">&#9734;</span> 3-6
+        </span>
+      </div>
+    </li>
+
+    <!-- Record 3 -->
+    <li class="record-card">
+      <div class="record-card-top">
+        <span class="record-date">2026/03/06</span>
+        <span class="record-result-badge badge-win">勝ち</span>
+      </div>
+      <div class="record-game">テニス</div>
+      <div class="record-meta">
+        <span class="record-meta-item">
+          <span class="record-meta-icon">&#9876;</span> vs 佐藤
+        </span>
+        <span class="record-meta-item">
+          <span class="record-meta-icon">&#9734;</span> 6-3, 6-4
+        </span>
+      </div>
+    </li>
+
+    <!-- Record 4 -->
+    <li class="record-card">
+      <div class="record-card-top">
+        <span class="record-date">2026/03/05</span>
+        <span class="record-result-badge badge-win">勝ち</span>
+      </div>
+      <div class="record-game">スプラトゥーン3</div>
+      <div class="record-meta">
+        <span class="record-meta-item">
+          <span class="record-meta-icon">&#9876;</span> vs オンライン
+        </span>
+        <span class="record-meta-item">
+          <span class="record-meta-icon">&#9734;</span> 1500p
+        </span>
+      </div>
+    </li>
+
+    <!-- Record 5 -->
+    <li class="record-card">
+      <div class="record-card-top">
+        <span class="record-date">2026/03/05</span>
+        <span class="record-result-badge badge-draw">引分</span>
+      </div>
+      <div class="record-game">遊戯王</div>
+      <div class="record-meta">
+        <span class="record-meta-item">
+          <span class="record-meta-icon">&#9876;</span> vs 山田
+        </span>
+        <span class="record-meta-item">
+          <span class="record-meta-icon">&#9734;</span> 1-1
+        </span>
+      </div>
+    </li>
+  </ul>
+
+  <!-- FAB -->
+  <a href="register.html" class="fab">+</a>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <a class="nav-item active" href="list.html">
+      <span class="nav-icon">&#9776;</span>
+      <span class="nav-label">一覧</span>
+    </a>
+    <a class="nav-item" href="stats.html">
+      <span class="nav-icon">&#9636;</span>
+      <span class="nav-label">集計</span>
+    </a>
+    <a class="nav-item" href="#">
+      <span class="nav-icon">&#9998;</span>
+      <span class="nav-label">プロンプト</span>
+    </a>
+    <a class="nav-item" href="#">
+      <span class="nav-icon">&#9881;</span>
+      <span class="nav-label">管理</span>
+    </a>
+  </nav>
+</body>
+</html>

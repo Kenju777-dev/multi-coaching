@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>パターンA - 戦績登録画面</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #FFFFFF;
+    color: #1A1A1A;
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    font-size: 16px;
+    line-height: 1.5;
+    padding-bottom: 32px;
+  }
+
+  /* ===== Header ===== */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E0E0E0;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+  }
+  .header-back {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: none;
+    background: none;
+    color: #1A1A1A;
+    font-size: 22px;
+    border-radius: 50%;
+    text-decoration: none;
+    flex-shrink: 0;
+  }
+  .header-back:active {
+    background: #F5F5F5;
+  }
+  .header-title {
+    font-size: 20px;
+    font-weight: 700;
+    flex: 1;
+    text-align: center;
+    margin-right: 44px;
+  }
+
+  /* ===== Form ===== */
+  .form-content {
+    padding: 0 16px;
+  }
+
+  /* Required section background */
+  .required-section {
+    background: #FAFAFA;
+    margin: 0 -16px;
+    padding: 20px 16px 12px;
+    border-bottom: 1px solid #E0E0E0;
+  }
+
+  /* Section label */
+  .form-section-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #666666;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .required-badge {
+    display: inline-block;
+    background: #F44336;
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 3px;
+    letter-spacing: 0;
+  }
+  .optional-badge {
+    display: inline-block;
+    background: #9E9E9E;
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 3px;
+    letter-spacing: 0;
+  }
+
+  /* Form field */
+  .form-section {
+    padding: 20px 0 8px;
+  }
+  .form-group {
+    margin-bottom: 20px;
+  }
+  .form-label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1A1A1A;
+    margin-bottom: 6px;
+  }
+  .form-select,
+  .form-input,
+  .form-textarea {
+    width: 100%;
+    height: 48px;
+    border: 1px solid #E0E0E0;
+    border-radius: 10px;
+    padding: 0 14px;
+    font-size: 16px;
+    background: #FFFFFF;
+    color: #1A1A1A;
+    font-family: inherit;
+    transition: border-color 0.2s;
+  }
+  .form-select:focus,
+  .form-input:focus,
+  .form-textarea:focus {
+    outline: none;
+    border-color: #2196F3;
+    box-shadow: 0 0 0 3px rgba(33,150,243,0.1);
+  }
+  .form-select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23666' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+  }
+  .form-textarea {
+    height: 100px;
+    padding: 12px 14px;
+    resize: vertical;
+  }
+  .add-new-link {
+    display: inline-block;
+    font-size: 13px;
+    color: #2196F3;
+    text-decoration: none;
+    margin-top: 6px;
+    cursor: pointer;
+  }
+  .add-new-link:active {
+    color: #1976D2;
+  }
+
+  /* Result toggle buttons */
+  .result-toggle {
+    display: flex;
+    gap: 10px;
+  }
+  .result-btn {
+    flex: 1;
+    height: 52px;
+    border: 2px solid #E0E0E0;
+    border-radius: 10px;
+    background: #FFFFFF;
+    font-size: 16px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: #999999;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .result-btn:active {
+    transform: scale(0.97);
+  }
+  .result-btn.win-selected {
+    border-color: #2196F3;
+    background: #E3F2FD;
+    color: #2196F3;
+  }
+  .result-btn.lose-selected {
+    border-color: #F44336;
+    background: #FFEBEE;
+    color: #F44336;
+  }
+  .result-btn.draw-selected {
+    border-color: #9E9E9E;
+    background: #F5F5F5;
+    color: #666666;
+  }
+
+  /* Submit button */
+  .submit-btn {
+    width: 100%;
+    height: 52px;
+    background: #2196F3;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 12px;
+    font-size: 17px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    margin-top: 8px;
+    margin-bottom: 16px;
+    transition: background 0.2s;
+    min-height: 44px;
+  }
+  .submit-btn:active {
+    background: #1976D2;
+  }
+</style>
+</head>
+<body>
+  <!-- Header -->
+  <div class="header">
+    <a href="list.html" class="header-back" title="戻る">&#8592;</a>
+    <span class="header-title">戦績登録</span>
+  </div>
+
+  <!-- Form -->
+  <div class="form-content">
+    <!-- Required Section -->
+    <div class="required-section">
+      <div class="form-section-label">
+        <span class="required-badge">必須</span>
+        入力項目
+      </div>
+
+      <!-- Genre -->
+      <div class="form-group">
+        <label class="form-label">ジャンル</label>
+        <select class="form-select">
+          <option value="" disabled selected>選択してください</option>
+          <option>ゲーム</option>
+          <option>カードゲーム</option>
+          <option>スポーツ</option>
+          <option>その他</option>
+        </select>
+      </div>
+
+      <!-- Game Name -->
+      <div class="form-group">
+        <label class="form-label">ゲーム・競技名</label>
+        <select class="form-select">
+          <option value="" disabled selected>選択してください</option>
+          <option>ストリートファイター6</option>
+          <option>スプラトゥーン3</option>
+          <option>ポケモンカード</option>
+          <option>遊戯王</option>
+          <option>テニス</option>
+        </select>
+        <a href="#" class="add-new-link">+ 新しいゲーム・競技を追加</a>
+      </div>
+
+      <!-- Result -->
+      <div class="form-group">
+        <label class="form-label">勝敗</label>
+        <div class="result-toggle">
+          <button class="result-btn win-selected">勝ち</button>
+          <button class="result-btn">負け</button>
+          <button class="result-btn">引分</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Optional Section -->
+    <div class="form-section">
+      <div class="form-section-label">
+        <span class="optional-badge">任意</span>
+        入力項目
+      </div>
+
+      <!-- Date -->
+      <div class="form-group">
+        <label class="form-label">日時</label>
+        <input type="date" class="form-input" value="2026-03-07">
+      </div>
+
+      <!-- Opponent -->
+      <div class="form-group">
+        <label class="form-label">対戦相手</label>
+        <input type="text" class="form-input" placeholder="対戦相手の名前">
+      </div>
+
+      <!-- Score -->
+      <div class="form-group">
+        <label class="form-label">スコア</label>
+        <input type="text" class="form-input" placeholder="例: 3-1, 6-4 6-2">
+      </div>
+
+      <!-- Character / Deck -->
+      <div class="form-group">
+        <label class="form-label">使用キャラ / デッキ</label>
+        <input type="text" class="form-input" placeholder="例: リュウ、ピカチュウデッキ">
+      </div>
+
+      <!-- Memo -->
+      <div class="form-group">
+        <label class="form-label">メモ</label>
+        <textarea class="form-textarea" placeholder="対戦の感想や反省点など"></textarea>
+      </div>
+    </div>
+
+    <!-- Submit -->
+    <button class="submit-btn">保存する</button>
+  </div>
+</body>
+</html>

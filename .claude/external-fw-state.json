@@ -1,0 +1,14 @@
+{
+  "activeLinks": [
+    {
+      "taskId": "Task-DEV-001",
+      "framework": "NickQ-dev",
+      "outputPath": "C:/Users/當山竜也/Desktop/アプリ開発/NickQ-dev",
+      "status": "in_progress",
+      "startedAt": "2026-03-08T03:02:58.011Z",
+      "completedAt": null,
+      "tddVerification": null
+    }
+  ],
+  "completedLinks": []
+}
